@@ -129,6 +129,9 @@ export class HighSpecTrain {
           if (mat.name !== 'exterior' || !mat.map || mat.userData.akiyamaLivery) continue;
           mat.map = recolorExteriorMap(mat.map);
           mat.userData.akiyamaLivery = true;
+          mat.color.setHex(0xfff0d2);
+          mat.roughness = Math.max(mat.roughness ?? 0.5, 0.46);
+          mat.metalness = Math.min(mat.metalness ?? 0.2, 0.22);
           mat.needsUpdate = true;
           this.liveryTexture = mat.map;
         }
@@ -175,6 +178,7 @@ export class HighSpecTrain {
 
       const centreZ = frontStart + setLen / 2 + gapBetweenSets / 2;
       this.#buildGangway(centreZ, baseY);
+      this.#buildFrontSign();
       this.group.visible = !this.cabView;
       this.ready = true;
       this.loading = false;
@@ -215,26 +219,27 @@ export class HighSpecTrain {
       roughness: 0.95,
       metalness: 0.12,
     });
-    const bellows = new THREE.Mesh(new THREE.BoxGeometry(3.02, 3.0, 2.6), mat);
+    const bellows = new THREE.Mesh(new THREE.BoxGeometry(2.9, 2.9, 1.45), mat);
+    bellows.name = 'gangway-bellows';
     bellows.position.set(0, baseY + 2.35, z);
     bellows.castShadow = true;
     bellows.receiveShadow = true;
     this.group.add(bellows);
 
     const ribMat = new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: 0.78, metalness: 0.34 });
-    for (let i = -3; i <= 3; i++) {
+    for (let i = -2; i <= 2; i++) {
       for (const side of [-1, 1]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.86, 0.07), ribMat);
-        rib.position.set(side * 1.53, baseY + 2.35, z + i * 0.34);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.8, 0.07), ribMat);
+        rib.position.set(side * 1.47, baseY + 2.35, z + i * 0.3);
         this.group.add(rib);
       }
-      const topRib = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.07, 0.07), ribMat);
-      topRib.position.set(0, baseY + 3.78, z + i * 0.34);
+      const topRib = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.07, 0.07), ribMat);
+      topRib.position.set(0, baseY + 3.78, z + i * 0.3);
       this.group.add(topRib);
     }
 
     // A dark connection box under the bellows hides the two inner couplers.
-    const coupler = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 3.0), mat);
+    const coupler = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 1.75), mat);
     coupler.position.set(0, baseY + 0.95, z);
     this.group.add(coupler);
   }
@@ -285,6 +290,7 @@ export class HighSpecTrain {
     for (const x of centres) {
       for (const side of [-1, 1]) {
         const decal = new THREE.Mesh(geo, this.decalMaterial);
+        decal.name = 'akiyama-side-decal';
         decal.position.set(x, 1.92, side * 1.555);
         decal.rotation.y = side > 0 ? 0 : Math.PI;
         decal.scale.x = side > 0 ? 1 : -1;
@@ -298,6 +304,67 @@ export class HighSpecTrain {
         set.add(trim);
       }
     }
+  }
+
+  #buildFrontSign() {
+    const destCanvas = document.createElement('canvas');
+    destCanvas.width = 512;
+    destCanvas.height = 96;
+    const d = destCanvas.getContext('2d');
+    d.fillStyle = '#070b0a';
+    d.fillRect(0, 0, 512, 96);
+    d.strokeStyle = '#4a5a53';
+    d.lineWidth = 4;
+    d.strokeRect(4, 4, 504, 88);
+    d.fillStyle = '#ffb648';
+    d.font = '700 46px "PingFang SC", "Hiragino Sans GB", sans-serif';
+    d.textAlign = 'center';
+    d.textBaseline = 'middle';
+    d.fillText('秋山环线', 256, 48);
+    const destTex = new THREE.CanvasTexture(destCanvas);
+    destTex.colorSpace = THREE.SRGBColorSpace;
+    destTex.anisotropy = 4;
+    const dest = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.18, 0.22),
+      new THREE.MeshBasicMaterial({ map: destTex, toneMapped: false })
+    );
+    dest.position.set(0, 3.18, -0.035);
+    dest.name = 'front-destination';
+    dest.rotation.y = Math.PI;
+    dest.renderOrder = 4;
+    this.group.add(dest);
+
+    const badgeCanvas = document.createElement('canvas');
+    badgeCanvas.width = 256;
+    badgeCanvas.height = 256;
+    const b = badgeCanvas.getContext('2d');
+    b.clearRect(0, 0, 256, 256);
+    b.fillStyle = '#ece2cb';
+    b.beginPath();
+    b.arc(128, 128, 118, 0, Math.PI * 2);
+    b.fill();
+    b.strokeStyle = '#a8352e';
+    b.lineWidth = 14;
+    b.beginPath();
+    b.arc(128, 128, 104, 0, Math.PI * 2);
+    b.stroke();
+    b.fillStyle = '#1d5c69';
+    b.font = '700 116px "PingFang SC", "Hiragino Sans GB", sans-serif';
+    b.textAlign = 'center';
+    b.textBaseline = 'middle';
+    b.fillText('秋', 128, 132);
+    const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+    badgeTex.colorSpace = THREE.SRGBColorSpace;
+    badgeTex.anisotropy = 4;
+    const badge = new THREE.Mesh(
+      new THREE.CircleGeometry(0.17, 24),
+      new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, toneMapped: false })
+    );
+    badge.position.set(0, 2.55, -0.04);
+    badge.name = 'front-badge';
+    badge.rotation.y = Math.PI;
+    badge.renderOrder = 4;
+    this.group.add(badge);
   }
 
   setCabView(cab) {

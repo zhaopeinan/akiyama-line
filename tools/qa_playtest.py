@@ -109,13 +109,17 @@ def main():
               h.update(0, t.doorProgress, 1);
               const wheelDelta = w0.angleTo(wheel.object.quaternion);
               h.update(0, t.doorProgress, t.wheelRotation);
+              const names = {};
+              h.group.traverse((o) => { if (o.name) names[o.name] = (names[o.name] || 0) + 1; });
               return {model: document.body.dataset.trainModel, ready: h.ready, sets: h.sets.length,
                 children: h.group.children.length, doorMotion: dm, actions,
-                wheels: h.wheels.length, wheelDelta, livery: h.liveryTexture?.name};
+                wheels: h.wheels.length, wheelDelta, livery: h.liveryTexture?.name,
+                names};
             }""")
             check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6 and high_spec["wheels"] == 16 and high_spec["livery"] == "akiyama_livery", str(high_spec))
             check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
             check("high-spec: wheel quaternions follow wheel rotation", high_spec["wheelDelta"] > 0.5, str(high_spec))
+            check("high-spec: front branding and gangway present", high_spec["names"].get("front-destination", 0) == 1 and high_spec["names"].get("front-badge", 0) == 1 and high_spec["names"].get("akiyama-side-decal", 0) == 8 and high_spec["names"].get("gangway-bellows", 0) == 1, str(high_spec["names"]))
             audio_state = page.evaluate("() => { const a=window.__TRAIN_DEV__.game.audio; return {music:!!a.musicSource, duration:a.musicSource?.buffer?.duration ?? 0, duck:a.musicDuck}; }")
             check("Audio: generated ambient music loaded", audio_state["music"] and audio_state["duration"] > 20, str(audio_state))
             page.evaluate("() => window.__TRAIN_DEV__.game.audio.setMusicTrack('night')")
