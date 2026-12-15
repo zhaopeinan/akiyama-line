@@ -349,6 +349,8 @@ def main():
             check("station: autumn leaves scatter across platforms", leaves["count"] >= 200, str(leaves))
             sign_frames = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.stationSignFrames?.length ?? 0})""")
             check("station: name boards have metal frames", sign_frames["count"] >= 12, str(sign_frames))
+            furniture = page.evaluate("""() => ({armrests:window.__TRAIN_DEV__.world.benchArmrests ?? 0, lids:window.__TRAIN_DEV__.world.binLids ?? 0})""")
+            check("station: benches have armrests and bins have lids", furniture["armrests"] >= 30 and furniture["lids"] >= 6, str(furniture))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;

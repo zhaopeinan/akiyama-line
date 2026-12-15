@@ -1622,6 +1622,16 @@ export class World {
           leg.position.set(0, 0.31, z);
           bench.add(leg);
         }
+        for (const z of [-0.88, 0.88]) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 0.07), metal);
+          arm.position.set(0, 0.94, z);
+          arm.castShadow = true;
+          bench.add(arm);
+          const armPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), metal);
+          armPost.position.set(0.23, 0.79, z);
+          bench.add(armPost);
+          this.benchArmrests = (this.benchArmrests ?? 0) + 1;
+        }
         const bpos = this.route.offsetAt(bS, 6.75, 1.25, new THREE.Vector3());
         bench.position.copy(bpos);
         bench.quaternion.copy(basisQuaternion(this.route, bS, true));
@@ -1716,6 +1726,15 @@ export class World {
         bin.position.copy(binP);
         bin.position.y += 0.36;
         group.add(bin);
+        const binLid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.23, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0x232d2c, roughness: 0.6, metalness: 0.3 }));
+        binLid.position.copy(bin.position);
+        binLid.position.y += 0.38;
+        group.add(binLid);
+        const binSlot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.1), new THREE.MeshStandardMaterial({ color: 0x0b0f10, roughness: 0.9 }));
+        binSlot.position.copy(binLid.position);
+        binSlot.position.y += 0.035;
+        group.add(binSlot);
+        this.binLids = (this.binLids ?? 0) + 1;
       }
 
       // 雨棚横梁
