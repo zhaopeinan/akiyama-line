@@ -93,7 +93,7 @@
           <div class="fact"><span>站间距</span><b id="factSpacing">0.9–1.9 <small>km</small></b></div>
           <div class="fact"><span>最高限速</span><b>120 <small>km/h</small></b></div>
           <div class="fact"><span>最佳成绩</span><b id="bestScore">—</b></div>
-          <button id="achievementsBtn" class="fact fact-btn" type="button" aria-haspopup="dialog" title="查看成就"><span>成就</span><b id="achievementCount">0 / 13</b></button>
+          <button id="achievementsBtn" class="fact fact-btn" type="button" aria-haspopup="dialog" title="查看成就"><span>成就</span><b id="achievementCount">0 / 15</b></button>
         </div>
         <div class="menu-utils">
           <button id="menuWeatherBtn" class="chip-btn" type="button">天气 晴</button>
@@ -348,6 +348,14 @@
       </div>
     </div>
 
+    <div id="celebration" class="celebration hidden" aria-live="polite">
+      <div class="celebration-card">
+        <span>LEVEL CLEAR</span>
+        <b id="celebrationTitle">关卡完成</b>
+        <em id="celebrationStars">★★☆</em>
+      </div>
+    </div>
+
     <!-- 新手引导 -->
     <div id="coachModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
       <div class="modal-panel coach-panel">
@@ -461,7 +469,7 @@
         </div>
         <p class="pause-sub">每一次精准停车、准点运行和特殊任务，都会记录在这里。</p>
         <div class="achievement-progress">
-          <span>已完成</span><b id="achievementsProgress">0 / 13</b>
+          <span>已完成</span><b id="achievementsProgress">0 / 15</b>
           <div class="achievement-bar"><i id="achievementsBar"></i></div>
         </div>
         <div id="achievementsList" class="achievement-list"></div>

@@ -74,7 +74,7 @@ def main():
                 text: document.getElementById('achievementsList').textContent,
                 fits: panel.width <= window.innerWidth + 1 && panel.height <= window.innerHeight + 1};
             }""")
-            check("achievements: gallery lists all 13", ach0["open"] and ach0["rows"] == 13 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and "每周之星" in ach0["text"] and "货运达人" in ach0["text"] and "保养大师" in ach0["text"] and ach0["fits"], str(ach0))
+            check("achievements: gallery lists all 15", ach0["open"] and ach0["rows"] == 15 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and "每周之星" in ach0["text"] and "货运达人" in ach0["text"] and "保养大师" in ach0["text"] and ach0["fits"], str(ach0))
             page.evaluate("""() => { const g = window.__TRAIN_DEV__.game; g.achievements = new Set(['first_lap','perfect_stop']); g.openAchievements(); }""")
             page.wait_for_timeout(200)
             ach1 = page.evaluate("""() => {
@@ -84,7 +84,7 @@ def main():
                 progress: document.getElementById('achievementsProgress').textContent,
                 bar: document.getElementById('achievementsBar').style.width};
             }""")
-            check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 13" and ach1["bar"] == "15%", str(ach1))
+            check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 15" and ach1["bar"] == "13%", str(ach1))
             page.click('[data-close="achievementsModal"]')
             page.wait_for_timeout(150)
             ach2 = page.evaluate("() => document.getElementById('achievementsModal').classList.contains('hidden')")
@@ -915,12 +915,18 @@ def main():
             check("campaign: ten ordered levels with locks", select["count"] == 10 and select["unlocked"] == 1 and select["first"] == "初次发车" and select["secondLocked"] and select["modal"], str(select))
             detail = page.evaluate("""() => { const d=document.getElementById('campaignDetail'), b=document.getElementById('campaignStartBtn'); return {text:d.textContent, start:b.textContent, disabled:b.disabled}; }""")
             check("campaign: level detail explains goals", "过关条件" in detail["text"] and "完成两次停靠" in detail["text"] and not detail["disabled"], str(detail))
+            locked_preview = page.evaluate("""() => { const row=document.querySelector('.campaign-level[data-level="1"]'); row.click(); const d=document.getElementById('campaignDetail'), b=document.getElementById('campaignStartBtn'); return {selected:row.classList.contains('selected'), text:d.textContent, disabled:b.disabled, label:b.textContent}; }""")
+            check("campaign: locked levels can be previewed but not started", locked_preview["selected"] and "精准停车" in locked_preview["text"] and locked_preview["disabled"], str(locked_preview))
             arc = page.evaluate("""() => { const data=window.__TRAIN_DEV__.game.campaignUiData(); return {stars:data.stars, max:data.maxStars, last:data.levels[9].title, stops:data.levels[9].settings.stops, nightRain:data.levels[8].settings.weather}; }""")
             check("campaign: ten-level arc tracks stars and the final master level", arc["stars"] == 0 and arc["max"] == 30 and arc["last"] == "环线大师" and arc["stops"] == 6 and arc["nightRain"] == "rain", str(arc))
             started = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const ok=g.selectCampaignLevel(0); return {ok, mode:g.mode, scenario:g.scenarioId, index:g.campaignIndex, stops:g.stopSequence.length, tag:document.getElementById('missionTag').textContent}; }""")
             check("campaign: starting level one loads its two-stop goal", started["ok"] and started["mode"] == "running" and started["scenario"] == "campaign" and started["index"] == 0 and started["stops"] == 2 and "关卡 1" in started["tag"], str(started))
             evaluated = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const r=g.evaluateCampaign({total:150, scoreMax:200, results:[{stopError:2},{stopError:3}], failed:false, puncAvg:80, passengerAvg:85, overspeedEvents:0, emergencies:0}); return {passed:r.passed, stars:r.stars, next:r.nextIndex, goals:r.goals.map(g=>g.met)}; }""")
             check("campaign: goals award stars and unlock the next level", evaluated["passed"] and evaluated["stars"] == 3 and evaluated["next"] == 1 and all(evaluated["goals"]), str(evaluated))
+            failed_campaign = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const r=g.evaluateCampaign({total:80, scoreMax:200, results:[{stopError:12},{stopError:9}], failed:true, puncAvg:40, passengerAvg:50, overspeedEvents:1, emergencies:1}); return {passed:r.passed, tips:r.tips}; }""")
+            check("campaign: failure feedback names a fixable cause", not failed_campaign["passed"] and len(failed_campaign["tips"]) > 0 and any("停车" in tip or "准点" in tip for tip in failed_campaign["tips"]), str(failed_campaign))
+            celebration = page.evaluate("""() => { const ui=window.__TRAIN_DEV__.game.ui; ui.celebrate({title:'测试关卡', stars:2}); const root=document.getElementById('celebration'); const result={pieces:root.querySelectorAll('.confetti').length, text:root.textContent, visible:!root.classList.contains('hidden')}; root.classList.add('hidden'); return result; }""")
+            check("campaign: clear celebration shows stars and confetti", celebration["visible"] and celebration["pieces"] >= 20 and "★★" in celebration["text"], str(celebration))
 
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))
             browser.close()

@@ -18,6 +18,8 @@ const ACHIEVEMENTS = {
   weekly_champion: { name: '每周之星', desc: '完成一次每周挑战' },
   freight_delivery: { name: '货运达人', desc: '达成一次货运合同' },
   master_mechanic: { name: '保养大师', desc: '完成一次车辆保养' },
+  campaign_first: { name: '第一步', desc: '完成第一个成长关卡' },
+  campaign_all: { name: '秋山线毕业', desc: '完成全部 10 个成长关卡' },
 };
 
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
@@ -775,6 +777,19 @@ export class Game {
     });
     const passed = goals.filter((goal) => goal.required).every((goal) => goal.met);
     const optionalMet = goals.filter((goal) => !goal.required && goal.met).length;
+    const byKey = Object.fromEntries(goals.map((goal) => [goal.key, goal]));
+    const tips = [];
+    if (!values.complete) {
+      tips.push('有停靠站未停车：接近站台时提前制动，确认车头进入停车标 ±30 m。');
+    } else {
+      if (byKey.stop && !byKey.stop.met) tips.push(`平均停车误差 ${values.stop.toFixed(1)} m；提前 100–200 m 开始轻制动，低速用小档修正。`);
+      if (byKey.punc && !byKey.punc.met) tips.push('准点分不足：关门后尽快起步，区间保持稳定速度。');
+      if (byKey.satisfaction && !byKey.satisfaction.met) tips.push('满意度偏低：减少急刹，停站时间留足。');
+      if (byKey.overspeed && !byKey.overspeed.met) tips.push('超速会扣分：注意 HUD 限速和 ATP 提示。');
+      if (byKey.emergency && !byKey.emergency.met) tips.push('使用了紧急制动：更早开始常用制动，避免最后一刻。');
+      if (byKey.incident && !byKey.incident.met) tips.push('本关需要处理一次调度事件：留意电台弹窗，或按 Y 主动呼叫救援。');
+    }
+    if (!tips.length) tips.push('目标已全部达成，可以再挑战更高星级。');
     return {
       levelId: level.id,
       level: level.title,
@@ -786,6 +801,7 @@ export class Game {
       score: Math.round(total),
       scoreMax,
       stopErrorAvg,
+      tips,
       nextIndex: this.campaignIndex + 1 < CAMPAIGN_LEVELS.length ? this.campaignIndex + 1 : null,
     };
   }
@@ -801,7 +817,12 @@ export class Game {
     };
     progress.unlocked = Math.max(progress.unlocked, Math.min(CAMPAIGN_LEVELS.length, result.index + 2));
     try { localStorage.setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(progress)); } catch { /* ignore */ }
+    this.unlockAchievement('campaign_first');
+    if (Object.keys(progress.completed).length >= CAMPAIGN_LEVELS.length) this.unlockAchievement('campaign_all');
     this.ui.setCampaignProgress?.(this.campaignUiData());
+    if (result.passed) {
+      this.ui.celebrate?.({ title: result.level, stars: result.stars });
+    }
     this.ui.toast?.(result.nextIndex == null
       ? `关卡完成 · ${'★'.repeat(result.stars)} · 全部关卡通关！`
       : `关卡完成 · ${'★'.repeat(result.stars)} · 已解锁下一关`, 'good', 4200);

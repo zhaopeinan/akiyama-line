@@ -33,7 +33,7 @@ export class UI {
     $('campaignBtn')?.addEventListener('click', () => callbacks.onCampaign?.());
     $('campaignList')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level]');
-      if (!button || button.disabled) return;
+      if (!button) return;
       this.selectedCampaignIndex = Number(button.dataset.level);
       for (const row of document.querySelectorAll('.campaign-level')) {
         row.classList.toggle('selected', Number(row.dataset.level) === this.selectedCampaignIndex);
@@ -594,13 +594,15 @@ export class UI {
       for (const level of levels) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}${level.index === this.selectedCampaignIndex ? ' selected' : ''}${level.number === 10 ? ' final' : ''}`;
+        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}${level.index === this.selectedCampaignIndex ? ' selected' : ''}${level.number === 10 ? ' final' : ''}${level.index === data.nextIndex ? ' recommended' : ''}`;
         button.dataset.level = String(level.index);
-        button.disabled = !level.unlocked;
+        button.disabled = false;
+        button.setAttribute('aria-disabled', String(!level.unlocked));
         const stars = '★'.repeat(Math.max(0, level.stars)) + '☆'.repeat(Math.max(0, 3 - level.stars));
         const best = level.bestScore ? ` · 最佳 ${level.bestScore}` : '';
         const final = level.number === 10 ? '最终关 · ' : '';
-        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${final}${level.subtitle}${best}</small></span><span class="campaign-stars">${stars}</span><em>${level.unlocked ? (level.stars ? '再挑战' : '选择') : '未解锁'}</em>`;
+        const action = level.unlocked ? (level.index === data.nextIndex ? '推荐' : level.stars ? '再挑战' : '选择') : '预览';
+        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${final}${level.subtitle}${best}</small></span><span class="campaign-stars">${stars}</span><em>${action}</em>`;
         list.appendChild(button);
       }
     }
@@ -647,7 +649,7 @@ export class UI {
     best.textContent = level.bestScore ? `本关最佳总分 ${level.bestScore}` : '尚未完成这一关';
     detail.appendChild(best);
     if ($('campaignStartBtn')) {
-      $('campaignStartBtn').textContent = level.stars ? '再挑战本关' : '开始本关';
+      $('campaignStartBtn').textContent = !level.unlocked ? '先完成前一关' : level.stars ? '再挑战本关' : '开始本关';
       $('campaignStartBtn').disabled = !level.unlocked;
     }
   }
@@ -661,6 +663,27 @@ export class UI {
   }
 
   hideCoach() { this.hide($('coachModal')); }
+
+  celebrate(data = {}) {
+    const root = $('celebration');
+    if (!root) return;
+    if ($('celebrationTitle')) $('celebrationTitle').textContent = data.title || '关卡完成';
+    if ($('celebrationStars')) $('celebrationStars').textContent = `${'★'.repeat(data.stars ?? 1)}${'☆'.repeat(Math.max(0, 3 - (data.stars ?? 1)))}`;
+    root.querySelectorAll('.confetti').forEach((el) => el.remove());
+    const colors = ['#f2b64b', '#63d79b', '#6db7e8', '#ff7a59', '#f7df9a'];
+    for (let i = 0; i < 28; i++) {
+      const piece = document.createElement('i');
+      piece.className = 'confetti';
+      piece.style.left = `${4 + Math.random() * 92}%`;
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
+      piece.style.animationDelay = `${Math.random() * 0.45}s`;
+      root.appendChild(piece);
+    }
+    root.classList.remove('hidden');
+    clearTimeout(this.celebrationTimer);
+    this.celebrationTimer = setTimeout(() => root.classList.add('hidden'), 4200);
+  }
 
   hideDispatchConsole() { this.hide($('dispatchModal')); }
 
@@ -1091,6 +1114,16 @@ export class UI {
           ? (c.nextIndex == null ? '全部关卡完成。可以继续挑战三星评价。' : `已解锁第 ${c.nextIndex + 1} 关。`)
           : '过关条件未达成。看清目标，再试一次。';
         resultCampaign.appendChild(note);
+        if (Array.isArray(c.tips) && c.tips.length) {
+          const tips = document.createElement('ul');
+          tips.className = 'campaign-tips';
+          for (const tip of c.tips) {
+            const item = document.createElement('li');
+            item.textContent = tip;
+            tips.appendChild(item);
+          }
+          resultCampaign.appendChild(tips);
+        }
         resultCampaign.classList.remove('hidden');
       } else {
         resultCampaign.classList.add('hidden');
