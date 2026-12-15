@@ -1227,6 +1227,8 @@ button { font-family: inherit; }
 .garage-item .btn { min-height: 30px; min-width: 62px; padding: 0 10px; font-size: 10px; }
 .garage-item.owned { border-color: rgba(99,215,155,0.3); }
 .garage-item.owned b { color: var(--green); }
+.leaderboard-group { margin-top: 10px; color: var(--amber); font-size: 10px; letter-spacing: 0.08em; }
+.leaderboard-group:first-child { margin-top: 0; }
 
 .fact-btn { appearance: none; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .fact-btn:hover b { color: #fff; }

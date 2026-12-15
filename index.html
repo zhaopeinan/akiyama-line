@@ -72,6 +72,7 @@
         <div class="scenario-actions">
           <button id="customRunBtn" class="btn ghost small" type="button">自定义运行</button>
           <button id="dailyBtn" class="btn ghost small" type="button">每日挑战</button>
+          <button id="leaderboardBtn" class="btn ghost small" type="button">排行榜</button>
           <button id="garageBtn" class="btn ghost small" type="button">车库升级</button>
           <button id="specialBtn" class="btn ghost small hidden" type="button">金牌专列</button>
         </div>
@@ -374,6 +375,17 @@
         <p class="garage-wallet">可用资金 <b id="garageWallet">¥0</b></p>
         <div id="garageList" class="garage-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="garageModal">返回</button></div>
+      </div>
+    </div>
+
+    <!-- 本地排行榜 -->
+    <div id="leaderboardModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
+      <div class="modal-panel garage-panel leaderboard-panel">
+        <span class="modal-eyebrow">RECORDS · 本地记录</span>
+        <h2 id="leaderboardTitle">排行榜</h2>
+        <p class="pause-sub">每项服务/专列记录前 5 名，保存在本机浏览器。</p>
+        <div id="leaderboardList" class="garage-list"></div>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="leaderboardModal">返回</button></div>
       </div>
     </div>
 

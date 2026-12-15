@@ -63,6 +63,7 @@ export class UI {
     });
     $('dailyBtn')?.addEventListener('click', () => callbacks.onDaily?.());
     $('garageBtn')?.addEventListener('click', () => callbacks.onGarage?.());
+    $('leaderboardBtn')?.addEventListener('click', () => callbacks.onLeaderboard?.());
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('customStartBtn')?.addEventListener('click', () => {
@@ -276,6 +277,34 @@ export class UI {
     }
     this.show($('garageModal'));
     this.#guardPanel('.garage-panel');
+  }
+
+  showLeaderboard(boards = []) {
+    const list = $('leaderboardList');
+    if (list) {
+      list.innerHTML = '';
+      if (!boards.length) {
+        const empty = document.createElement('p');
+        empty.className = 'pause-sub';
+        empty.textContent = '还没有记录，完成一趟服务再来。';
+        list.appendChild(empty);
+      }
+      for (const board of boards) {
+        const head = document.createElement('div');
+        head.className = 'leaderboard-group';
+        head.textContent = board.label;
+        list.appendChild(head);
+        for (const [index, row] of (board.rows ?? []).entries()) {
+          const item = document.createElement('div');
+          item.className = 'garage-item';
+          const date = row.at ? new Date(row.at).toLocaleDateString('zh-CN') : '';
+          item.innerHTML = `<div><b>${index + 1}. ${row.grade} · ${Math.round(row.score)} / ${Math.round(row.max)}</b><span>${date}</span></div><span>${row.grade}</span>`;
+          list.appendChild(item);
+        }
+      }
+    }
+    this.show($('leaderboardModal'));
+    this.#guardPanel('.leaderboard-panel');
   }
 
   showAbandonShift() {

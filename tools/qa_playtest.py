@@ -86,6 +86,21 @@ def main():
             page.wait_for_timeout(150)
             ach2 = page.evaluate("() => document.getElementById('achievementsModal').classList.contains('hidden')")
             check("achievements: closes back to menu", ach2)
+            page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              localStorage.removeItem('akiyama-leaderboard');
+              for (let i = 1; i <= 7; i++) g.recordLeaderboard({key:'loop', score:i * 10, max:600, grade:'B', label:'黄昏环线'});
+            }""")
+            page.click("#leaderboardBtn")
+            page.wait_for_timeout(250)
+            lb = page.evaluate("""() => {
+              const rows = [...document.querySelectorAll('#leaderboardList .garage-item')];
+              const stored = JSON.parse(localStorage.getItem('akiyama-leaderboard') || '{}').loop ?? [];
+              return {open:!document.getElementById('leaderboardModal').classList.contains('hidden'), count:rows.length, first:rows[0]?.querySelector('b')?.textContent ?? '', stored:stored.length};
+            }""")
+            check("P5: local leaderboard keeps top five", lb["open"] and lb["count"] == 5 and "70" in lb["first"] and lb["stored"] == 5, str(lb))
+            page.click('[data-close="leaderboardModal"]')
+            page.wait_for_timeout(150)
 
             # Intro and cab entry
             page.click("#startBtn")

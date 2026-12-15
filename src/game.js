@@ -38,6 +38,17 @@ const CAREER_BADGES = {
   storm_runner: { name: '雷雨先锋', desc: '完成一次金牌雷雨专列' },
   night_rescue: { name: '雾夜救援者', desc: '完成一次深夜浓雾救援专列' },
 };
+const LEADERBOARD_LABELS = {
+  loop: '黄昏环线',
+  express: '急行服务',
+  rain: '秋雨挑战',
+  night: '深夜回送',
+  fog: '浓雾环线',
+  shunt: '松谷调车',
+  daily: '每日挑战',
+  'special-storm': '金牌专列 · 雷雨',
+  'special-night-fog': '金牌专列 · 夜雾救援',
+};
 const CAREER_UPGRADES = {
   eco: { name: '节能运行包', cost: 400, desc: '每班耗电成本 -30%，提高净收入' },
   brakes: { name: '强化制动片', cost: 650, desc: '常用制动建立快 18%，制动力 +6%' },
@@ -326,6 +337,7 @@ export class Game {
       onAIDispatch: (action) => this.setAIDispatch(action),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
+      onLeaderboard: () => this.openLeaderboard(),
       onSpecial: () => this.startSpecialService(),
       onAchievements: () => this.openAchievements(),
       onBuyUpgrade: (id) => this.purchaseUpgrade(id),
@@ -658,6 +670,48 @@ export class Game {
 
   openGarage() {
     this.ui.showGarage?.(this.garageData());
+    return true;
+  }
+
+  loadLeaderboard() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-leaderboard') || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  recordLeaderboard({ key, score, max, grade, label }) {
+    const boardKey = key || 'loop';
+    const boards = this.loadLeaderboard();
+    const rows = Array.isArray(boards[boardKey]) ? boards[boardKey] : [];
+    rows.push({
+      score: Math.round(Number(score) || 0),
+      max: Math.round(Number(max) || 600),
+      grade: grade || 'D',
+      label: label || LEADERBOARD_LABELS[boardKey] || boardKey,
+      at: Date.now(),
+    });
+    rows.sort((a, b) => b.score - a.score);
+    boards[boardKey] = rows.slice(0, 5);
+    try { localStorage.setItem('akiyama-leaderboard', JSON.stringify(boards)); } catch { /* ignore */ }
+    return boards[boardKey];
+  }
+
+  leaderboardData() {
+    const boards = this.loadLeaderboard();
+    const order = ['loop', 'express', 'rain', 'night', 'fog', 'shunt', 'daily', 'special-storm', 'special-night-fog'];
+    const keys = [...new Set([...order.filter((key) => boards[key]), ...Object.keys(boards).filter((key) => Array.isArray(boards[key]))])];
+    return keys.map((key) => ({
+      key,
+      label: LEADERBOARD_LABELS[key] || key,
+      rows: boards[key].slice().sort((a, b) => b.score - a.score).slice(0, 5),
+    }));
+  }
+
+  openLeaderboard() {
+    this.ui.showLeaderboard?.(this.leaderboardData());
     return true;
   }
 
@@ -1222,6 +1276,8 @@ export class Game {
     else if (score >= 70) { grade = 'B'; sub = '完成任务，挂车和推送还可以更柔和。'; }
     else if (score >= 55) { grade = 'C'; sub = '完成调车，注意限速与车钩冲击。'; }
     if ((s.cargoDamage ?? 0) > 0) sub += ` 货物受损 ${Math.round(s.cargoDamage)}%。`;
+    const boardKey = this.specialTier ? `special-${this.specialTier}` : 'shunt';
+    this.recordLeaderboard({ key: boardKey, score, max: 100, grade, label: LEADERBOARD_LABELS[boardKey] ?? '松谷调车' });
     this.unlockAchievement('shunter');
     this.mode = 'results';
     this.sessionShuntResult = { score: Math.round(score), elapsed };
@@ -1866,6 +1922,10 @@ export class Game {
     if (successful >= this.stopSequence.length) this.unlockAchievement('all_stops');
     const failed = results.some((r) => r.missed) || successful === 0;
     if (failed) sub = '服务未完成：有停靠站未停车，本班收入取消。';
+    if (!failed) {
+      const boardKey = this.specialTier ? `special-${this.specialTier}` : this.scenarioId;
+      this.recordLeaderboard({ key: boardKey, score: total, max: scoreMax, grade, label: LEADERBOARD_LABELS[boardKey] ?? this.scenario.name });
+    }
 
     const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
     const metrics = { leftBehindTotal: this.leftBehindTotal ?? 0, emergencies, passengerAvg, puncAvg, overspeedEvents, comfort };
