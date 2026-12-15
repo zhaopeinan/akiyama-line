@@ -381,6 +381,8 @@ def main():
             check("station: glass windscreens shelter the platform", windscreens["count"] >= 18, str(windscreens))
             bike_racks = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.bikeRacks ?? 0})""")
             check("station: bicycle racks sit beside the platforms", bike_racks["count"] >= 18, str(bike_racks))
+            bicycles = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.bicycles ?? 0})""")
+            check("station: bicycles are parked in the racks", bicycles["count"] >= 6, str(bicycles))
             pigeons = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonAgents?.length ?? 0})""")
             check("station: pigeons peck around the platform", pigeons["count"] >= 30, str(pigeons))
             pigeon_shadows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonShadowMesh?.count ?? 0})""")

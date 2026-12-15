@@ -1942,6 +1942,29 @@ export class World {
           const base = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.05, 0.1), rackMat);
           base.position.y = 0.06;
           rackGroup.add(base);
+          if (k === 0) {
+            const bike = new THREE.Group();
+            const wheelGeo = new THREE.TorusGeometry(0.32, 0.022, 6, 16);
+            for (const z of [-0.55, 0.55]) {
+              const wheel = new THREE.Mesh(wheelGeo, rackMat);
+              wheel.rotation.y = Math.PI / 2;
+              wheel.position.set(0, 0.36, z);
+              bike.add(wheel);
+            }
+            const tubeMat = new THREE.MeshStandardMaterial({ color: 0x3f5b66, roughness: 0.45, metalness: 0.5 });
+            for (const [x, y, z, sx, sy, sz] of [
+              [0, 0.68, 0, 0.035, 0.035, 0.7],
+              [0, 0.52, 0.3, 0.035, 0.32, 0.035],
+              [0, 0.52, -0.3, 0.035, 0.32, 0.035],
+            ]) {
+              const tube = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), tubeMat);
+              tube.position.set(x, y, z);
+              bike.add(tube);
+            }
+            bike.position.set(0, 0, 0);
+            rackGroup.add(bike);
+            this.bicycles = (this.bicycles ?? 0) + 1;
+          }
           group.add(rackGroup);
           this.bikeRacks += 1;
         }
