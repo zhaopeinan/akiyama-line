@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 93 checks](https://img.shields.io/badge/QA-93%2F93-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 94 checks](https://img.shields.io/badge/QA-94%2F94-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -74,7 +74,7 @@ python3 -m http.server 8123
 Open it through HTTP, not by double-clicking `index.html`: ES modules require a server.
 There is no `npm install`, no bundler and no build output. The same directory is the deployed site.
 
-The first load streams the runtime textures and the four-car GLB (about 40 MB); later loads are
+The first load streams the compact WebP runtime textures and the four-car GLB (about 25 MB); later loads are
 served from the browser cache. Choose **Balanced** quality in the menu if you are on a slow link.
 
 If your clone uses Git LFS for the older asset history, install Git LFS first. The current branch
@@ -127,7 +127,7 @@ src/
 
 ## Quality
 
-The project ships with **93 headless regression checks** covering boot, the five base scenarios,
+The project ships with **94 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

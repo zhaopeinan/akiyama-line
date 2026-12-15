@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 93 checks](https://img.shields.io/badge/QA-93%2F93-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 94 checks](https://img.shields.io/badge/QA-94%2F94-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#运行)
 
 ---
@@ -39,7 +39,7 @@ python3 -m http.server 8123
 
 > 必须通过 HTTP 打开（ES Module 需要），不能直接双击 `index.html`。
 
-首次加载会下载运行时贴图与四节车 GLB（约 40 MB）；之后使用浏览器缓存。网络较慢时可在菜单中选择「均衡」画质。
+首次加载会下载 WebP 运行时贴图与四节车 GLB（约 25 MB）；之后使用浏览器缓存。网络较慢时可在菜单中选择「均衡」画质。
 
 ---
 
@@ -92,11 +92,11 @@ python3 -m http.server 8123
 
 ## 材质与视觉
 
-- `assets/textures/sky_dusk.jpg`（高画质 4K）/ `sky_dusk_2k.jpg`（均衡/低画质）— 黄金时刻等距柱状全景天空。
-- `assets/textures/grass_ground_v2_final.jpg` — 秋季草甸/裸土，2K，镜像平铺到地形，并叠加程序化田野色调。
-- `assets/textures/ballast.jpg` — 道砟碎石，2K，按轨道 UV 平铺。
-- `assets/textures/platform_concrete.jpg` — 站台与站房做旧混凝土，2K。
-- `assets/posters/poster_akiyama_lake.jpg` / `poster_akiyama_station.jpg` — 站台灯箱旅行海报。
+- `assets/textures/sky_dusk.webp`（高画质 2048×1024）/ `sky_dusk_2k.webp`（均衡/低画质 1024×512）— 黄金时刻等距柱状全景天空。
+- `assets/textures/grass_ground_v2_final.webp` — 秋季草甸/裸土，1024×1024，镜像平铺到地形，并叠加程序化田野色调。
+- `assets/textures/ballast.webp` — 道砟碎石，1024×1024，按轨道 UV 平铺。
+- `assets/textures/platform_concrete.webp` — 站台与站房做旧混凝土，1024×1024。
+- `assets/posters/poster_akiyama_lake.webp` / `poster_akiyama_station.webp` — 站台灯箱旅行海报。
 - `assets/keyart/cover.jpg` — 16:9 封面主视觉，用于加载页，也可作为 OhMyGame 项目封面。
 - 以上图片与夜空全景由 `magicart-image-gen` 生成；原始 PNG 保存在各目录的源文件中，运行使用压缩后的 JPG。加载失败时自动回退到程序化材质/天空。车站广播与环境音乐位于 `assets/audio/`。
 - 湖面 shader 会采样生成的天空全景作为反射；天空也用于 PMREM 环境反射（列车清漆、金属、玻璃）。
@@ -203,7 +203,7 @@ __TRAIN_DEV__.startAt(2, 60)              // 从湖畔站开始
 - **P3 货运调车**：松谷调车任务，换向手柄（R）、挂车、连接制动软管（U）、牵出、推送对位、制动试验、摘钩（U）；客运/职业服务中换向被锁定；调车完成后按得分结算职业资金/经验；车钩冲击和推送越标会损伤货物并降低调车得分。
 - **P4 网络层**：AI 列车按站停靠运行，占用区间；站台分配、调度冲突；可选择跟随、侧线待避或减速等待。前方列车距离过近会告警，24 m 内自动紧急制动并罚款。
 - **P5 自定义/每日/本地双人**：自定义运行（起点、普通/急行、晴雨、黄昏/深夜、标准/紧凑）、按日期生成的每日挑战、按周生成的每周挑战、本地排行榜（每项服务/专列保留前 5）、司机 + 调度同屏本地双人；G 打开本地调度台管理 AI 列车。
-- **QA**：`python3 tools/qa_playtest.py` 共 81 项，覆盖 P0 职业排班/三班链路/车库支出/失败中止、P1 发车时刻、P1–P5 全链路、高模列车加载/涂装/门动画/轮对旋转与菜单任务卡布局。
+- **QA**：`python3 tools/qa_playtest.py` 共 94 项，覆盖 P0 职业排班/三班链路/车库支出/失败中止、P1 发车时刻、P1–P5 全链路、高模列车加载/涂装/门动画/轮对旋转与菜单任务卡布局。
 
 ### P0 职业班次与经济
 
@@ -232,7 +232,7 @@ __TRAIN_DEV__.startAt(2, 60)              // 从湖畔站开始
 
 ## 版本
 
-当前基线 **v3.27.0**；完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前基线 **v3.27.1**；完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 素材与许可
 
