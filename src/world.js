@@ -1925,6 +1925,32 @@ export class World {
           this.buildingWindows++;
         }
       }
+      // 站台玻璃挡风屏
+      {
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0xa9c7c5, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x465253, roughness: 0.5, metalness: 0.45 });
+        this.windscreens = this.windscreens ?? 0;
+        for (const offset of [18, 46, 74]) {
+          const ws = station.stopS - offset;
+          const wp = this.route.offsetAt(ws, 7.75, 1.25, new THREE.Vector3());
+          const wq = basisQuaternion(this.route, ws, true);
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.35), glassMat);
+          panel.position.set(wp.x, wp.y + 1.95, wp.z);
+          panel.quaternion.copy(wq);
+          group.add(panel);
+          for (const x of [-1.42, 1.42]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.55, 0.07), frameMat);
+            post.position.set(wp.x + x * Math.cos(wq.y), wp.y + 1.95, wp.z - x * Math.sin(wq.y));
+            group.add(post);
+          }
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.06, 0.06), frameMat);
+          rail.position.set(wp.x, wp.y + 2.64, wp.z);
+          rail.quaternion.copy(wq);
+          group.add(rail);
+          this.windscreens += 1;
+        }
+      }
+
       // 站房入口
       const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.45, 0.1), new THREE.MeshStandardMaterial({ color: 0x2a3230, roughness: 0.55, metalness: 0.35 }));
       doorFrame.position.set(0, 1.28, 3.79);

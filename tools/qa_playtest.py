@@ -377,6 +377,8 @@ def main():
             check("station: canopy gutters and downpipes exist", drainage["gutters"] >= 6 and drainage["downpipes"] >= 12, str(drainage))
             doors = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.buildingDoors ?? 0})""")
             check("station: buildings have lit entrance doors", doors["count"] >= 6, str(doors))
+            windscreens = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.windscreens ?? 0})""")
+            check("station: glass windscreens shelter the platform", windscreens["count"] >= 18, str(windscreens))
             pigeons = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonAgents?.length ?? 0})""")
             check("station: pigeons peck around the platform", pigeons["count"] >= 30, str(pigeons))
             pigeon_shadows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonShadowMesh?.count ?? 0})""")
