@@ -375,6 +375,8 @@ def main():
             check("track: catenary droppers are dense enough for close-up", wire_verts["count"] >= 8000, str(wire_verts))
             drainage = page.evaluate("""() => ({gutters:window.__TRAIN_DEV__.world.canopyGutters ?? 0, downpipes:window.__TRAIN_DEV__.world.downpipes ?? 0})""")
             check("station: canopy gutters and downpipes exist", drainage["gutters"] >= 6 and drainage["downpipes"] >= 12, str(drainage))
+            doors = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.buildingDoors ?? 0})""")
+            check("station: buildings have lit entrance doors", doors["count"] >= 6, str(doors))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

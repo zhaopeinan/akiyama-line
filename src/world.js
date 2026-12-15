@@ -1898,6 +1898,25 @@ export class World {
           this.buildingWindows++;
         }
       }
+      // 站房入口
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.45, 0.1), new THREE.MeshStandardMaterial({ color: 0x2a3230, roughness: 0.55, metalness: 0.35 }));
+      doorFrame.position.set(0, 1.28, 3.79);
+      building.add(doorFrame);
+      const doorGlass = new THREE.MeshBasicMaterial({ color: 0x8fb6b5, transparent: true, opacity: 0.62, toneMapped: false });
+      for (const x of [-0.41, 0.41]) {
+        const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 2.15), doorGlass);
+        leaf.position.set(x, 1.25, 3.85);
+        building.add(leaf);
+      }
+      const entranceCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 1.3), new THREE.MeshStandardMaterial({ color: 0x3e4a4b, roughness: 0.6, metalness: 0.3 }));
+      entranceCanopy.position.set(0, 2.82, 4.18);
+      entranceCanopy.castShadow = true;
+      building.add(entranceCanopy);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 0.72), new THREE.MeshStandardMaterial({ color: 0xb7b1a4, roughness: 0.9 }));
+      step.position.set(0, 0.08, 4.05);
+      building.add(step);
+      this.buildingDoors = (this.buildingDoors ?? 0) + 1;
+
       building.position.copy(buildingP);
       const bq = basisQuaternion(this.route, sBuilding, false);
       building.quaternion.copy(bq);
