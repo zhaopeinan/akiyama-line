@@ -298,6 +298,7 @@ export class Game {
     this.doorCapacityPenalty = 0;
     this.doorObstructionCooldown = 0;
     this.doorObstructions = 0;
+    this.platformAssistExtra = 0;
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.train.setRouteInfo(this.routeInfo());
@@ -405,6 +406,7 @@ export class Game {
     this.doorCapacityPenalty = 0;
     this.doorObstructionCooldown = 0;
     this.doorObstructions = 0;
+    this.platformAssistExtra = 0;
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.nextIncidentAt = 35 + Math.random() * 55;
@@ -1506,6 +1508,7 @@ export class Game {
       satisfaction: arrived.satisfaction ?? 0,
       comfortPenalty: arrived.comfortPenalty ?? 0,
       alignFactor: arrived.alignFactor ?? 1,
+      assistExtra: arrived.assistExtra ?? 0,
       onboard: this.onboardPassengers,
       minDwell: arrived.minDwell ?? this.doorsMinDwell,
       doorsOpen: this.train.state.doorsOpen,
@@ -1530,6 +1533,9 @@ export class Game {
       return this.dwellTime < this.doorsMinDwell
         ? '始发站 · 乘客正在上车…'
         : '乘客乘降完毕，可关闭车门发车。';
+    }
+    if (this.arrivedThisStop?.assistExtra > 0) {
+      return `站台协助 · 行动不便乘客上车，停站延长 ${this.arrivedThisStop.assistExtra} 秒${this.rainMode ? ' · 雨天乘降较慢' : ''}`;
     }
     const arrived = this.arrivedThisStop;
     const flow = arrived ? `上车 ${arrived.boarding ?? 0} · 下车 ${arrived.alighting ?? 0}` : '';
@@ -1612,10 +1618,13 @@ export class Game {
     const carry = this.stopCursor === 0 ? (this.carryLeftBehind ?? 0) : 0;
     const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (this.specialDemandFactor ?? 1) * (0.78 + Math.random() * 0.44)) + carry);
     const alighting = Math.min(this.onboardPassengers, Math.round(this.onboardPassengers * (0.26 + Math.random() * 0.34)));
+    const assistExtra = this.platformAssistExtra ?? ((!window.__AKIYAMA_QA__ && Math.random() < 0.1) ? 4 : 0);
+    this.platformAssistExtra = 0;
+    const rainBoardingFactor = this.rainMode ? 0.9 : 1;
     const capacity = Math.max(0, TRAIN_CAPACITY - (this.doorCapacityPenalty ?? 0));
     const space = Math.max(0, capacity - (this.onboardPassengers - alighting));
     const alignFactor = absErr <= 2.5 ? 1 : absErr <= 6 ? 0.9 : absErr <= 12 ? 0.7 : absErr <= 20 ? 0.45 : 0.2;
-    const boarding = Math.min(waiting, Math.round(space * alignFactor));
+    const boarding = Math.min(waiting, Math.round(space * alignFactor * rainBoardingFactor));
     const leftBehind = waiting - boarding;
     const onboardAfter = this.onboardPassengers - alighting + boarding;
     const segmentJerk = this.train.state.maxJerk ?? 0;
@@ -1626,7 +1635,7 @@ export class Game {
       100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0) - comfortPenalty
     ), 0, 100);
     this.incidentSatisfactionPenalty = 0;
-    const minDwell = clamp(6 + boarding * 0.055 + alighting * 0.035 + leftBehind * 0.12 + (this.rainMode ? 2 : 0) + (absErr > 5 ? 2 : 0), 6, 30);
+    const minDwell = clamp(6 + boarding * 0.055 + alighting * 0.035 + leftBehind * 0.12 + (this.rainMode ? 3 : 0) + assistExtra + (absErr > 5 ? 2 : 0), 6, 34);
     this.onboardPassengers = onboardAfter;
     this.train.setPassengerLoad(onboardAfter);
     this.train.resetComfortMetrics();
@@ -1661,6 +1670,8 @@ export class Game {
       onboardAfter,
       satisfaction,
       alignFactor,
+      rainBoardingFactor,
+      assistExtra,
       comfortPenalty,
       segmentJerk,
       minDwell,
@@ -1690,6 +1701,9 @@ export class Game {
     }
     if (leftBehind > 0) {
       this.ui.toast(`站台仍有 ${leftBehind} 名乘客未能上车，将改乘下一班`, 'warn', 3200);
+    }
+    if (assistExtra > 0) {
+      this.ui.toast(`站台协助 · 行动不便乘客上车，停站延长 ${assistExtra} 秒`, 'info', 3200);
     }
     if (!final && !window.__AKIYAMA_QA__ && !this.incidentUsed && Math.random() < 0.5) {
       const stories = ['connection', 'wheelchair', 'railfan'];

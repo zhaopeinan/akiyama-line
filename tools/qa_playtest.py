@@ -285,6 +285,20 @@ def main():
               return {penalty:a.comfortPenalty, jerk:a.segmentJerk, satisfaction:a.satisfaction};
             }""")
             check("P1: harsh acceleration penalises comfort", comfort["penalty"] > 0 and comfort["jerk"] >= 8 and 0 <= comfort["satisfaction"] <= 100, str(comfort))
+            assist = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game, tr = d.train;
+              g.restart();
+              g.platformAssistExtra = 4;
+              g.rainMode = true;
+              const st = d.route.stations[1];
+              tr.reset({s:st.stopS, doorsOpen:false, speed:0}); tr.state.s = st.stopS;
+              g.arriveAtTarget();
+              const a = g.arrivedThisStop ?? {};
+              const out = {assist:a.assistExtra, rain:a.rainBoardingFactor, dwell:g.doorsMinDwell};
+              g.restart();
+              return out;
+            }""")
+            check("P1: platform assistance and rain extend dwell", assist["assist"] == 4 and assist["rain"] == 0.9 and assist["dwell"] >= 10, str(assist))
             page.evaluate("() => window.__TRAIN_DEV__.game.hideIncident?.(); window.__TRAIN_DEV__.game.restart();")
             page.wait_for_timeout(400)
 
