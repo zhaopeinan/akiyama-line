@@ -318,7 +318,7 @@ export class Game {
       onVolumeChange: (key, value) => this.setVolume(key, value),
       onScenario: (id) => this.selectScenario(id),
       onIncidentChoice: (index) => this.resolveIncident(index),
-      onShuntAction: () => this.uncoupleShunt(),
+      onShuntAction: () => this.shuntAction(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onDaily: () => this.selectDaily(),
       onAIDispatch: (action) => this.setAIDispatch(action),
@@ -1045,6 +1045,7 @@ export class Game {
       cargoDamage: 0,
       collisions: 0,
       collisionRecorded: false,
+      hoseConnected: false,
       impactPenalty: 0,
       coupled: false,
       brakeHold: 0,
@@ -1075,12 +1076,13 @@ export class Game {
     const elapsed = this.clockElapsed - s.startTime;
     const instructions = {
       approach: '前进对位货车，车钩前停车（< 0.5 m/s）',
+      hose: '车钩已连接 · 连接制动软管（U）',
       pull: '按 R 换向后退，牵出至少 35 m',
       push: '前进推送货车，对位松谷停车标',
       brake: '保持制动 3 档以上，完成制动试验',
       uncouple: '制动试验通过 · 按 U 或点击“摘钩”完成作业',
     };
-    const phaseNames = { approach: '01 挂车', pull: '02 牵出', push: '03 推送对位', brake: '04 制动试验', uncouple: '05 摘钩' };
+    const phaseNames = { approach: '01 挂车', hose: '02 软管', pull: '03 牵出', push: '04 推送对位', brake: '05 制动试验', uncouple: '06 摘钩' };
     const gap = s.coupled ? 0 : Math.max(0, s.couplingS - this.train.state.s);
     return {
       phase: phaseNames[s.phase] ?? s.phase,
@@ -1108,10 +1110,10 @@ export class Game {
         s.impactPenalty = tr.v > 0.7 ? 18 : tr.v > 0.45 ? 8 : 0;
         if (tr.v > 0.9) s.cargoDamage += 15;
         else if (tr.v > 0.55) s.cargoDamage += 6;
-        s.phase = 'pull';
+        s.phase = 'hose';
         s.phaseStarted = this.clockElapsed;
         this.audio.chime();
-        this.ui.toast(`车钩连接 · 冲击 ${tr.v.toFixed(2)} m/s${s.impactPenalty ? ' · 冲击扣分' : ''}${s.cargoDamage ? ' · 货物受损' : ''}`, s.impactPenalty ? 'warn' : 'good', 4000);
+        this.ui.toast(`车钩连接 · 冲击 ${tr.v.toFixed(2)} m/s${s.impactPenalty ? ' · 冲击扣分' : ''}${s.cargoDamage ? ' · 货物受损' : ''} · 连接制动软管`, s.impactPenalty ? 'warn' : 'good', 4400);
       }
     } else if (s.phase === 'pull') {
       if (tr.s <= s.couplingS - 35 && tr.v < 0.5) {
@@ -1157,6 +1159,26 @@ export class Game {
     if (tr.v * 3.6 > 15) s.overspeedTime += dt;
     this.overspeedActive = tr.v * 3.6 > 15;
     this.ui.updateShuntPanel?.(this.shuntPanelData());
+  }
+
+  connectBrakeHose() {
+    const s = this.shuntState;
+    if (!s || s.phase !== 'hose') return false;
+    s.hoseConnected = true;
+    s.phase = 'pull';
+    s.phaseStarted = this.clockElapsed;
+    this.audio.chime();
+    this.ui.toast('制动软管连接 · 换向后退，牵出至少 35 m', 'good', 4000);
+    this.ui.updateShuntPanel?.(this.shuntPanelData());
+    return true;
+  }
+
+  shuntAction() {
+    const s = this.shuntState;
+    if (!s) return false;
+    if (s.phase === 'hose') return this.connectBrakeHose();
+    if (s.phase === 'uncouple') return this.uncoupleShunt();
+    return false;
   }
 
   uncoupleShunt() {

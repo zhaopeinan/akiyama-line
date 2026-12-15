@@ -361,7 +361,13 @@ export class UI {
     if ($('shuntImpact')) $('shuntImpact').textContent = `${(data.impact ?? 0).toFixed(2)} m/s`;
     if ($('shuntCargo')) $('shuntCargo').textContent = `${Math.round(data.cargoDamage ?? 0)}%`;
     if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
-    $('shuntActionBtn')?.classList.toggle('hidden', data.phaseKey !== 'uncouple');
+    const actionBtn = $('shuntActionBtn');
+    if (actionBtn) {
+      const active = data.phaseKey === 'hose' || data.phaseKey === 'uncouple';
+      actionBtn.classList.toggle('hidden', !active);
+      if (data.phaseKey === 'hose') actionBtn.innerHTML = '连接软管 <kbd>U</kbd>';
+      else if (data.phaseKey === 'uncouple') actionBtn.innerHTML = '摘钩 <kbd>U</kbd>';
+    }
     this.showShuntPanel(true);
   }
 

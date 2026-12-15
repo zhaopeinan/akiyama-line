@@ -438,7 +438,7 @@ def main():
               for (let i=0;i<240;i++) tr.physicsStep(1/60);
               return {s0, s1:tr.state.s, v:tr.state.v}; }""")
             check("P3: reverser moves train backward", reverse["s1"] < reverse["s0"] and reverse["v"] > 0, str(reverse))
-            page.evaluate("""() => { const g=window.__TRAIN_DEV__.game, tr=g.train; tr.state.s=g.shuntState.couplingS-0.2; tr.state.v=0; g.updateShunt(0.1);
+            page.evaluate("""() => { const g=window.__TRAIN_DEV__.game, tr=g.train; tr.state.s=g.shuntState.couplingS-0.2; tr.state.v=0; g.updateShunt(0.1); g.connectBrakeHose();
               tr.state.reverser=-1; tr.state.direction=-1; tr.state.s=g.shuntState.couplingS-36; g.updateShunt(0.1);
               tr.state.reverser=1; tr.state.direction=1; tr.state.s=g.shuntState.couplingS-2; g.updateShunt(0.1);
               tr.state.brakeNotch=3; tr.state.v=0; g.updateShunt(3.2); g.uncoupleShunt(); }""")
@@ -455,7 +455,18 @@ def main():
               g.updateShunt(0.1);
               return {cargo:s.cargoDamage, impact:s.impactPenalty, phase:s.phase, maxImpact:s.maxImpact};
             }""")
-            check("P3: hard coupling damages cargo", cargo["cargo"] > 0 and cargo["impact"] > 0 and cargo["phase"] == "pull", str(cargo))
+            check("P3: hard coupling damages cargo", cargo["cargo"] > 0 and cargo["impact"] > 0 and cargo["phase"] == "hose", str(cargo))
+            hose = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game, tr = d.train;
+              g.selectScenario('shunt'); g.startGame();
+              const s = g.shuntState;
+              tr.state.s = s.couplingS - 0.2; tr.state.v = 0.2;
+              g.updateShunt(0.1);
+              const phase1 = s.phase;
+              const connected = g.connectBrakeHose();
+              return {phase1, connected, phase2:s.phase, hoseConnected:s.hoseConnected};
+            }""")
+            check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
 
             # P4 AI network and dispatch
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")
