@@ -172,6 +172,7 @@ export class Game {
 
     this.onboardPassengers = 0;
     this.train?.setPassengerLoad?.(0);
+    this.comfortPenaltySum = 0;
     this.passengersServed = 0;
     this.scheduleArrivals = [];
     this.volumeLevels = { master: 0.7, music: 0.55, voice: 0.9 };
@@ -241,6 +242,7 @@ export class Game {
     this.doorsOpen = true;
     this.onboardPassengers = 0;
     this.train?.setPassengerLoad?.(0);
+    this.comfortPenaltySum = 0;
     this.passengersServed = 0;
     this.passengerHistory = [];
     this.scheduleArrivals = [];
@@ -1245,6 +1247,7 @@ export class Game {
       alighting: arrived.alighting ?? 0,
       leftBehind: arrived.leftBehind ?? 0,
       satisfaction: arrived.satisfaction ?? 0,
+      comfortPenalty: arrived.comfortPenalty ?? 0,
       onboard: this.onboardPassengers,
       minDwell: arrived.minDwell ?? this.doorsMinDwell,
       doorsOpen: true,
@@ -1333,13 +1336,17 @@ export class Game {
     const boarding = Math.min(waiting, space);
     const leftBehind = waiting - boarding;
     const onboardAfter = this.onboardPassengers - alighting + boarding;
+    const segmentJerk = this.train.state.maxJerk ?? 0;
+    const comfortPenalty = clamp(Math.round(Math.max(0, segmentJerk - 2.0) * 2.2), 0, 15);
+    this.comfortPenaltySum = (this.comfortPenaltySum ?? 0) + comfortPenalty;
     const satisfaction = clamp(Math.round(
-      100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0)
+      100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0) - comfortPenalty
     ), 0, 100);
     this.incidentSatisfactionPenalty = 0;
     const minDwell = clamp(6 + boarding * 0.055 + alighting * 0.035 + leftBehind * 0.12 + (this.rainMode ? 2 : 0) + (absErr > 5 ? 2 : 0), 6, 30);
     this.onboardPassengers = onboardAfter;
     this.train.setPassengerLoad(onboardAfter);
+    this.train.resetComfortMetrics();
     this.passengersServed += boarding;
     const passengerScore = satisfaction;
     const stationScore = clamp(
@@ -1369,6 +1376,8 @@ export class Game {
       leftBehind,
       onboardAfter,
       satisfaction,
+      comfortPenalty,
+      segmentJerk,
       minDwell,
     };
     this.stationResults.push(result);
@@ -1389,6 +1398,9 @@ export class Game {
       absErr <= 2 && absPunc <= 20 ? 'good' : absErr <= 5 ? 'warn' : 'bad',
       4200
     );
+    if (comfortPenalty > 0) {
+      this.ui.toast(`车厢里传来小声抱怨：刚才的加减速有点猛 · 舒适度 −${comfortPenalty}`, 'warn', 2800);
+    }
     if (!final && !window.__AKIYAMA_QA__ && !this.incidentUsed && Math.random() < 0.5) {
       const story = ['connection', 'wheelchair', 'railfan'][Math.floor(Math.random() * 3)];
       this.triggerIncident(story);
@@ -1460,7 +1472,7 @@ export class Game {
     const passengerAvg = results.reduce((a, r) => a + (Number.isFinite(r.satisfaction) ? r.satisfaction : 100), 0) / count;
     if (passengerAvg >= 95) this.unlockAchievement('passenger_star');
     const speedScore = clamp(100 - overspeedEvents * 9 - overspeedTime * 2, 0, 100);
-    const comfort = clamp(100 - emergencies * 22 - Math.max(0, this.maxBrakeDecel - 1.1) * 80, 0, 100);
+    const comfort = clamp(100 - emergencies * 22 - Math.max(0, this.maxBrakeDecel - 1.1) * 80 - (this.comfortPenaltySum ?? 0) * 1.8, 0, 100);
     const sumScores = results.reduce((a, r) => a + (Number.isFinite(r.score) ? r.score : 0), 0);
     const scoreMax = stopCount * 100;
     const total = clamp((Number.isFinite(this.totalScore) ? this.totalScore : sumScores) - (this.incidentPenalty ?? 0), 0, scoreMax);

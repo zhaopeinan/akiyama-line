@@ -375,6 +375,12 @@ export class Train {
     this.passengerMassKg = Math.max(0, Number(count) || 0) * 75;
   }
 
+  resetComfortMetrics() {
+    this.state.maxJerk = 0;
+    this._smoothJerk = 0;
+    this.prevAccel = this.state.accel ?? 0;
+  }
+
   get massKg() {
     return TRAIN.massKg + this.passengerMassKg;
   }

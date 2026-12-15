@@ -226,6 +226,15 @@ def main():
             check("P1: passenger demand/dynamic dwell", p1["mode"] == "doors" and (p1["boarding"] or 0) > 0 and (p1["minDwell"] or 0) > 6 and 0 <= (p1["satisfaction"] or -1) <= 100 and p1["schedule"] == 6, str(p1))
             p1mass = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const t=g.train; return {passengers:g.onboardPassengers, loadKg:t.passengerMassKg, massKg:t.massKg, baseKg:t.massKg-t.passengerMassKg}; }""")
             check("P1: passenger load changes train mass", p1mass["passengers"] > 0 and p1mass["loadKg"] > 0 and p1mass["massKg"] > p1mass["baseKg"], str(p1mass))
+            comfort = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
+              g.restart();
+              const st=d.route.stations[1]; tr.reset({s:st.stopS,doorsOpen:false,speed:0}); tr.state.s=st.stopS; tr.state.maxJerk=8;
+              g.arriveAtTarget();
+              const a=g.arrivedThisStop ?? {};
+              g.restart();
+              return {penalty:a.comfortPenalty, jerk:a.segmentJerk, satisfaction:a.satisfaction};
+            }""")
+            check("P1: harsh acceleration penalises comfort", comfort["penalty"] > 0 and comfort["jerk"] >= 8 and 0 <= comfort["satisfaction"] <= 100, str(comfort))
             page.evaluate("() => window.__TRAIN_DEV__.game.hideIncident?.(); window.__TRAIN_DEV__.game.restart();")
             page.wait_for_timeout(400)
 
