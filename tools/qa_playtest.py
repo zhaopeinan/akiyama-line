@@ -357,6 +357,8 @@ def main():
             check("station: name boards hang from canopy brackets", brackets["count"] >= 20, str(brackets))
             seated_shadows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.seatedShadowMesh?.count ?? 0})""")
             check("crowd: seated passengers have contact shadows", seated_shadows["count"] >= 30, str(seated_shadows))
+            canopy_lights = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.canopyLights ?? 0})""")
+            check("station: canopy underside has warm light strips", canopy_lights["count"] >= 6, str(canopy_lights))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;

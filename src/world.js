@@ -1509,6 +1509,18 @@ export class World {
         { step: 4, material: new THREE.MeshStandardMaterial({ color: 0x2c6c9c, roughness: 0.6 }) }
       );
 
+      // 雨棚底部暖光灯带
+      this.#buildSwept(
+        [
+          [5.52, 4.015],
+          [5.72, 4.015],
+        ],
+        sStart + 14,
+        sEnd - 6,
+        { step: 4, material: new THREE.MeshBasicMaterial({ color: 0xffe3b0, toneMapped: false }) }
+      );
+      this.canopyLights = (this.canopyLights ?? 0) + 1;
+
       // 雨棚立柱与站台灯
       const poleGeo = new THREE.CylinderGeometry(0.09, 0.1, 3.1, 7);
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x4c5555, roughness: 0.5, metalness: 0.4 });
