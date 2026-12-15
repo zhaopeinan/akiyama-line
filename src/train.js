@@ -293,6 +293,7 @@ export class Train {
     this.state.direction = 1;
     this.state.tunnelFactor = 0;
     this.attachedMassKg = 0;
+    this.tractionFactor = 1;
     this.prevAccel = 0;
     this.prevJoint = Math.floor(this.state.s / 25);
     this.totalS = 0;
