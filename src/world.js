@@ -1361,6 +1361,30 @@ export class World {
     const headlight2 = headlight.clone();
     headlight2.position.x = -0.75;
     ai.add(headlight2);
+    const beam = new THREE.Mesh(
+      new THREE.ConeGeometry(2.1, 26, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe6bd,
+        transparent: true,
+        opacity: 0.035,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      })
+    );
+    beam.rotation.x = -Math.PI / 2;
+    beam.position.set(0, 2.25, -13);
+    ai.add(beam);
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xff3d2f, toneMapped: false });
+    for (const x of [-0.75, 0.75]) {
+      const tail = new THREE.Mesh(new THREE.CircleGeometry(0.1, 10), tailMat);
+      tail.position.set(x, 2.25, 49.08);
+      tail.rotation.y = Math.PI;
+      ai.add(tail);
+    }
+    this.aiHeadlightBeam = beam;
+    this.aiTrainLights = 5;
     this.aiTrain = ai;
     this.scene.add(ai);
   }
