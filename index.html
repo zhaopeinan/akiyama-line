@@ -57,6 +57,7 @@
         <p class="menu-lead">一列通勤电车，一条环湖山线。<br />握住牵引手柄，把每一次停靠都开得像尺子量过一样。</p>
         <div class="menu-actions">
           <button id="startBtn" class="btn primary"><span>开始驾驶</span><i aria-hidden="true">→</i></button>
+          <button id="campaignBtn" class="btn ghost campaign-btn" type="button"><span>成长关卡</span><small id="campaignBtnMeta">0 / 10</small></button>
           <button id="continueBtn" class="btn ghost hidden">继续上次运行</button>
           <button id="helpBtn" class="btn ghost">操作说明</button>
           <button id="careerBtn" class="btn ghost career-btn" type="button"><span id="careerBtnLabel">职业班次</span><small id="careerBtnMeta">Lv1 · ¥0</small></button>
@@ -516,8 +517,18 @@
     </div>
 
     <!-- 环线结算 -->
-    <div id="resultsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
-      <div class="modal-panel results-panel">
+    <!-- 成长关卡 -->
+    <div id="campaignModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="campaignTitle">
+      <div class="modal-panel campaign-panel">
+        <button class="modal-close" type="button" data-close="campaignModal" aria-label="关闭">×</button>
+        <span class="modal-eyebrow">CAMPAIGN · 成长关卡</span>
+        <h2 id="campaignTitle">一关一关，成为秋山线司机</h2>
+        <p id="campaignProgress" class="modal-sub">完成当前关卡即可解锁下一关。</p>
+        <div id="campaignList" class="campaign-list"></div>
+      </div>
+    </div>
+
+    <div id="resultsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">      <div class="modal-panel results-panel">
         <span class="modal-eyebrow">LAP COMPLETE</span>
         <h2 id="resultsTitle">环线完成</h2>
         <div class="result-grade" id="resultGrade">A</div>
@@ -532,9 +543,11 @@
           <div><span>耗电</span><b id="resultEnergy">—</b></div>
         </div>
         <div id="resultCareer" class="result-career"></div>
+        <div id="resultCampaign" class="result-campaign hidden"></div>
         <div id="resultIncidents" class="result-incidents hidden"></div>
         <div id="resultShiftLog" class="result-shift-log"></div>
         <div class="result-actions">
+          <button id="resultCampaignNextBtn" class="btn primary hidden">下一关</button>
           <button id="resultNextBtn" class="btn primary hidden">继续下一班</button>
           <button id="resultRestartBtn" class="btn primary">再跑一圈</button>
           <button id="resultMenuBtn" class="btn ghost">返回主菜单</button>

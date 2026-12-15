@@ -1200,6 +1200,32 @@ button { font-family: inherit; }
 /* P0 职业班次 */
 .career-btn { flex-direction: column; gap: 2px; padding-left: 16px; padding-right: 16px; }
 .career-btn small { font-size: 8px; color: var(--muted); letter-spacing: 0.06em; }
+.campaign-btn { flex-direction: column; gap: 2px; padding-left: 16px; padding-right: 16px; }
+.campaign-btn small { font-size: 8px; color: var(--muted); letter-spacing: 0.06em; }
+.campaign-panel { width: min(620px, 94vw); padding: 24px 26px 22px; max-height: 88vh; overflow: auto; }
+.campaign-list { display: grid; gap: 7px; margin-top: 14px; }
+.campaign-level { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.035); color: var(--ink); text-align: left; cursor: pointer; }
+.campaign-level:hover:not(:disabled) { border-color: rgba(242,182,75,0.5); background: rgba(242,182,75,0.07); }
+.campaign-level.locked { opacity: 0.4; cursor: not-allowed; }
+.campaign-level.complete { border-color: rgba(99,215,155,0.35); }
+.campaign-num { font-family: var(--mono); font-size: 12px; color: var(--amber-soft); }
+.campaign-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.campaign-copy b { font-size: 12px; font-weight: 600; }
+.campaign-copy small { overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.campaign-stars { color: var(--amber); font-size: 11px; letter-spacing: 0.08em; }
+.campaign-level em { color: var(--faint); font-size: 9px; font-style: normal; }
+.campaign-level.complete em { color: var(--green); }
+.campaign-result-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 7px; }
+.campaign-result-head span { color: var(--amber); font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
+.campaign-result-head b { font-size: 14px; }
+.campaign-result-head em { margin-left: auto; color: var(--amber); font-size: 12px; font-style: normal; letter-spacing: 0.1em; }
+.campaign-result-goals { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.campaign-result-goals span { font-size: 9.5px; }
+.campaign-result-goals .met { color: var(--green); }
+.campaign-result-goals .miss { color: var(--muted); }
+.result-campaign { margin-top: 10px; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(232,197,122,0.26); background: rgba(232,197,122,0.06); }
+.result-campaign p { margin: 7px 0 0; color: var(--muted); font-size: 9.5px; }
+.result-campaign.hidden { display: none; }
 .result-career {
   margin: 10px 0 0;
   padding: 9px 12px;

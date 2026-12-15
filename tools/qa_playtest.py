@@ -908,6 +908,13 @@ def main():
             abandon_state = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, shift:g.career.shift}; }")
             check("P0: abandoning shift starts single service", abandon_state["mode"] == "running" and abandon_state["shift"] is None, str(abandon_state))
 
+            select = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const data=g.campaignUiData(); g.ui.showCampaign(data); return {count:data.levels.length, unlocked:data.unlocked, first:data.levels[0].title, secondLocked:!data.levels[1].unlocked, modal:!document.getElementById('campaignModal').classList.contains('hidden')}; }""")
+            check("campaign: ten ordered levels with locks", select["count"] == 10 and select["unlocked"] == 1 and select["first"] == "初次发车" and select["secondLocked"] and select["modal"], str(select))
+            started = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const ok=g.selectCampaignLevel(0); return {ok, mode:g.mode, scenario:g.scenarioId, index:g.campaignIndex, stops:g.stopSequence.length, tag:document.getElementById('missionTag').textContent}; }""")
+            check("campaign: starting level one loads its two-stop goal", started["ok"] and started["mode"] == "running" and started["scenario"] == "campaign" and started["index"] == 0 and started["stops"] == 2 and "关卡 1" in started["tag"], str(started))
+            evaluated = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const r=g.evaluateCampaign({total:150, scoreMax:200, results:[{stopError:2},{stopError:3}], failed:false, puncAvg:80, passengerAvg:85, overspeedEvents:0, emergencies:0}); return {passed:r.passed, stars:r.stars, next:r.nextIndex, goals:r.goals.map(g=>g.met)}; }""")
+            check("campaign: goals award stars and unlock the next level", evaluated["passed"] and evaluated["stars"] == 3 and evaluated["next"] == 1 and all(evaluated["goals"]), str(evaluated))
+
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))
             browser.close()
     finally:

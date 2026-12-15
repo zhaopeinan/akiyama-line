@@ -1,0 +1,135 @@
+export const CAMPAIGN_STORAGE_KEY = 'akiyama-campaign-v1';
+
+// Ten short, ordered challenges. Each level has required goals (the gate to the
+// next level) and optional goals (stars). Settings feed buildCustomScenario().
+export const CAMPAIGN_LEVELS = [
+  {
+    id: 'begin',
+    title: '初次发车',
+    subtitle: '青川 → 茶畑 → 云岭',
+    settings: { start: 0, stops: 2, weather: 'clear', time: 'dusk', difficulty: 'standard', faults: 'off' },
+    hint: '先按 W 缓慢起步；看到左侧停车引导后按 A 制动，把车头停在停车标旁。到站按 T 开门。',
+    goals: [
+      { key: 'complete', label: '完成两次停靠', required: true },
+      { key: 'score', label: '总分达到 120 / 200', value: 120 },
+      { key: 'stop', label: '平均停车误差不超过 8 m', value: 8 },
+    ],
+  },
+  {
+    id: 'precision',
+    title: '精准停车',
+    subtitle: '四站连续停靠，练习制动点',
+    settings: { start: 0, stops: 4, weather: 'clear', time: 'dusk', difficulty: 'standard', faults: 'off' },
+    hint: '提前一二百米开始轻制动；速度越低，越要小档修正。停车标前不要猛推牵引。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'score', label: '总分达到 260 / 400', value: 260, required: true },
+      { key: 'stop', label: '平均停车误差不超过 4 m', value: 4 },
+      { key: 'overspeed', label: '全程不超速' },
+    ],
+  },
+  {
+    id: 'punctual',
+    title: '准点服务',
+    subtitle: '四站时刻表，误差越小越好',
+    settings: { start: 0, stops: 4, weather: 'clear', time: 'dusk', difficulty: 'tight', faults: 'off' },
+    hint: '停站时留意关门倒计时；门一关就尽快起步。区间速度不必拉满，准点比极速更重要。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'punc', label: '平均准点分达到 70', value: 70, required: true },
+      { key: 'score', label: '总分达到 300 / 400', value: 300 },
+      { key: 'satisfaction', label: '平均满意度达到 70', value: 70 },
+    ],
+  },
+  {
+    id: 'rain',
+    title: '秋雨驾驶',
+    subtitle: '湿轨低黏着，制动距离变长',
+    settings: { start: 0, stops: 4, weather: 'rain', time: 'dusk', difficulty: 'standard', faults: 'standard' },
+    hint: '雨天黏着下降：制动点要比晴天更早。雨刷会自动开启，头灯也能提高可见度。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'score', label: '总分达到 280 / 400', value: 280, required: true },
+      { key: 'satisfaction', label: '平均满意度达到 65', value: 65 },
+      { key: 'overspeed', label: '全程不超速' },
+    ],
+  },
+  {
+    id: 'night',
+    title: '深夜回送',
+    subtitle: '21:40 的头灯与站灯',
+    settings: { start: 0, stops: 4, weather: 'clear', time: 'night', difficulty: 'standard', faults: 'standard' },
+    hint: '夜间视线短，提前开灯并记住每个站的制动点；进站前不要依赖远处灯光。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'score', label: '总分达到 280 / 400', value: 280, required: true },
+      { key: 'emergency', label: '全程不使用紧急制动' },
+      { key: 'stop', label: '平均停车误差不超过 6 m', value: 6 },
+    ],
+  },
+  {
+    id: 'fault',
+    title: '故障处置',
+    subtitle: '高频故障，学会按 F 复位',
+    settings: { start: 0, stops: 4, weather: 'clear', time: 'dusk', difficulty: 'standard', faults: 'high' },
+    hint: '调度弹窗出现时先读清楚再选择；牵引或车门故障按 F 复位。不要让故障拖垮整班。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'score', label: '总分达到 260 / 400', value: 260, required: true },
+      { key: 'incident', label: '至少处理一次调度事件', value: 1 },
+      { key: 'satisfaction', label: '平均满意度达到 65', value: 65 },
+    ],
+  },
+  {
+    id: 'express',
+    title: '急行准点',
+    subtitle: '只停两站，时刻更紧',
+    settings: { base: 'express', start: 0, weather: 'clear', time: 'dusk', difficulty: 'tight', faults: 'off' },
+    hint: '急行只有两次机会：先把区间速度跑稳，再把两站的停车和时刻都做到位。',
+    goals: [
+      { key: 'complete', label: '完成两次急行停靠', required: true },
+      { key: 'punc', label: '平均准点分达到 75', value: 75, required: true },
+      { key: 'score', label: '总分达到 160 / 200', value: 160 },
+      { key: 'stop', label: '平均停车误差不超过 3 m', value: 3 },
+    ],
+  },
+  {
+    id: 'fog',
+    title: '浓雾环线',
+    subtitle: '能见度下降，信号更晚出现',
+    settings: { start: 0, stops: 4, weather: 'fog', time: 'dusk', difficulty: 'standard', faults: 'standard' },
+    hint: '雾天看不清远处信号：降低速度，留出更长的制动距离。头灯和雾灯都要打开。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'score', label: '总分达到 300 / 400', value: 300, required: true },
+      { key: 'overspeed', label: '全程不超速' },
+      { key: 'satisfaction', label: '平均满意度达到 70', value: 70 },
+    ],
+  },
+  {
+    id: 'nightrain',
+    title: '雨夜考验',
+    subtitle: '夜雨叠加，最难的四站',
+    settings: { start: 0, stops: 4, weather: 'rain', time: 'night', difficulty: 'tight', faults: 'standard' },
+    hint: '夜雨是综合考试：头灯、雨刷、湿轨制动和准点一起管理。每次进站都提前准备。',
+    goals: [
+      { key: 'complete', label: '完成全部四次停靠', required: true },
+      { key: 'score', label: '总分达到 320 / 400', value: 320, required: true },
+      { key: 'satisfaction', label: '平均满意度达到 70', value: 70 },
+      { key: 'stop', label: '平均停车误差不超过 5 m', value: 5 },
+    ],
+  },
+  {
+    id: 'master',
+    title: '环线大师',
+    subtitle: '六站全程，向 540 分进发',
+    settings: { start: 0, stops: 6, weather: 'clear', time: 'dusk', difficulty: 'standard', faults: 'standard' },
+    hint: '最后一关看的是稳定性：六站都要准点、停准，并尽量避免紧急制动。',
+    goals: [
+      { key: 'complete', label: '完成全部六次停靠', required: true },
+      { key: 'score', label: '总分达到 540 / 600', value: 540, required: true },
+      { key: 'stop', label: '平均停车误差不超过 2 m', value: 2 },
+      { key: 'satisfaction', label: '平均满意度达到 85', value: 85 },
+    ],
+  },
+];

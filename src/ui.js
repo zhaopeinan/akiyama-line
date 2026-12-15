@@ -30,6 +30,12 @@ export class UI {
   bind(callbacks) {
     this.callbacks = callbacks;
     $('startBtn')?.addEventListener('click', () => callbacks.onStart?.());
+    $('campaignBtn')?.addEventListener('click', () => callbacks.onCampaign?.());
+    $('campaignList')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-level]');
+      if (button && !button.disabled) callbacks.onCampaignLevel?.(Number(button.dataset.level));
+    });
+    $('resultCampaignNextBtn')?.addEventListener('click', () => callbacks.onCampaignNext?.());
     $('continueBtn')?.addEventListener('click', () => callbacks.onContinue?.());
     $('helpBtn')?.addEventListener('click', () => callbacks.onHelp?.());
     $('careerBtn')?.addEventListener('click', () => callbacks.onCareer?.());
@@ -554,6 +560,38 @@ export class UI {
     if ($('missionHint')) $('missionHint').textContent = data.hint || '';
   }
 
+  setCampaignProgress(data = {}) {
+    const total = data.total ?? 10;
+    const completed = data.completed ?? 0;
+    if ($('campaignBtnMeta')) $('campaignBtnMeta').textContent = `${completed} / ${total}`;
+    if ($('campaignProgress')) {
+      $('campaignProgress').textContent = completed >= total
+        ? `全部 ${total} 关完成 · 可以继续挑战三星`
+        : `已完成 ${completed} / ${total} 关 · 完成当前关卡解锁下一关`;
+    }
+  }
+
+  showCampaign(data = {}) {
+    this.setCampaignProgress(data);
+    const list = $('campaignList');
+    if (list) {
+      list.innerHTML = '';
+      for (const level of data.levels ?? []) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}`;
+        button.dataset.level = String(level.index);
+        button.disabled = !level.unlocked;
+        const stars = '★'.repeat(Math.max(0, level.stars)) + '☆'.repeat(Math.max(0, 3 - level.stars));
+        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${level.subtitle}</small></span><span class="campaign-stars">${stars}</span><em>${level.unlocked ? (level.stars ? '再挑战' : '开始') : '未解锁'}</em>`;
+        list.appendChild(button);
+      }
+    }
+    this.show($('campaignModal'));
+  }
+
+  hideCampaign() { this.hide($('campaignModal')); }
+
   hideDispatchConsole() { this.hide($('dispatchModal')); }
 
   showShuntPanel(visible) {
@@ -960,9 +998,36 @@ export class UI {
         $('resultCareer').textContent = '';
       }
     }
+    const resultCampaign = $('resultCampaign');
+    if (resultCampaign) {
+      resultCampaign.innerHTML = '';
+      if (data.campaign) {
+        const c = data.campaign;
+        const head = document.createElement('div');
+        head.className = 'campaign-result-head';
+        head.innerHTML = `<span>关卡 ${c.index + 1} / 10</span><b>${c.level}</b><em>${'★'.repeat(c.stars)}${'☆'.repeat(Math.max(0, 3 - c.stars))}</em>`;
+        resultCampaign.appendChild(head);
+        const goals = document.createElement('div');
+        goals.className = 'campaign-result-goals';
+        for (const goal of c.goals ?? []) {
+          const row = document.createElement('span');
+          row.className = goal.met ? 'met' : 'miss';
+          row.textContent = `${goal.met ? '✓' : '○'} ${goal.label}`;
+          goals.appendChild(row);
+        }
+        resultCampaign.appendChild(goals);
+        const note = document.createElement('p');
+        note.textContent = c.passed
+          ? (c.nextIndex == null ? '全部关卡完成。可以继续挑战三星评价。' : `已解锁第 ${c.nextIndex + 1} 关。`)
+          : '过关条件未达成。看清目标，再试一次。';
+        resultCampaign.appendChild(note);
+        resultCampaign.classList.remove('hidden');
+      } else {
+        resultCampaign.classList.add('hidden');
+      }
+    }
     const inc = $('resultIncidents');
-    if (inc) {
-      inc.innerHTML = '';
+    if (inc) {      inc.innerHTML = '';
       const events = Array.isArray(data.incidents) ? data.incidents : [];
       if (events.length) {
         const title = document.createElement('h4');
@@ -997,10 +1062,13 @@ export class UI {
     }
     const next = career?.shift?.hasNext ? career.shift.nextScenario : null;
     if ($('resultNextBtn')) {
-      $('resultNextBtn').classList.toggle('hidden', !next);
+      $('resultNextBtn').classList.toggle('hidden', !next || !!data.campaign);
       $('resultNextBtn').textContent = next ? `继续下一班 · ${next}` : '继续下一班';
     }
-    if ($('resultRestartBtn')) $('resultRestartBtn').classList.toggle('hidden', !!next);
+    if ($('resultCampaignNextBtn')) {
+      $('resultCampaignNextBtn').classList.toggle('hidden', !(data.campaign?.passed && data.campaign?.nextIndex != null));
+    }
+    if ($('resultRestartBtn')) $('resultRestartBtn').classList.toggle('hidden', !!next && !data.campaign);
   }
 
   hideResults() { this.hide($('resultsModal')); }

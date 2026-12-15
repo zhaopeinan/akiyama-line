@@ -1,5 +1,6 @@
 import { ROUTE, TRAIN, TUNING } from './tuning.js';
 import { formatClock } from './ui.js';
+import { CAMPAIGN_LEVELS, CAMPAIGN_STORAGE_KEY } from './campaign.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -334,6 +335,9 @@ export class Game {
   bindUi() {
     this.ui.bind({
       onStart: () => this.startGame(),
+      onCampaign: () => this.openCampaign(),
+      onCampaignLevel: (index) => this.selectCampaignLevel(index),
+      onCampaignNext: () => this.nextCampaignLevel(),
       onRestart: () => this.restart(),
       onResume: () => this.resume(),
       onMenu: () => this.toMenu(),
@@ -370,6 +374,7 @@ export class Game {
         if (this.mode === 'paused') this.ui.showPause();
       },
     });
+    this.ui.setCampaignProgress?.(this.campaignUiData());
   }
 
   musicTrackForScenario() {
@@ -380,8 +385,11 @@ export class Game {
     return 'day';
   }
 
-  startGame({ keepCareerShift = false } = {}) {
+  startGame({ keepCareerShift = false, campaign = null } = {}) {
     if (!keepCareerShift) this.clearCareerShift();
+    this.campaignLevel = campaign?.level ?? null;
+    this.campaignIndex = campaign?.index ?? -1;
+    this.lastCampaignResult = null;
     this.clearSave();
     this.carryLeftBehind = 0;
     this.serviceContract = null;
@@ -635,6 +643,150 @@ export class Game {
     this.ui.updateCustomPresets?.(next);
     this.ui.toast?.(`自定义预设已删除 · ${name}`, 'info', 2400);
     return next;
+  }
+
+  campaignProgress() {
+    const fallback = { completed: {}, unlocked: 1 };
+    try {
+      const raw = JSON.parse(localStorage.getItem(CAMPAIGN_STORAGE_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return fallback;
+      const completed = raw.completed && typeof raw.completed === 'object' ? raw.completed : {};
+      const unlocked = Math.max(1, Math.min(CAMPAIGN_LEVELS.length, Number(raw.unlocked) || 1));
+      return { completed, unlocked };
+    } catch {
+      return fallback;
+    }
+  }
+
+  campaignUiData() {
+    const progress = this.campaignProgress();
+    const levels = CAMPAIGN_LEVELS.map((level, index) => ({
+      ...level,
+      index,
+      number: index + 1,
+      unlocked: index + 1 <= progress.unlocked,
+      stars: Math.max(0, Math.min(3, Number(progress.completed[level.id]?.stars) || 0)),
+      bestScore: Number(progress.completed[level.id]?.bestScore) || 0,
+    }));
+    return {
+      levels,
+      unlocked: progress.unlocked,
+      completed: Object.keys(progress.completed).length,
+      total: CAMPAIGN_LEVELS.length,
+      nextIndex: Math.min(progress.unlocked - 1, CAMPAIGN_LEVELS.length - 1),
+    };
+  }
+
+  openCampaign() {
+    this.ui.showCampaign?.(this.campaignUiData());
+    return true;
+  }
+
+  selectCampaignLevel(index) {
+    const level = CAMPAIGN_LEVELS[index];
+    if (!level) return false;
+    const progress = this.campaignProgress();
+    if (index + 1 > progress.unlocked) {
+      this.ui.toast?.('先完成前一关，才能解锁这一关', 'warn', 2600);
+      return false;
+    }
+    this.scenario = this.buildCustomScenario(level.settings);
+    this.scenario.id = 'campaign';
+    this.scenario.custom = true;
+    this.scenario.name = level.title;
+    this.scenario.intro = `关卡 ${index + 1}/${CAMPAIGN_LEVELS.length} · ${level.subtitle}`;
+    this.scenarioId = 'campaign';
+    this.faultMode = this.scenario.faultMode ?? 'normal';
+    this.stopSequence = this.scenario.stops;
+    this.rainMode = !!this.scenario.rain;
+    this.fogMode = !!this.scenario.fog;
+    this.clockBase = this.scenario.clockBase;
+    this.stopCursor = 0;
+    this.targetAverageKmh = ROUTE.targetAverageKmh * this.scenario.speedFactor;
+    this.targetIndex = this.stopSequence[0];
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setScenario('campaign');
+    this.ui.hideCampaign?.();
+    this.ui.hideMenu?.();
+    this.startGame({ campaign: { level, index } });
+    return true;
+  }
+
+  nextCampaignLevel() {
+    const next = this.lastCampaignResult?.nextIndex;
+    if (next == null) return false;
+    this.ui.hideResults?.();
+    return this.selectCampaignLevel(next);
+  }
+
+  evaluateCampaign({ total, scoreMax, results = [], failed = false, puncAvg = 0, passengerAvg = 100, overspeedEvents = 0, emergencies = 0 } = {}) {
+    const level = this.campaignLevel;
+    if (!level) return null;
+    const stopErrorAvg = results.length
+      ? results.reduce((sum, row) => sum + Math.abs(Number.isFinite(row.stopError) ? row.stopError : 999), 0) / results.length
+      : 999;
+    const values = {
+      complete: !failed,
+      score: total,
+      stop: stopErrorAvg,
+      punc: puncAvg,
+      satisfaction: passengerAvg,
+      overspeed: overspeedEvents,
+      emergency: emergencies,
+      incident: this.incidentHistory?.length ?? 0,
+    };
+    const goals = (level.goals ?? []).map((goal) => {
+      let met = false;
+      if (goal.key === 'complete') met = values.complete;
+      else if (goal.key === 'score') met = values.score >= goal.value;
+      else if (goal.key === 'stop') met = values.complete && values.stop <= goal.value;
+      else if (goal.key === 'punc') met = values.punc >= goal.value;
+      else if (goal.key === 'satisfaction') met = values.satisfaction >= goal.value;
+      else if (goal.key === 'overspeed') met = values.overspeed === 0;
+      else if (goal.key === 'emergency') met = values.emergency === 0;
+      else if (goal.key === 'incident') met = values.incident >= goal.value;
+      return { ...goal, met };
+    });
+    const passed = goals.filter((goal) => goal.required).every((goal) => goal.met);
+    const optionalMet = goals.filter((goal) => !goal.required && goal.met).length;
+    return {
+      levelId: level.id,
+      level: level.title,
+      subtitle: level.subtitle,
+      index: this.campaignIndex,
+      goals,
+      passed,
+      stars: passed ? Math.min(3, 1 + optionalMet) : 0,
+      score: Math.round(total),
+      scoreMax,
+      stopErrorAvg,
+      nextIndex: this.campaignIndex + 1 < CAMPAIGN_LEVELS.length ? this.campaignIndex + 1 : null,
+    };
+  }
+
+  recordCampaignResult(result) {
+    if (!result?.passed) return;
+    const progress = this.campaignProgress();
+    const previous = progress.completed[result.levelId] ?? {};
+    progress.completed[result.levelId] = {
+      stars: Math.max(Number(previous.stars) || 0, result.stars),
+      bestScore: Math.max(Number(previous.bestScore) || 0, result.score),
+      at: Date.now(),
+    };
+    progress.unlocked = Math.max(progress.unlocked, Math.min(CAMPAIGN_LEVELS.length, result.index + 2));
+    try { localStorage.setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(progress)); } catch { /* ignore */ }
+    this.ui.setCampaignProgress?.(this.campaignUiData());
+    this.ui.toast?.(result.nextIndex == null
+      ? `关卡完成 · ${'★'.repeat(result.stars)} · 全部关卡通关！`
+      : `关卡完成 · ${'★'.repeat(result.stars)} · 已解锁下一关`, 'good', 4200);
   }
 
   selectCustom(settings = {}) {
@@ -1653,7 +1805,8 @@ export class Game {
   restart() {
     this.ui.hideResults();
     this.ui.hidePause();
-    this.startGame();
+    const campaign = this.campaignLevel ? { level: this.campaignLevel, index: this.campaignIndex } : null;
+    this.startGame({ campaign });
   }
 
   debugStartAt(index = 1, speedKmh = 0) {
@@ -2264,6 +2417,13 @@ export class Game {
 
     const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
     const metrics = { leftBehindTotal: this.leftBehindTotal ?? 0, emergencies, passengerAvg, puncAvg, overspeedEvents, comfort };
+    const campaign = this.campaignLevel
+      ? this.evaluateCampaign({ total, scoreMax, results, failed, puncAvg, passengerAvg, overspeedEvents, emergencies })
+      : null;
+    if (campaign) {
+      this.lastCampaignResult = campaign;
+      this.recordCampaignResult(campaign);
+    }
     const contract = this.serviceContract;
     const contractMet = contract ? !!contract.check(metrics) : null;
     const contractBonus = contract ? (contractMet ? contract.bonus : -contract.penalty) : 0;
@@ -2292,6 +2452,7 @@ export class Game {
       energy: `${energyUsed.toFixed(0)} kWh`,
       scenario: this.specialTier === 'night-fog' ? '金牌专列 · 深夜浓雾救援' : this.specialTier === 'storm' ? '金牌专列 · 雷雨高峰' : this.scenario.name,
       career,
+      campaign,
     });
     this.audio.horn(false);
     this.clearSave();
@@ -3025,6 +3186,14 @@ export class Game {
   missionInfo() {
     if (this.mode === 'menu' || !this.stopSequence || !this.train) {
       return { tag: '准备', text: '选择任务开始驾驶', hint: '按 W 牵引，A 制动；到站后按 T 开门。' };
+    }
+    if (this.campaignLevel) {
+      const goals = (this.campaignLevel.goals ?? []).filter((goal) => goal.required).map((goal) => goal.label).join(' / ');
+      return {
+        tag: `关卡 ${this.campaignIndex + 1} / ${CAMPAIGN_LEVELS.length}`,
+        text: this.campaignLevel.title,
+        hint: `${this.campaignLevel.hint}${goals ? ` 过关条件：${goals}` : ''}`,
+      };
     }
     if (this.scenario?.type === 'shunt' || this.shuntState) {
       return {
