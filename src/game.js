@@ -316,6 +316,8 @@ export class Game {
     this.serviceContract = null;
     this.specialService = false;
     this.specialWeather = false;
+    this.specialNight = false;
+    this.specialFog = false;
     this.specialDemandFactor = 1;
     this.ui.hideIncident?.();
     this.ui.hideCustom?.();
@@ -756,6 +758,20 @@ export class Game {
       this.train.setRainMode(true);
       this.ui.setWeatherLabel('rain');
       this.ui.toast('金牌雷雨加班 · 客流 +40% · 湿轨注意制动', 'warn', 5200);
+      if ((this.career.bestContractStreak ?? 0) >= 6) {
+        this.specialNight = true;
+        this.specialFog = true;
+        this.fogMode = true;
+        this.clockBase = 23 * 3600 + 10 * 60;
+        this.world.setClock(this.clockBase / 3600);
+        this.world.setNightMode(true);
+        this.world.setFogMode(true);
+        this.train.setNightMode(true);
+        this.train.setFogMode(true);
+        this.audio.setMusicTrack('fog');
+        this.ui.setWeatherLabel('fog');
+        this.ui.toast('深夜雷雨浓雾 · 救援回送 · 能见度极低', 'warn', 5200);
+      }
     }
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 4200);
     this.ui.hideCareerBriefing?.();
@@ -790,6 +806,20 @@ export class Game {
       this.train.setRainMode(true);
       this.ui.setWeatherLabel('rain');
       this.ui.toast('金牌雷雨加班 · 客流 +40% · 湿轨注意制动', 'warn', 5200);
+      if ((this.career.bestContractStreak ?? 0) >= 6) {
+        this.specialNight = true;
+        this.specialFog = true;
+        this.fogMode = true;
+        this.clockBase = 23 * 3600 + 10 * 60;
+        this.world.setClock(this.clockBase / 3600);
+        this.world.setNightMode(true);
+        this.world.setFogMode(true);
+        this.train.setNightMode(true);
+        this.train.setFogMode(true);
+        this.audio.setMusicTrack('fog');
+        this.ui.setWeatherLabel('fog');
+        this.ui.toast('深夜雷雨浓雾 · 救援回送 · 能见度极低', 'warn', 5200);
+      }
     }
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 3800);
     this.ui.setCareerButton?.(this.careerUiData());
