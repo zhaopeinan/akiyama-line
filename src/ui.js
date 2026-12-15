@@ -67,6 +67,23 @@ export class UI {
       const name = $('customPresetSelect')?.value;
       if (name) callbacks.onCustomDeletePreset?.(name);
     });
+    $('customShareBtn')?.addEventListener('click', () => {
+      const code = this.encodeCustomSettings(this.customFormSettings());
+      const input = $('customShareCode');
+      if (input) input.value = code;
+      navigator.clipboard?.writeText?.(code)?.catch?.(() => {});
+      this.toast('分享码已生成', 'good', 2400);
+    });
+    $('customImportBtn')?.addEventListener('click', () => {
+      const code = $('customShareCode')?.value ?? '';
+      const settings = this.decodeCustomSettings(code);
+      if (!settings) {
+        this.toast('分享码无效', 'bad', 2600);
+        return;
+      }
+      this.applyCustomSettings(settings);
+      this.toast('分享码已导入', 'good', 2400);
+    });
     $('garageList')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-buy]');
       if (button) callbacks.onBuyUpgrade?.(button.dataset.buy);
@@ -395,6 +412,31 @@ export class UI {
       difficulty: $('customDifficulty')?.value ?? 'standard',
       start: $('customStart')?.value ?? '0',
     };
+  }
+
+  encodeCustomSettings(settings) {
+    try {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(settings))));
+    } catch {
+      return '';
+    }
+  }
+
+  decodeCustomSettings(code) {
+    try {
+      const raw = atob(String(code).trim());
+      const data = JSON.parse(decodeURIComponent(escape(raw)));
+      if (!data || typeof data !== 'object') return null;
+      if (!['loop', 'express'].includes(data.base)) return null;
+      if (!['clear', 'rain', 'fog'].includes(data.weather)) return null;
+      if (!['dusk', 'night'].includes(data.time)) return null;
+      if (!['standard', 'tight'].includes(data.difficulty)) return null;
+      const start = String(data.start ?? '0');
+      if (!/^[0-5]$/.test(start)) return null;
+      return { base: data.base, weather: data.weather, time: data.time, difficulty: data.difficulty, start };
+    } catch {
+      return null;
+    }
   }
 
   applyCustomSettings(settings = {}) {
