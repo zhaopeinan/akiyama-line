@@ -575,9 +575,11 @@ export class UI {
     const completed = data.completed ?? 0;
     if ($('campaignBtnMeta')) $('campaignBtnMeta').textContent = `${completed} / ${total}`;
     if ($('campaignProgress')) {
+      const stars = data.stars ?? 0;
+      const maxStars = data.maxStars ?? total * 3;
       $('campaignProgress').textContent = completed >= total
-        ? `全部 ${total} 关完成 · 可以继续挑战三星`
-        : `已完成 ${completed} / ${total} 关 · 完成当前关卡解锁下一关`;
+        ? `全部 ${total} 关完成 · ★ ${stars} / ${maxStars} · 可以继续挑战三星`
+        : `已完成 ${completed} / ${total} 关 · ★ ${stars} / ${maxStars} · 完成当前关卡解锁下一关`;
     }
   }
 
@@ -592,12 +594,13 @@ export class UI {
       for (const level of levels) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}${level.index === this.selectedCampaignIndex ? ' selected' : ''}`;
+        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}${level.index === this.selectedCampaignIndex ? ' selected' : ''}${level.number === 10 ? ' final' : ''}`;
         button.dataset.level = String(level.index);
         button.disabled = !level.unlocked;
         const stars = '★'.repeat(Math.max(0, level.stars)) + '☆'.repeat(Math.max(0, 3 - level.stars));
         const best = level.bestScore ? ` · 最佳 ${level.bestScore}` : '';
-        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${level.subtitle}${best}</small></span><span class="campaign-stars">${stars}</span><em>${level.unlocked ? (level.stars ? '再挑战' : '选择') : '未解锁'}</em>`;
+        const final = level.number === 10 ? '最终关 · ' : '';
+        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${final}${level.subtitle}${best}</small></span><span class="campaign-stars">${stars}</span><em>${level.unlocked ? (level.stars ? '再挑战' : '选择') : '未解锁'}</em>`;
         list.appendChild(button);
       }
     }
@@ -626,6 +629,20 @@ export class UI {
       goals.appendChild(item);
     }
     detail.appendChild(goals);
+    const env = [];
+    const settings = level.settings ?? {};
+    if (settings.base === 'express') env.push('急行');
+    if (settings.weather === 'rain') env.push('雨');
+    if (settings.weather === 'fog') env.push('雾');
+    if (settings.time === 'night') env.push('夜');
+    if (settings.stops) env.push(`${settings.stops} 站`);
+    if (settings.faults === 'high') env.push('高故障');
+    if (env.length) {
+      const tags = document.createElement('p');
+      tags.className = 'campaign-env';
+      tags.textContent = env.join(' · ');
+      detail.appendChild(tags);
+    }
     const best = document.createElement('p');
     best.textContent = level.bestScore ? `本关最佳总分 ${level.bestScore}` : '尚未完成这一关';
     detail.appendChild(best);

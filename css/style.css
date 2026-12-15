@@ -1216,6 +1216,8 @@ button { font-family: inherit; }
 .campaign-level em { color: var(--faint); font-size: 9px; font-style: normal; }
 .campaign-level.complete em { color: var(--green); }
 .campaign-level.selected { border-color: rgba(242,182,75,0.7); background: rgba(242,182,75,0.1); }
+.campaign-level.final .campaign-num { color: var(--amber); }
+.campaign-env { color: var(--amber-soft) !important; font-size: 9px !important; letter-spacing: 0.06em; }
 .campaign-detail { margin-top: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); }
 .campaign-detail:empty { display: none; }
 .campaign-detail-head { display: flex; align-items: baseline; gap: 8px; }

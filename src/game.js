@@ -688,6 +688,9 @@ export class Game {
       unlocked: progress.unlocked,
       completed: Object.keys(progress.completed).length,
       total: CAMPAIGN_LEVELS.length,
+      stars: levels.reduce((sum, level) => sum + level.stars, 0),
+      maxStars: CAMPAIGN_LEVELS.length * 3,
+      allComplete: Object.keys(progress.completed).length >= CAMPAIGN_LEVELS.length,
       nextIndex: Math.min(progress.unlocked - 1, CAMPAIGN_LEVELS.length - 1),
     };
   }
