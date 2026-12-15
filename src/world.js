@@ -306,6 +306,7 @@ export class World {
     this.#buildTerrain();
     this.#buildWater();
     this.#buildTrack();
+    this.#buildSiding();
     this.#buildCatenary();
     this.#buildStations();
     this.#buildShuntWagon();
@@ -886,6 +887,91 @@ export class World {
     kmCaps.frustumCulled = false;
     this.scene.add(kmPosts);
     this.scene.add(kmCaps);
+  }
+
+  #buildSiding() {
+    const station = this.route.stations[5];
+    if (!station) return;
+    const sStart = station.stopS - 165;
+    const sEnd = station.stopS - 18;
+    const offset = -5.6;
+    const ballastMat = new THREE.MeshStandardMaterial({
+      color: this.textures.ballast ? 0xffffff : 0x615a50,
+      roughness: 0.98,
+      metalness: 0,
+      map: this.textures.ballast ?? null,
+      normalMap: this.textures.ballastNormal ?? null,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+    });
+    this.#registerWet(ballastMat, 0.55, 0x8f8f8f);
+    this.#buildSwept(
+      [
+        [offset - 1.5, -0.7],
+        [offset - 1.1, 0.0],
+        [offset + 1.1, 0.0],
+        [offset + 1.5, -0.7],
+      ],
+      sStart,
+      sEnd,
+      { step: 2, material: ballastMat, receiveShadow: true, uvScale: 2.6 }
+    );
+
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa1a2, roughness: 0.34, metalness: 0.9 });
+    this.#registerWet(railMat, 0.12, 0xd0d6d6);
+    const railProfile = (off) => [
+      [off - 0.055, 0.05],
+      [off + 0.055, 0.05],
+      [off + 0.055, 0.22],
+      [off - 0.055, 0.22],
+    ];
+    this.#buildSwept(railProfile(offset - 0.7175), sStart, sEnd, { step: 2, material: railMat, flat: true });
+    this.#buildSwept(railProfile(offset + 0.7175), sStart, sEnd, { step: 2, material: railMat, flat: true });
+
+    const spacing = 0.66;
+    const sleeperCount = Math.max(1, Math.floor((sEnd - sStart) / spacing));
+    const sleepers = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(2.6, 0.16, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0x726d63, roughness: 0.95 }),
+      sleeperCount
+    );
+    for (let i = 0; i < sleeperCount; i++) {
+      const s = sStart + i * spacing;
+      const p = this.route.pointAt(s, _p);
+      const forward = this.route.tangentAt(s, _f);
+      const right = this.route.rightAt(s, _r);
+      const up = _u.crossVectors(forward, right).normalize();
+      _m4.makeBasis(right, up, forward);
+      dummy.position.set(p.x + right.x * offset, p.y + 0.08, p.z + right.z * offset);
+      dummy.quaternion.setFromRotationMatrix(_m4);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      sleepers.setMatrixAt(i, dummy.matrix);
+    }
+    sleepers.receiveShadow = true;
+    sleepers.frustumCulled = false;
+    this.scene.add(sleepers);
+
+    const buffer = new THREE.Group();
+    buffer.position.copy(this.route.offsetAt(sEnd, offset, 0, new THREE.Vector3()));
+    buffer.quaternion.copy(basisQuaternion(this.route, sEnd, true));
+    const bufferMat = new THREE.MeshStandardMaterial({ color: 0xb23a2e, roughness: 0.7, metalness: 0.25 });
+    const bufferWhite = new THREE.MeshStandardMaterial({ color: 0xe6e1d4, roughness: 0.8 });
+    for (const x of [-1.25, 1.25]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.3, 0.18), bufferMat);
+      post.position.set(x, 0.65, 0);
+      post.castShadow = true;
+      buffer.add(post);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.26), bufferWhite);
+      cap.position.set(x, 1.32, 0);
+      buffer.add(cap);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 0.2), bufferMat);
+    beam.position.set(0, 1.15, 0);
+    beam.castShadow = true;
+    buffer.add(beam);
+    this.scene.add(buffer);
+
+    this.siding = { sStart, sEnd, offset, sleeperCount, buffer };
   }
 
   #buildCatenary() {

@@ -524,6 +524,8 @@ def main():
               return {met, fail, badge};
             }""")
             check("P3: freight contract rewards undamaged delivery", "货运合同" in freight["met"] and "达成" in freight["met"] and "未达成" in freight["fail"] and freight["badge"], str(freight))
+            siding = page.evaluate("""() => { const s=window.__TRAIN_DEV__.world.siding; return {start:s?.sStart, end:s?.sEnd, sleepers:s?.sleeperCount, offset:s?.offset, buffer:!!s?.buffer}; }""")
+            check("P3: Songgu freight siding is built", siding["sleepers"] > 100 and siding["end"] > siding["start"] and siding["buffer"] and abs(siding["offset"]) > 3, str(siding))
 
             # P4 AI network and dispatch
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")
