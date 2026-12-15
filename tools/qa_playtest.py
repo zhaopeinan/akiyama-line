@@ -46,6 +46,8 @@ def main():
             page.wait_for_timeout(800)
 
             check("boot: menu visible", page.is_visible("#menu"))
+            menu_cam = page.evaluate("() => { const T=window.__TRAIN_DEV__; return {dist:T.camera.position.distanceTo(T.train.root.position)}; }")
+            check("menu: camera frames the train", 10 < menu_cam["dist"] < 40, str(menu_cam))
             check("boot: scenario picker", page.is_visible('.scenario-chip[data-scenario="express"]'))
             picker = page.evaluate("""() => {
               const p = document.querySelector('.scenario-picker');

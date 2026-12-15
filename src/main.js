@@ -651,10 +651,10 @@ function placeMenuCamera(force = false) {
   const tp = train.root.position;
   const t = performance.now() * 0.001;
   const desired = tp.clone()
-    .addScaledVector(f, 34 + Math.sin(t * 0.18) * 2.4)
-    .addScaledVector(r, -23 - Math.cos(t * 0.14) * 1.4)
-    .add(new THREE.Vector3(0, 9.4 + Math.sin(t * 0.2) * 0.3, 0));
-  const target = tp.clone().addScaledVector(f, 6).addScaledVector(r, 17).add(new THREE.Vector3(0, 2.1, 0));
+    .addScaledVector(f, 24 + Math.sin(t * 0.18) * 1.2)
+    .addScaledVector(r, 0)
+    .add(new THREE.Vector3(0, 7.0 + Math.sin(t * 0.2) * 0.22, 0));
+  const target = tp.clone().add(new THREE.Vector3(0, 2.5, 0));
   if (force || !menuCameraReady) {
     camera.position.copy(desired);
     menuCameraReady = true;
