@@ -38,7 +38,7 @@ def main():
                 ],
             )
             page = browser.new_page(viewport={"width": 1280, "height": 720})
-            page.add_init_script("localStorage.setItem('akiyama-quality','low');")
+            page.add_init_script("localStorage.setItem('akiyama-quality','low'); window.__AKIYAMA_QA__ = true;")
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.goto(BASE, wait_until="load")
