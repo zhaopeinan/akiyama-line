@@ -320,6 +320,7 @@ export class Game {
     this.specialNight = false;
     this.specialFog = false;
     this.specialDemandFactor = 1;
+    this.specialTier = null;
     this.ui.hideIncident?.();
     this.ui.hideCustom?.();
     this.ui.hideCareerBriefing?.();
@@ -641,10 +642,12 @@ export class Game {
           carryLeftBehind: Math.max(0, Math.min(40, Math.round(raw.carryLeftBehind || 0))),
           contractStreak: Math.max(0, Math.round(raw.contractStreak || 0)),
           bestContractStreak: Math.max(0, Math.round(raw.bestContractStreak || 0)),
+          specialRuns: Math.max(0, Math.round(raw.specialRuns || 0)),
+          bestSpecial: Math.max(0, Math.round(raw.bestSpecial || 0)),
         };
       }
     } catch { /* ignore */ }
-    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0 };
+    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0, specialRuns: 0, bestSpecial: 0 };
   }
 
   saveCareer() {
@@ -733,6 +736,7 @@ export class Game {
     this.specialService = true;
     this.specialWeather = true;
     this.specialDemandFactor = 1.5;
+    this.specialTier = (this.career.bestContractStreak ?? 0) >= 6 ? 'night-fog' : 'storm';
     this.rainMode = true;
     this.world.setWeather(true);
     this.audio.setRain(1);
@@ -792,6 +796,7 @@ export class Game {
       : baseContract;
     this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
     this.specialDemandFactor = this.specialService ? 1.4 : 1;
+    this.specialTier = this.specialService ? ((this.career.bestContractStreak ?? 0) >= 6 ? 'night-fog' : 'storm') : null;
     if (this.specialService) {
       this.specialWeather = true;
       this.rainMode = true;
@@ -840,6 +845,7 @@ export class Game {
       : baseContract;
     this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
     this.specialDemandFactor = this.specialService ? 1.4 : 1;
+    this.specialTier = this.specialService ? ((this.career.bestContractStreak ?? 0) >= 6 ? 'night-fog' : 'storm') : null;
     if (this.specialService) {
       this.specialWeather = true;
       this.rainMode = true;
@@ -870,7 +876,7 @@ export class Game {
     return true;
   }
 
-  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0, contractMet = null, contractLabel = null, contractBonus = 0 }) {
+  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0, contractMet = null, contractLabel = null, contractBonus = 0, specialBonus = 0, specialTier = null }) {
     const avg = scoreMax > 0 ? (total / scoreMax) * 100 : 0;
     const ecoFactor = this.career.upgrades?.includes('eco') ? 0.70 : 1;
     const energyCost = Math.max(0, Math.round((energy ?? 0) * 0.25 * ecoFactor));
@@ -881,7 +887,7 @@ export class Game {
     const streakBonus = contractMet ? Math.min(200, measuredStreak * 20) : 0;
     const payout = failed ? 0 : Math.max(0, Math.round(
       (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost) * rankBonus
-    ) + (contractBonus ?? 0) + streakBonus);
+    ) + (contractBonus ?? 0) + streakBonus + (specialBonus ?? 0));
     const xp = failed ? 0 : Math.round(30 + avg * 1.15 + (passengerAvg ?? 100) * 0.35);
     const beforeRank = this.rankInfo();
     this.career.credits += payout;
@@ -926,6 +932,10 @@ export class Game {
     this.career.carryLeftBehind = failed ? 0 : Math.min(40, Math.round((leftBehindTotal ?? 0) * 0.6 + (dwellOverruns ?? 0) * 2));
     this.career.contractStreak = measuredStreak;
     this.career.bestContractStreak = Math.max(this.career.bestContractStreak ?? 0, measuredStreak);
+    if (specialTier) {
+      this.career.specialRuns = (this.career.specialRuns ?? 0) + 1;
+      this.career.bestSpecial = Math.max(this.career.bestSpecial ?? 0, Math.round(total));
+    }
     this.saveCareer();
     this.ui.setCareerButton?.(this.careerUiData());
     if (failed) this.ui.toast('服务未完成 · 本班收入取消', 'bad', 4200);
@@ -1136,7 +1146,7 @@ export class Game {
       passenger: '—',
       score: `${Math.round(score)} / 100`,
       energy: `${energyUsed.toFixed(0)} kWh`,
-      scenario: this.scenario.name,
+      scenario: this.specialTier === 'night-fog' ? '金牌专列 · 深夜浓雾救援' : this.specialTier === 'storm' ? '金牌专列 · 雷雨高峰' : this.scenario.name,
       career,
     });
     this.audio.horn(false);
@@ -1700,11 +1710,12 @@ export class Game {
     const contract = this.serviceContract;
     const contractMet = contract ? !!contract.check(metrics) : null;
     const contractBonus = contract ? (contractMet ? contract.bonus : -contract.penalty) : 0;
-    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0, contractMet, contractLabel: contract?.label ?? null, contractBonus });
+    const specialBonus = this.specialTier === 'night-fog' ? 320 : this.specialTier === 'storm' ? 180 : 0;
+    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0, contractMet, contractLabel: contract?.label ?? null, contractBonus, specialBonus, specialTier: this.specialTier });
     this.audio.playCue?.(failed || grade === 'D' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
     const best = this.bestScore();
     if (total > best) {
-      const bestKey = this.scenarioId === 'loop' ? 'akiyama-best' : `akiyama-best-${this.scenarioId}`;
+      const bestKey = this.specialTier ? `akiyama-best-special-${this.specialTier}` : (this.scenarioId === 'loop' ? 'akiyama-best' : `akiyama-best-${this.scenarioId}`);
       try { localStorage.setItem(bestKey, String(Math.round(total))); } catch { /* ignore */ }
       this.ui.toast('新的最佳成绩！', 'good', 3200);
     }
@@ -1721,7 +1732,7 @@ export class Game {
       passenger: `${Math.round(passengerAvg)} 分${this.leftBehindTotal ? ` · 滞留 ${this.leftBehindTotal} 人` : ''}`,
       score: `${Math.round(total)} / ${scoreMax}`,
       energy: `${energyUsed.toFixed(0)} kWh`,
-      scenario: this.scenario.name,
+      scenario: this.specialTier === 'night-fog' ? '金牌专列 · 深夜浓雾救援' : this.specialTier === 'storm' ? '金牌专列 · 雷雨高峰' : this.scenario.name,
       career,
     });
     this.audio.horn(false);
@@ -2003,7 +2014,7 @@ export class Game {
 
   bestScore() {
     try {
-      const key = this.scenarioId === 'loop' ? 'akiyama-best' : `akiyama-best-${this.scenarioId}`;
+      const key = this.specialTier ? `akiyama-best-special-${this.specialTier}` : (this.scenarioId === 'loop' ? 'akiyama-best' : `akiyama-best-${this.scenarioId}`);
       const raw = localStorage.getItem(key);
       return raw ? Math.round(Number(raw)) : 0;
     } catch {
