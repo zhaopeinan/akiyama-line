@@ -62,6 +62,7 @@ export class UI {
       callbacks.onCareerPlan?.(plan);
     });
     $('dailyBtn')?.addEventListener('click', () => callbacks.onDaily?.());
+    $('weeklyBtn')?.addEventListener('click', () => callbacks.onWeekly?.());
     $('garageBtn')?.addEventListener('click', () => callbacks.onGarage?.());
     $('leaderboardBtn')?.addEventListener('click', () => callbacks.onLeaderboard?.());
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());

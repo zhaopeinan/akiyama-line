@@ -46,6 +46,7 @@ const LEADERBOARD_LABELS = {
   fog: '浓雾环线',
   shunt: '松谷调车',
   daily: '每日挑战',
+  weekly: '每周挑战',
   'special-storm': '金牌专列 · 雷雨',
   'special-night-fog': '金牌专列 · 夜雾救援',
 };
@@ -334,6 +335,7 @@ export class Game {
       onShuntAction: () => this.shuntAction(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onDaily: () => this.selectDaily(),
+      onWeekly: () => this.selectWeekly(),
       onAIDispatch: (action) => this.setAIDispatch(action),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
@@ -581,22 +583,47 @@ export class Game {
   }
 
   selectDaily() {
+    return this.selectChallenge('daily');
+  }
+
+  selectWeekly() {
+    return this.selectChallenge('weekly');
+  }
+
+  selectChallenge(type = 'daily') {
     const now = new Date();
-    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const weekly = type === 'weekly';
+    let key;
+    let name;
+    let bases;
+    let modifier;
+    if (weekly) {
+      const start = new Date(now.getFullYear(), 0, 1);
+      const week = Math.ceil((((now - start) / 86400000) + start.getDay() + 1) / 7);
+      key = `${now.getFullYear()}-W${String(week).padStart(2, '0')}`;
+      name = `每周挑战 · W${week}`;
+      bases = [SCENARIOS.loop, SCENARIOS.rain, SCENARIOS.night, SCENARIOS.express, SCENARIOS.fog];
+      modifier = ' · 本周加严';
+    } else {
+      key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      name = `每日挑战 · ${now.getMonth() + 1}/${now.getDate()}`;
+      bases = [SCENARIOS.loop, SCENARIOS.express, SCENARIOS.rain, SCENARIOS.night];
+      modifier = ' · 今日紧凑时刻';
+    }
     let hash = 0;
     for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-    const bases = [SCENARIOS.loop, SCENARIOS.express, SCENARIOS.rain, SCENARIOS.night];
     const base = bases[hash % bases.length];
     const tight = (hash >> 4) % 3 === 0;
+    const hard = weekly && (hash >> 7) % 2 === 0;
     this.scenario = {
       ...base,
-      id: 'daily',
-      name: `每日挑战 · ${now.getMonth() + 1}/${now.getDate()}`,
+      id: type,
+      name,
       stops: [...base.stops],
-      speedFactor: (base.speedFactor ?? 1) * (tight ? 1.1 : 1),
-      intro: `${base.intro}${tight ? ' · 今日紧凑时刻' : ''}`,
+      speedFactor: (base.speedFactor ?? 1) * (tight ? 1.1 : 1) * (hard ? 1.05 : 1),
+      intro: `${base.intro}${tight || hard ? modifier : ''}`,
     };
-    this.scenarioId = 'daily';
+    this.scenarioId = type;
     this.stopSequence = this.scenario.stops;
     this.rainMode = !!this.scenario.rain;
     this.fogMode = !!this.scenario.fog;
@@ -613,8 +640,9 @@ export class Game {
     this.train.setNightMode?.(!!this.scenario.night);
     this.train.setFogMode?.(!!this.scenario.fog);
     this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
-    this.ui.setScenario('daily');
+    this.ui.setScenario(type);
     this.startGame();
+    return true;
   }
 
   openDispatchConsole() {

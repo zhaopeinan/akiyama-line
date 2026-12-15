@@ -230,6 +230,7 @@ async function boot() {
     beginDriving();
   };
   ui.callbacks.onDaily = () => beginSpecial(() => game.selectDaily());
+  ui.callbacks.onWeekly = () => beginSpecial(() => game.selectWeekly());
   ui.callbacks.onCareer = () => {
     if (game.career.shift) beginSpecial(() => game.startCareerShift());
     else game.openCareerBriefing();

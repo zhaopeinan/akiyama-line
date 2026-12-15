@@ -50,6 +50,7 @@ the right place.
 | **The passengers** | Demand-driven boarding and alighting, dynamic dwell, door alignment, door obstruction, assisted boarding, left-behind passengers and comfort penalties. Passenger mass affects acceleration and braking. |
 | **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, maintenance costs and elite storm/fog specials. |
 | **The network** | AI trains that stop at stations, block occupancy, platform assignment, dispatch choices, red signals and automatic red-light protection. |
+| **The challenges** | Date- and week-seeded services, a local top-five leaderboard for every mode, and same-device driver + dispatcher play. |
 | **The weather** | Dusk, night, rain, dense fog and thunderstorms with lightning, wet-rail adhesion, wipers and headlight beams. |
 | **The presentation** | A CC-BY Transperth A-series exterior re-liveried for Akiyama Line, rotating wheels, animated doors, interior LOD, instanced meshes, a saloon camera and generated music/PA. |
 
