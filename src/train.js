@@ -382,6 +382,19 @@ export class Train {
     return this.wipersOn;
   }
 
+  cycleCabLight() {
+    this.cabLightLevel = ((this.cabLightLevel ?? 2) + 1) % 3;
+    const levels = [
+      { cab: 0, console: 0 },
+      { cab: 3.4, console: 1.4 },
+      { cab: 7.5, console: 3.2 },
+    ];
+    const level = levels[this.cabLightLevel];
+    if (this.cabLight) this.cabLight.intensity = level.cab;
+    if (this.consoleLight) this.consoleLight.intensity = level.console;
+    return this.cabLightLevel;
+  }
+
   setNightMode(on) {
     this.nightMode = !!on;
   }
@@ -1031,6 +1044,9 @@ export class Train {
     const consoleLight = new THREE.PointLight(0xffd5a2, 3.2, 3.2, 2);
     consoleLight.position.set(0.35, 2.05, 2.25);
     this.cab.add(consoleLight);
+    this.cabLight = cabLight;
+    this.consoleLight = consoleLight;
+    this.cabLightLevel = 2;
 
     // 前风挡与框架
     const windshield = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 1.35), glassMat);

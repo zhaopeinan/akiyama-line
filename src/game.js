@@ -1412,6 +1412,13 @@ export class Game {
     return on;
   }
 
+  cycleCabLight() {
+    const level = this.train.cycleCabLight();
+    const labels = ['关闭', '弱光', '全亮'];
+    this.ui.toast(`驾驶室照明 · ${labels[level]}`, 'info', 1800);
+    return level;
+  }
+
   toggleHeadlights() {
     const on = this.train.setHeadlights(!this.train.headlightsOn);
     this.ui.toast(`头灯${on ? '开' : '关'}`, 'info', 1800);

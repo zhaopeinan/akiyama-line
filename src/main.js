@@ -573,6 +573,8 @@ function installInput() {
       if (!event.repeat) game.toggleHeadlights();
     } else if (key === 'k') {
       if (!event.repeat) game.toggleWipers();
+    } else if (key === 'i') {
+      if (!event.repeat) game.cycleCabLight();
     } else if (key === 'g') {
       if (!event.repeat) game.openDispatchConsole();
     }

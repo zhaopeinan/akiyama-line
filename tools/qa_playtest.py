@@ -227,6 +227,8 @@ def main():
               return {a, b, intensity, c, wipers};
             }""")
             check("cab: headlights and wipers are operable", lights["a"] and not lights["b"] and lights["intensity"] == 0 and lights["c"] and lights["wipers"], str(lights))
+            cab_light = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; const levels=[]; for (let i=0;i<3;i++) levels.push(t.cycleCabLight()); return {levels, cab:t.cabLight.intensity, console:t.consoleLight.intensity}; }""")
+            check("cab: three-step interior lighting", cab_light["levels"] == [0, 1, 2] and cab_light["cab"] > 0 and cab_light["console"] > 0, str(cab_light))
 
             reverser = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const before=g.train.state.reverser; const after=g.cycleReverser(); return {before, after}; }""")
             check("P3: reverser locked in passenger service", reverser["before"] == 1 and reverser["after"] == 1, str(reverser))
