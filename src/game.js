@@ -352,6 +352,7 @@ export class Game {
       onWeekly: () => this.selectWeekly(),
       onAIDispatch: (action) => this.setAIDispatch(action),
       onPlatform: (platform) => this.setPlatform(platform),
+      onStationSelect: (index) => this.inspectStation(index),
       onCabSwitch: (action) => this.handleCabSwitch(action),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
@@ -1414,6 +1415,25 @@ export class Game {
     const on = this.train.setWipers(!this.train.wipersOn);
     this.ui.toast(`雨刷${on ? '开' : '关'}${!this.rainMode ? ' · 当前无雨' : ''}`, 'info', 2200);
     return on;
+  }
+
+  inspectStation(index) {
+    const station = this.route.stations[index];
+    if (!station) return null;
+    const distance = this.route.ahead(this.train.state.s, station.stopS);
+    const isTarget = this.targetStation?.index === index;
+    const scheduled = isTarget && this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : '—';
+    const data = {
+      index,
+      name: station.name,
+      en: station.en,
+      distanceKm: distance / 1000,
+      isTarget,
+      scheduled,
+      limit: this.route.limitAt(station.stopS),
+    };
+    this.ui.showStationInfo?.(data);
+    return data;
   }
 
   cabSwitchState() {

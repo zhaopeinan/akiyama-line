@@ -202,6 +202,17 @@ export class UI {
       const el = document.createElement('div');
       el.className = 'line-station';
       el.style.left = `${(station.stopS / L) * 100}%`;
+      el.dataset.station = station.index;
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `${station.name}站`);
+      el.addEventListener('click', () => this.callbacks.onStationSelect?.(station.index));
+      el.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          this.callbacks.onStationSelect?.(station.index);
+        }
+      });
       const dot = document.createElement('div');
       dot.className = 'dot';
       el.appendChild(dot);
@@ -240,6 +251,23 @@ export class UI {
 
   hide(el) { el?.classList.add('hidden'); }
   show(el) { el?.classList.remove('hidden'); }
+
+  showStationInfo(data = {}) {
+    if ($('stationInfoEn')) $('stationInfoEn').textContent = data.en || 'STATION';
+    if ($('stationInfoName')) $('stationInfoName').textContent = data.name || '—';
+    if ($('stationInfoMeta')) {
+      const target = data.isTarget ? ' · 下一停靠站' : '';
+      $('stationInfoMeta').textContent = `距本车 ${Number(data.distanceKm ?? 0).toFixed(2)} km${target}`;
+    }
+    if ($('stationInfoSchedule')) {
+      $('stationInfoSchedule').textContent = data.isTarget && data.scheduled && data.scheduled !== '—'
+        ? `计划到达 ${data.scheduled}`
+        : '非本次停靠站';
+    }
+    this.show($('stationInfo'));
+  }
+
+  hideStationInfo() { this.hide($('stationInfo')); }
 
   showLoading(text, progress = 0.1) {
     const loading = $('loading');
