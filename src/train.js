@@ -382,6 +382,12 @@ export class Train {
     return this.wipersOn;
   }
 
+  setPantograph(on) {
+    this.pantographOn = !!on;
+    if (this.pantograph) this.pantograph.visible = this.pantographOn;
+    return this.pantographOn;
+  }
+
   cycleCabLight() {
     this.cabLightLevel = ((this.cabLightLevel ?? 2) + 1) % 3;
     const levels = [
@@ -544,7 +550,7 @@ export class Train {
     const grip = this.rainMode ? 0.8 : 1.0;
     const notchFraction = st.tractionNotch / TRAIN.tractionNotches;
     let targetTraction = 0;
-    if (!st.emergency && !st.doorsOpen && notchFraction > 0 && (st.reverser ?? 1) !== 0) {
+    if (!st.emergency && !st.doorsOpen && this.pantographOn !== false && notchFraction > 0 && (st.reverser ?? 1) !== 0) {
       const powerLimited = TRAIN.powerW / Math.max(v, 1.2);
       targetTraction = Math.min(TRAIN.maxTractiveN, powerLimited) * notchFraction * (this.rainMode ? 0.94 : 1.0) * (this.upgradeSet?.has('traction') ? 1.06 : 1) * (this.tractionFactor ?? 1);
     }
@@ -928,6 +934,8 @@ export class Train {
     shoe.position.set(0, 5.96, pantoZ + 1.2);
     panto.add(shoe);
     this.exterior.add(panto);
+    this.pantograph = panto;
+    this.pantographOn = true;
 
     this.sparkSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({

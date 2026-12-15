@@ -1415,6 +1415,18 @@ export class Game {
     return on;
   }
 
+  togglePantograph() {
+    if (this.mode !== 'running' && this.mode !== 'doors') return false;
+    const on = this.train.setPantograph(!this.train.pantographOn);
+    if (!on) {
+      this.train.changeTraction(-8);
+      this.ui.toast('受电弓降下 · 牵引已切断', 'warn', 2800);
+    } else {
+      this.ui.toast('受电弓升起 · 牵引可用', 'good', 2400);
+    }
+    return on;
+  }
+
   cycleCabLight() {
     const level = this.train.cycleCabLight();
     const labels = ['关闭', '弱光', '全亮'];
