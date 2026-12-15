@@ -353,6 +353,8 @@ def main():
             check("station: benches have armrests and bins have lids", furniture["armrests"] >= 30 and furniture["lids"] >= 6, str(furniture))
             windows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.buildingWindows ?? 0})""")
             check("station: buildings have framed lit windows", windows["count"] >= 40, str(windows))
+            brackets = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.stationSignBrackets?.length ?? 0})""")
+            check("station: name boards hang from canopy brackets", brackets["count"] >= 20, str(brackets))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;

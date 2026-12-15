@@ -1570,6 +1570,16 @@ export class World {
         this.stationSigns.push(sign);
         this.stationSignFrames ??= [];
         this.stationSignFrames.push(frame);
+        this.stationSignBrackets ??= [];
+        const bracketMat = new THREE.MeshStandardMaterial({ color: 0x3a4142, roughness: 0.55, metalness: 0.4 });
+        const signRight = new THREE.Vector3(1, 0, 0).applyQuaternion(signQ);
+        for (const offset of [-1.7, 1.7]) {
+          const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 6), bracketMat);
+          bracket.position.copy(p).addScaledVector(normal, -0.03).addScaledVector(signRight, offset);
+          bracket.position.y += 1.0;
+          group.add(bracket);
+          this.stationSignBrackets.push(bracket);
+        }
       }
 
       // 候车信息屏
