@@ -1,0 +1,8 @@
+.DS_Store
+*.log
+node_modules/
+tmp/
+assets/models/source/**/2.zip
+assets/models/source/**/extracted/
+assets/models/source/**/*.zip
+assets/audio/source/*.wav

@@ -1,0 +1,764 @@
+import { TUNING, TRAIN } from './tuning.js';
+
+const $ = (id) => document.getElementById(id);
+let callbackOptions = [];
+
+export function formatClock(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600) % 24;
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+function signed(value, digits = 1) {
+  return `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
+}
+
+export class UI {
+  constructor(route) {
+    this.route = route;
+    this.callbacks = {};
+    this.toastTimers = new Set();
+    this.paTimer = null;
+    this.lastSignal = null;
+    this.buildLineMap();
+    this.buildNotches();
+    this.#bindStatic();
+  }
+
+  bind(callbacks) {
+    this.callbacks = callbacks;
+    $('startBtn')?.addEventListener('click', () => callbacks.onStart?.());
+    $('continueBtn')?.addEventListener('click', () => callbacks.onContinue?.());
+    $('helpBtn')?.addEventListener('click', () => callbacks.onHelp?.());
+    $('careerBtn')?.addEventListener('click', () => callbacks.onCareer?.());
+    $('pauseHelpBtn')?.addEventListener('click', () => callbacks.onHelp?.());
+    $('resumeBtn')?.addEventListener('click', () => callbacks.onResume?.());
+    $('restartBtn')?.addEventListener('click', () => callbacks.onRestart?.());
+    $('menuBtn')?.addEventListener('click', () => callbacks.onMenu?.());
+    $('resultNextBtn')?.addEventListener('click', () => callbacks.onNextService?.());
+    $('resultRestartBtn')?.addEventListener('click', () => callbacks.onRestart?.());
+    $('resultMenuBtn')?.addEventListener('click', () => callbacks.onMenu?.());
+    $('menuSoundBtn')?.addEventListener('click', () => callbacks.onToggleSound?.());
+    $('pauseSoundBtn')?.addEventListener('click', () => callbacks.onToggleSound?.());
+    $('menuWeatherBtn')?.addEventListener('click', () => callbacks.onToggleWeather?.());
+    $('pauseWeatherBtn')?.addEventListener('click', () => callbacks.onToggleWeather?.());
+    $('menuQualityBtn')?.addEventListener('click', () => callbacks.onCycleQuality?.());
+    $('pauseQualityBtn')?.addEventListener('click', () => callbacks.onCycleQuality?.());
+    $('pauseCinematicBtn')?.addEventListener('click', () => callbacks.onToggleCinematic?.());
+    $('doorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
+    $('cabDoorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
+    $('shuntActionBtn')?.addEventListener('click', () => callbacks.onShuntAction?.());
+    $('customRunBtn')?.addEventListener('click', () => this.showCustom());
+    $('garageList')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-buy]');
+      if (button) callbacks.onBuyUpgrade?.(button.dataset.buy);
+    });
+    $('resumeShiftBtn')?.addEventListener('click', () => callbacks.onResumeShift?.());
+    $('abandonShiftBtn')?.addEventListener('click', () => callbacks.onAbandonShift?.());
+    $('careerStartBtn')?.addEventListener('click', () => {
+      const plan = [0, 1, 2].map((i) => $(`careerSlot${i}`)?.value ?? 'loop');
+      callbacks.onCareerPlan?.(plan);
+    });
+    $('dailyBtn')?.addEventListener('click', () => callbacks.onDaily?.());
+    $('garageBtn')?.addEventListener('click', () => callbacks.onGarage?.());
+    $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
+    $('customStartBtn')?.addEventListener('click', () => {
+      const settings = {
+        base: $('customBase')?.value ?? 'loop',
+        weather: $('customWeather')?.value ?? 'clear',
+        time: $('customTime')?.value ?? 'dusk',
+        difficulty: $('customDifficulty')?.value ?? 'standard',
+        start: $('customStart')?.value ?? '0',
+      };
+      callbacks.onCustomStart?.(settings);
+    });
+    document.querySelectorAll('[data-dispatch]').forEach((button) => {
+      button.addEventListener('click', () => callbacks.onAIDispatch?.(button.dataset.dispatch));
+    });
+    $('dispatchCloseBtn')?.addEventListener('click', () => callbacks.onDispatchClose?.());
+    document.querySelectorAll('.scenario-chip').forEach((chip) => {
+      chip.addEventListener('click', () => callbacks.onScenario?.(chip.dataset.scenario));
+    });
+    for (const key of ['master', 'music', 'voice']) {
+      const input = $(`${key}Volume`);
+      input?.addEventListener('input', () => {
+        const value = Number(input.value) / 100;
+        const out = $(`${key}VolumeValue`);
+        if (out) out.textContent = `${input.value}%`;
+        callbacks.onVolumeChange?.(key, value);
+      });
+    }
+    this.#bindTouch();
+  }
+
+  #bindStatic() {
+    for (const el of document.querySelectorAll('[data-close]')) {
+      el.addEventListener('click', () => {
+        const id = el.dataset.close;
+        this.hide($(id));
+        if (id === 'helpModal') this.callbacks.onHelpClosed?.();
+      });
+    }
+    // 只有帮助弹窗允许点击遮罩关闭；暂停与结算必须通过按钮操作
+    const help = $('helpModal');
+    help?.addEventListener('click', (event) => {
+      if (event.target === help) {
+        this.hide(help);
+        this.callbacks.onHelpClosed?.();
+      }
+    });
+  }
+
+  #bindTouch() {
+    const buttons = document.querySelectorAll('#touch [data-touch]');
+    const repeatActions = new Set(['tractionUp', 'tractionDown', 'brakeUp', 'brakeDown']);
+    for (const button of buttons) {
+      const action = button.dataset.touch;
+      let timer = null;
+      const fire = () => this.callbacks.onTouchAction?.(action);
+      const start = (event) => {
+        event.preventDefault();
+        button.classList.add('active');
+        if (action === 'camera') {
+          this.callbacks.onCamera?.();
+          return;
+        }
+        if (action === 'pause') {
+          this.callbacks.onPause?.();
+          return;
+        }
+        fire();
+        if (repeatActions.has(action)) {
+          timer = setInterval(fire, 150);
+        }
+        if (action === 'horn') this.callbacks.onHorn?.(true);
+      };
+      const end = (event) => {
+        if (event) event.preventDefault();
+        button.classList.remove('active');
+        if (timer) clearInterval(timer);
+        timer = null;
+        if (action === 'horn') this.callbacks.onHorn?.(false);
+      };
+      button.addEventListener('pointerdown', start);
+      button.addEventListener('pointerup', end);
+      button.addEventListener('pointercancel', end);
+      button.addEventListener('pointerleave', end);
+    }
+  }
+
+  buildLineMap() {
+    const map = $('lineMap');
+    if (!map) return;
+    map.innerHTML = '';
+    const L = this.route.length;
+    const track = document.createElement('div');
+    track.className = 'line-track';
+    const fill = document.createElement('i');
+    track.appendChild(fill);
+    map.appendChild(track);
+    this.lineFill = fill;
+    this.stationDots = [];
+    for (const station of this.route.stations) {
+      const el = document.createElement('div');
+      el.className = 'line-station';
+      el.style.left = `${(station.stopS / L) * 100}%`;
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      el.appendChild(dot);
+      const label = document.createElement('div');
+      label.className = 'tick';
+      label.textContent = station.name;
+      el.appendChild(label);
+      map.appendChild(el);
+      this.stationDots.push({ el, station });
+    }
+    const train = document.createElement('div');
+    train.className = 'train-dot';
+    map.appendChild(train);
+    this.trainDot = train;
+  }
+
+  buildNotches() {
+    const traction = $('tractionNotches');
+    const brake = $('brakeNotches');
+    if (!traction || !brake) return;
+    traction.innerHTML = '';
+    brake.innerHTML = '';
+    this.tractionCells = [];
+    this.brakeCells = [];
+    for (let i = 0; i < TRAIN.tractionNotches; i++) {
+      const cell = document.createElement('i');
+      traction.appendChild(cell);
+      this.tractionCells.push(cell);
+    }
+    for (let i = 0; i < TRAIN.brakeNotches; i++) {
+      const cell = document.createElement('i');
+      brake.appendChild(cell);
+      this.brakeCells.push(cell);
+    }
+  }
+
+  hide(el) { el?.classList.add('hidden'); }
+  show(el) { el?.classList.remove('hidden'); }
+
+  showLoading(text, progress = 0.1) {
+    const loading = $('loading');
+    loading?.classList.remove('done');
+    if (text) $('loadingSub').textContent = text;
+    if ($('loadingBar')) $('loadingBar').style.width = `${Math.round(progress * 100)}%`;
+  }
+
+  hideLoading() {
+    $('loading')?.classList.add('done');
+  }
+
+  showMenu() {
+    this.show($('menu'));
+    this.hide($('hud'));
+    this.hide($('touch'));
+    this.hide($('pauseModal'));
+    this.hide($('resultsModal'));
+  }
+
+  hideMenu() {
+    this.hide($('menu'));
+    this.show($('hud'));
+  }
+
+  showHud() { this.show($('hud')); }
+  hideHud() { this.hide($('hud')); }
+
+  setTouchVisible(visible) {
+    $('touch')?.classList.toggle('hidden', !visible);
+  }
+
+  setCabView(cab) {
+    $('hud')?.classList.toggle('cab-view', !!cab);
+  }
+
+  setRouteSummary(lengthKm, stationCount, spacingLabel) {
+    if ($('menuRouteMeta')) $('menuRouteMeta').textContent = `秋山环线 · ${lengthKm.toFixed(1)} km · ${stationCount} 站`;
+    if ($('factLength')) $('factLength').textContent = lengthKm.toFixed(1);
+    if ($('factSpacing') && spacingLabel) $('factSpacing').innerHTML = `${spacingLabel} <small>km</small>`;
+  }
+
+  setScenario(id) {
+    const chips = document.querySelectorAll('.scenario-chip');
+    let description = '';
+    chips.forEach((chip) => {
+      const active = chip.dataset.scenario === id;
+      chip.classList.toggle('active', active);
+      if (active) description = chip.dataset.desc ?? '';
+    });
+    if ($('scenarioDesc')) $('scenarioDesc').textContent = description;
+    const activeChip = document.querySelector('.scenario-chip.active');
+    if (activeChip?.dataset.eyebrow && $('menuEyebrow')) $('menuEyebrow').textContent = activeChip.dataset.eyebrow;
+  }
+
+  showGarage(data) {
+    if ($('garageWallet')) $('garageWallet').textContent = `¥${data.credits ?? 0}`;
+    const list = $('garageList');
+    if (list) {
+      list.innerHTML = '';
+      for (const upgrade of data.upgrades ?? []) {
+        const row = document.createElement('div');
+        row.className = `garage-item${upgrade.owned ? ' owned' : ''}`;
+        row.innerHTML = `<div><b>${upgrade.name}</b><span>${upgrade.desc}</span></div>
+          <button type="button" class="btn ${upgrade.owned ? 'ghost' : 'primary'}" data-buy="${upgrade.id}" ${upgrade.owned || data.credits < upgrade.cost ? 'disabled' : ''}>
+            ${upgrade.owned ? '已安装' : `¥${upgrade.cost}`}
+          </button>`;
+        list.appendChild(row);
+      }
+    }
+    this.show($('garageModal'));
+    this.#guardPanel('.garage-panel');
+  }
+
+  showAbandonShift() {
+    this.show($('abandonShiftModal'));
+    this.#guardPanel('.abandon-panel');
+  }
+
+  hideAbandonShift() { this.hide($('abandonShiftModal')); }
+
+  showAchievements(items) {
+    const list = Array.isArray(items) ? items : [];
+    const total = list.length;
+    const unlocked = list.filter((item) => item.unlocked).length;
+    if ($('achievementsProgress')) $('achievementsProgress').textContent = `${unlocked} / ${total}`;
+    if ($('achievementsBar')) $('achievementsBar').style.width = total ? `${Math.round((unlocked / total) * 100)}%` : '0%';
+    const container = $('achievementsList');
+    if (container) {
+      container.innerHTML = '';
+      for (const item of list) {
+        const row = document.createElement('div');
+        row.className = `achievement-item${item.unlocked ? ' unlocked' : ''}`;
+        row.dataset.achievement = item.id;
+        row.innerHTML = `<i class="achievement-mark" aria-hidden="true">${item.unlocked ? '✓' : '·'}</i>
+          <div><b>${item.name}</b><span>${item.desc}</span></div>`;
+        container.appendChild(row);
+      }
+    }
+    this.show($('achievementsModal'));
+    this.#guardPanel('.achievements-panel');
+  }
+
+  hideAchievements() { this.hide($('achievementsModal')); }
+
+  showCareerBriefing(data) {
+    const plan = data?.plan ?? ['loop', 'rain', 'express'];
+    for (let i = 0; i < 3; i++) {
+      const select = $(`careerSlot${i}`);
+      if (select) select.value = plan[i] ?? 'loop';
+    }
+    if ($('careerBriefingMeta')) {
+      $('careerBriefingMeta').textContent = `资金 ¥${data?.wallet ?? 0} · ${data?.rank?.title ?? '见习司机'} Lv${data?.rank?.level ?? 1} · 经验 ${data?.xp ?? 0}/${data?.rank?.nextXp ?? 'MAX'} · 秋雨/夜间/急行收入更高，风险也更高`;
+    }
+    this.show($('careerModal'));
+    this.#guardPanel('.career-panel');
+  }
+
+  hideCareerBriefing() { this.hide($('careerModal')); }
+
+  showCustom() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('akiyama-custom') || 'null');
+      if (saved) {
+        if ($('customBase') && saved.base) $('customBase').value = saved.base;
+        if ($('customWeather') && saved.weather) $('customWeather').value = saved.weather;
+        if ($('customTime') && saved.time) $('customTime').value = saved.time;
+        if ($('customDifficulty') && saved.difficulty) $('customDifficulty').value = saved.difficulty;
+        if ($('customStart') && saved.start !== undefined) $('customStart').value = String(saved.start);
+      }
+    } catch { /* ignore */ }
+    this.show($('customModal'));
+    this.#guardPanel('.custom-panel');
+  }
+
+  hideCustom() { this.hide($('customModal')); }
+
+  showDispatchConsole(data) {
+    if ($('dispatchInfo')) $('dispatchInfo').textContent = `前方 AI 列车约 ${Math.max(0, Math.round(data.distance ?? 0))} m · ${Math.round(data.speed ?? 0)} km/h · 本务分配 ${data.platform ?? '1'} 站台`;
+    this.show($('dispatchModal'));
+    this.#guardPanel('.dispatch-panel');
+  }
+
+  hideDispatchConsole() { this.hide($('dispatchModal')); }
+
+  showShuntPanel(visible) {
+    $('shuntPanel')?.classList.toggle('hidden', !visible);
+  }
+
+  updateShuntPanel(data) {
+    if (!data) return;
+    if ($('shuntPhase')) $('shuntPhase').textContent = data.phase ?? '调车';
+    if ($('shuntInstruction')) $('shuntInstruction').textContent = data.instruction ?? '';
+    if ($('shuntGap')) $('shuntGap').textContent = `${Math.max(0, Math.round(data.gap ?? 0))} m`;
+    if ($('shuntImpact')) $('shuntImpact').textContent = `${(data.impact ?? 0).toFixed(2)} m/s`;
+    if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
+    $('shuntActionBtn')?.classList.toggle('hidden', data.phaseKey !== 'uncouple');
+    this.showShuntPanel(true);
+  }
+
+  showIncident(data) {
+    const modal = $('incidentModal');
+    callbackOptions = data.options ?? [];
+    if ($('incidentTitle')) $('incidentTitle').textContent = data.title ?? '调度事件';
+    if ($('incidentBody')) $('incidentBody').textContent = data.body ?? '';
+    const container = $('incidentOptions');
+    if (container) {
+      container.innerHTML = '';
+      callbackOptions.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `incident-option${option.danger ? ' danger' : ''}`;
+        button.innerHTML = `<b>${index + 1}. ${option.label}</b><span>${option.detail ?? ''}</span>`;
+        button.addEventListener('click', () => this.callbacks.onIncidentChoice?.(index));
+        container.appendChild(button);
+      });
+    }
+    this.show(modal);
+    this.#guardPanel('.incident-panel');
+  }
+
+  hideIncident() {
+    this.hide($('incidentModal'));
+  }
+
+  showPhotoMode(show) {
+    const el = $('photoHud');
+    if (!el) return;
+    el.classList.toggle('hidden', !show);
+    if (show) this.hideHud(); else this.showHud();
+  }
+
+  showCinematic(place, title) {
+    const el = $('cinematic');
+    if (!el) return;
+    if ($('cinePlace')) $('cinePlace').textContent = place;
+    if ($('cineTitle')) $('cineTitle').textContent = title;
+    el.classList.remove('hidden');
+    if ($('cineVeil')) $('cineVeil').style.opacity = '0';
+  }
+
+  coverCinematic() {
+    if ($('cineVeil')) $('cineVeil').style.opacity = '1';
+  }
+
+  hideCinematic() {
+    $('cinematic')?.classList.add('hidden');
+  }
+
+  setCinematicLabel(enabled) {
+    if ($('pauseCinematicBtn')) $('pauseCinematicBtn').textContent = `开场运镜：${enabled ? '开' : '关'}`;
+  }
+
+  setCareerButton(data) {
+    if (!data) return;
+    if ($('careerBtnLabel')) {
+      $('careerBtnLabel').textContent = data.shift ? `继续班次 ${data.shift.index + 1}/${data.shift.total}` : '职业班次';
+    }
+    if ($('careerBtnMeta')) $('careerBtnMeta').textContent = `Lv${data.level} · ¥${data.credits}`;
+    if ($('careerBtn')) $('careerBtn').title = `资金 ¥${data.credits} · ${data.rank} · 已完成 ${data.services} 班服务`;
+  }
+
+  setAchievementCount(count, total) {
+    const el = $('achievementCount');
+    if (el) el.textContent = `${count} / ${total}`;
+  }
+
+  setContinueAvailable(available) {
+    const button = $('continueBtn');
+    if (!button) return;
+    button.classList.toggle('hidden', !available);
+  }
+
+  setBestScore(score) {
+    const el = $('bestScore');
+    if (el) el.textContent = score > 0 ? `${score}` : '—';
+  }
+
+  setSoundLabel(muted) {
+    const text = muted ? '声音 关' : '声音 开';
+    if ($('menuSoundBtn')) $('menuSoundBtn').textContent = text;
+    if ($('pauseSoundBtn')) $('pauseSoundBtn').textContent = `声音：${muted ? '关' : '开'}`;
+  }
+
+  setWeatherLabel(mode) {
+    const label = mode === 'fog' ? '雾' : (mode === 'rain' || mode === true) ? '雨' : '晴';
+    if ($('menuWeatherBtn')) $('menuWeatherBtn').textContent = `天气 ${label}`;
+    if ($('pauseWeatherBtn')) $('pauseWeatherBtn').textContent = `天气：${label}`;
+  }
+
+  setQualityLabel(name) {
+    const labels = { high: '高', balanced: '均衡', low: '低' };
+    if ($('menuQualityBtn')) $('menuQualityBtn').textContent = `画质 ${labels[name] ?? name}`;
+    if ($('pauseQualityBtn')) $('pauseQualityBtn').textContent = `画质：${labels[name] ?? name}`;
+  }
+
+  setVolumeValues({ master, music, voice }) {
+    const values = { master, music, voice };
+    for (const [key, value] of Object.entries(values)) {
+      const input = $(`${key}Volume`);
+      const out = $(`${key}VolumeValue`);
+      const pct = Math.round(value * 100);
+      if (input) input.value = String(pct);
+      if (out) out.textContent = `${pct}%`;
+    }
+  }
+
+  announce(text, duration = 6200) {
+    const banner = $('paBanner');
+    const label = $('paText');
+    if (!banner || !label) return;
+    label.textContent = text;
+    banner.classList.remove('hidden');
+    if (this.paTimer) clearTimeout(this.paTimer);
+    this.paTimer = setTimeout(() => banner.classList.add('hidden'), duration);
+  }
+
+  clearAnnouncement() {
+    if (this.paTimer) clearTimeout(this.paTimer);
+    $('paBanner')?.classList.add('hidden');
+  }
+
+  toast(text, kind = 'info', duration = 3200) {
+    const container = $('toasts');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.textContent = text;
+    container.appendChild(el);
+    while (container.children.length > 4) container.removeChild(container.firstElementChild);
+    const timer = setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => {
+        el.remove();
+        this.toastTimers.delete(timer);
+      }, 380);
+    }, duration);
+    this.toastTimers.add(timer);
+  }
+
+  clearToasts() {
+    const container = $('toasts');
+    if (container) container.innerHTML = '';
+    for (const timer of this.toastTimers) clearTimeout(timer);
+    this.toastTimers.clear();
+  }
+
+  updateHud(data) {
+    if ($('hudClock')) $('hudClock').textContent = formatClock(data.clock);
+    if ($('nextStationLabel')) $('nextStationLabel').textContent = data.nextStation ? `下一站 · ${data.nextStation.name}${data.platform ? ` · ${data.platform}站台` : ''}` : '待发车';
+    if ($('nextStationDist')) $('nextStationDist').textContent = data.nextStation ? `${(data.nextStationDistance / 1000).toFixed(2)} km` : '—';
+
+    const shiftStrip = $('careerShiftStrip');
+    if (shiftStrip) {
+      const cs = data.careerShift;
+      shiftStrip.classList.toggle('hidden', !cs);
+      if (cs) {
+        $('careerShiftProgress').textContent = `${cs.index + 1} / ${cs.total}`;
+        $('careerShiftPlan').textContent = cs.plan?.join(' → ') ?? '';
+      }
+    }
+    if (this.trainDot) this.trainDot.style.left = `${(data.s / this.route.length) * 100}%`;
+    if (this.lineFill) this.lineFill.style.width = `${(data.s / this.route.length) * 100}%`;
+    for (const dot of this.stationDots) {
+      const isNext = data.nextStation && dot.station.key === data.nextStation.key;
+      const passed = data.passedStationKeys?.has(dot.station.key);
+      dot.el.classList.toggle('next', !!isNext);
+      dot.el.classList.toggle('passed', !!passed && !isNext);
+    }
+
+    // 信号
+    const sig = data.signal ?? { aspect: 'green', distance: 0 };
+    $('signalIcon').querySelectorAll('.lamp').forEach((lamp) => {
+      lamp.classList.toggle('on', lamp.classList.contains(sig.aspect));
+    });
+    const signalLabels = { green: '绿灯 · 通过', yellow: '黄灯 · 准备停车', red: '红灯 · 停车' };
+    if ($('signalText')) $('signalText').textContent = signalLabels[sig.aspect] ?? '绿灯 · 通过';
+    if ($('signalDist')) $('signalDist').textContent = sig.distance > 0 ? `${Math.round(sig.distance)} m` : '—';
+
+    // 限速
+    const limit = data.limit;
+    if ($('limitSign')) {
+      $('limitSign').textContent = String(limit);
+      $('limitSign').classList.toggle('warn', data.speedKmh > limit + ROUTE_OVERSPEED_TOLERANCE && data.speedKmh <= limit + 8);
+      $('limitSign').classList.toggle('danger', data.speedKmh > limit + 8);
+    }
+    if ($('limitText')) $('limitText').textContent = `${limit} km/h`;
+    if ($('nextLimitText')) {
+      $('nextLimitText').textContent = data.nextLimit
+        ? `前方 ${Math.round(data.nextLimit.distance)} m · ${data.nextLimit.limitKmh}`
+        : '前方 120';
+    }
+
+    // 速度
+    if ($('speedValue')) $('speedValue').textContent = String(Math.round(data.speedKmh));
+    if ($('speedBar')) $('speedBar').style.width = `${Math.min(100, (data.speedKmh / TRAIN.maxSpeedKmh) * 100)}%`;
+    if ($('speedLimitMark')) $('speedLimitMark').style.left = `${Math.min(100, (limit / TRAIN.maxSpeedKmh) * 100)}%`;
+    if ($('gradeText')) $('gradeText').textContent = `坡度 ${signed(data.grade, 1)}‰`;
+    if ($('teText')) $('teText').textContent = `牵引力 ${Math.round(data.tractiveForce / 1000)} kN`;
+
+    // 档位
+    if ($('tractionNotch')) $('tractionNotch').textContent = String(data.tractionNotch);
+    if ($('brakeNotch')) $('brakeNotch').textContent = data.emergency ? 'EB' : String(data.brakeNotch);
+    this.tractionCells?.forEach((cell, i) => cell.classList.toggle('on', i < data.tractionNotch));
+    this.brakeCells?.forEach((cell, i) => cell.classList.toggle('on', i < data.brakeNotch));
+    if ($('doorState')) {
+      $('doorState').textContent = data.doorsOpen ? '车门开启' : '车门关闭';
+      $('doorState').classList.toggle('open', !!data.doorsOpen);
+    }
+
+    // 压力
+    if ($('bpValue')) $('bpValue').textContent = String(Math.round(data.brakePipe));
+    if ($('bcValue')) $('bcValue').textContent = String(Math.round(data.brakeCylinder));
+    if ($('modeValue')) $('modeValue').textContent = data.emergency ? '紧急制动' : data.tractionNotch > 0 ? '牵引' : data.brakeDecel > 0.06 ? '制动' : '惰行';
+    if ($('safetyValue')) $('safetyValue').textContent = data.safety ?? 'ATP 监控';
+
+    // 分数与准点
+    if ($('scoreValue')) $('scoreValue').textContent = String(Math.round(data.score));
+    if ($('puncValue')) {
+      const d = data.scheduleDelta;
+      $('puncValue').textContent = Number.isFinite(d) ? `${d >= 0 ? '+' : ''}${Math.round(d)} s` : '—';
+      const chip = $('puncChip');
+      chip.classList.toggle('early', Number.isFinite(d) && d < -20);
+      chip.classList.toggle('late', Number.isFinite(d) && d > 20);
+      chip.classList.toggle('verylate', Number.isFinite(d) && d > 45);
+    }
+
+    // 停车引导
+    const guide = $('stopGuide');
+    const cabStop = $('cabStopReadout');
+    if (cabStop) {
+      if (data.guide && data.guide.visible) {
+        cabStop.classList.remove('hidden');
+        $('cabStopDist').textContent = `${Math.max(0, Math.round(data.guide.distance))} m`;
+        $('cabStopNotch').textContent = data.guide.notch;
+        if ($('cabStopBrake')) {
+          $('cabStopBrake').textContent = `制动 ${Math.round(data.guide.brakeDistance ?? 0)} m`;
+          $('cabStopBrake').classList.toggle('warn', !!data.guide.brakeWarn);
+        }
+        $('cabStopDelta').textContent = data.guide.deltaLabel;
+      } else {
+        cabStop.classList.add('hidden');
+      }
+    }
+    const cabDoor = $('cabDoorReadout');
+    if (cabDoor) cabDoor.classList.toggle('hidden', !data.doorsOpen);
+
+    if (data.guide && data.guide.visible) {
+      guide.classList.remove('hidden');
+      $('guideStation').textContent = `${data.guide.stationName} 停车标`;
+      $('guideDist').textContent = `${Math.max(0, Math.round(data.guide.distance))} m`;
+      $('guideBar').style.width = `${Math.max(0, Math.min(100, 100 - (data.guide.distance / 900) * 100))}%`;
+      $('guideTip').textContent = data.guide.tip;
+      $('guideNotch').textContent = data.guide.notch;
+      if ($('guideBrake')) {
+        $('guideBrake').textContent = `${Math.round(data.guide.brakeDistance ?? 0)} m`;
+        $('guideBrake').classList.toggle('warn', !!data.guide.brakeWarn);
+      }
+      $('guideSched').textContent = `计划到达 ${data.guide.scheduled} · ${data.guide.deltaLabel}`;
+    } else {
+      guide.classList.add('hidden');
+    }
+
+    // 牵引联锁提示
+    const leverHint = $('leverHint');
+    if (leverHint) {
+      if (data.interlock) {
+        leverHint.textContent = '车门开启 · 牵引联锁';
+        leverHint.style.color = 'var(--amber)';
+      } else {
+        leverHint.textContent = '按住可连续调节';
+        leverHint.style.color = '';
+      }
+    }
+
+    // 司机提示
+    if ($('assistText')) $('assistText').textContent = data.assist;
+
+    // 超速闪烁
+    $('overspeedFx')?.classList.toggle('hidden', !data.overspeed);
+
+    // 触屏数字
+    if ($('touchTraction')) $('touchTraction').textContent = String(data.tractionNotch);
+    if ($('touchBrake')) $('touchBrake').textContent = data.emergency ? 'EB' : String(data.brakeNotch);
+  }
+
+  showDoors(data) {
+    const panel = $('doorsPanel');
+    if (!panel) return;
+    panel.classList.remove('hidden');
+    $('doorStationName').textContent = `${data.stationName}站`;
+    const badge = $('doorBadge');
+    badge.textContent = data.badge;
+    badge.className = `badge ${data.badgeKind ?? 'good'}`;
+    $('doorStopErr').textContent = `${signed(data.stopError, 1)} m`;
+    $('doorPunc').textContent = `${data.punc >= 0 ? '+' : ''}${Math.round(data.punc)} s`;
+    $('doorDwell').textContent = `${Math.round(data.dwell)} s`;
+    if ($('doorBoarding')) {
+      $('doorBoarding').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0}${data.leftBehind ? ` · 滞留 ${data.leftBehind}` : ''}`;
+    }
+    if ($('doorSatisfaction')) $('doorSatisfaction').textContent = `${Math.round(data.satisfaction ?? 100)}%`;
+    if ($('cabDoorFlow')) $('cabDoorFlow').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0}`;
+    $('doorNote').textContent = data.note;
+    const button = $('doorBtn');
+    if (data.doorsOpen && data.canClose === false) {
+      button.innerHTML = `上下客中 ${Math.ceil(data.remaining ?? 0)}s`;
+      button.disabled = true;
+      button.style.opacity = '0.58';
+    } else {
+      button.innerHTML = `关闭车门 <kbd>T</kbd>`;
+      button.disabled = false;
+      button.style.opacity = '1';
+    }
+  }
+
+  hideDoors() {
+    $('doorsPanel')?.classList.add('hidden');
+  }
+
+  showDepartHint(show) {
+    $('departHint')?.classList.toggle('hidden', !show);
+  }
+
+  showPause() {
+    this.show($('pauseModal'));
+    this.#guardPanel('.pause-panel');
+  }
+
+  #guardPanel(selector, ms = 350) {
+    const panel = document.querySelector(selector);
+    if (!panel) return;
+    panel.style.pointerEvents = 'none';
+    setTimeout(() => { panel.style.pointerEvents = ''; }, ms);
+  }
+  hidePause() { this.hide($('pauseModal')); }
+
+  showHelp() {
+    this.show($('helpModal'));
+    $('pauseModal')?.classList.add('hidden');
+    this.#guardPanel('.help-panel');
+  }
+  hideHelp() { this.hide($('helpModal')); }
+  helpVisible() { return !$('helpModal')?.classList.contains('hidden'); }
+  pauseVisible() { return !$('pauseModal')?.classList.contains('hidden'); }
+  resultsVisible() { return !$('resultsModal')?.classList.contains('hidden'); }
+
+  showResults(data) {
+    this.hide($('pauseModal'));
+    this.show($('resultsModal'));
+    $('resultGrade').textContent = data.grade;
+    $('resultSub').textContent = data.scenario ? `${data.scenario} · ${data.sub}` : data.sub;
+    $('resultStop').textContent = data.stop;
+    $('resultPunc').textContent = data.punc;
+    $('resultSpeed').textContent = data.speed;
+    $('resultComfort').textContent = data.comfort;
+    if ($('resultPassenger')) $('resultPassenger').textContent = data.passenger ?? '—';
+    $('resultScore').textContent = String(data.score);
+    $('resultEnergy').textContent = data.energy;
+    const career = data.career;
+    if ($('resultCareer')) {
+      if (career) {
+        let text = career.failed
+          ? `服务未完成 · 班次中止 · 本班无收入 · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}`
+          : `${career.freight ? '调车结算' : '本班收入'} ¥${career.payout} · +${career.xp} XP · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}${career.rankBonus > 1 ? ` · 职级加成 +${Math.round((career.rankBonus - 1) * 100)}%` : ''}`;
+        if (!career.failed && career.shift?.completed) text += ` · 班次完成，总收入 ¥${career.shift.credits}`;
+        else if (!career.failed && career.shift?.hasNext) text += ` · 班次 ${career.shift.index}/${career.shift.total}`;
+        $('resultCareer').textContent = text;
+      } else {
+        $('resultCareer').textContent = '';
+      }
+    }
+    const log = $('resultShiftLog');
+    if (log) {
+      log.innerHTML = '';
+      if (career?.shift?.completed && Array.isArray(career.shift.results)) {
+        career.shift.results.forEach((entry, index) => {
+          const row = document.createElement('div');
+          row.className = 'result-shift-row';
+          row.innerHTML = `<span>${index + 1}. ${entry.scenario}</span><b>${entry.grade}</b><em>${entry.score} / ${entry.max ?? '—'}</em>`;
+          log.appendChild(row);
+        });
+        log.classList.remove('hidden');
+      } else {
+        log.classList.add('hidden');
+      }
+    }
+    const next = career?.shift?.hasNext ? career.shift.nextScenario : null;
+    if ($('resultNextBtn')) {
+      $('resultNextBtn').classList.toggle('hidden', !next);
+      $('resultNextBtn').textContent = next ? `继续下一班 · ${next}` : '继续下一班';
+    }
+    if ($('resultRestartBtn')) $('resultRestartBtn').classList.toggle('hidden', !!next);
+  }
+
+  hideResults() { this.hide($('resultsModal')); }
+}
+
+// 与 tuning 保持一致，避免循环依赖
+const ROUTE_OVERSPEED_TOLERANCE = 2;

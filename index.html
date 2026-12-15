@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1216" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>秋山线 · 铁道驾驶模拟</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="秋山线列车驾驶画面"></canvas>
+    <div class="screen-fx" aria-hidden="true"></div>
+
+    <!-- 载入 -->
+    <div id="loading" class="loading">
+      <img class="loading-art" src="assets/keyart/cover.jpg" alt="" />
+      <div class="loading-shade"></div>
+      <div class="loading-mark">秋山线</div>
+      <div class="loading-sub" id="loadingSub">正在铺设轨道…</div>
+      <div class="loading-bar"><i id="loadingBar"></i></div>
+    </div>
+
+    <!-- 照片模式 -->
+    <div id="photoHud" class="photo-hud hidden" aria-hidden="true">
+      <span>PHOTO MODE</span>
+      <b>照片模式</b>
+      <em>C 退出 · 拖拽环视 · 滚轮缩放</em>
+    </div>
+
+    <!-- 开场运镜 -->
+    <div id="cinematic" class="cinematic hidden" aria-hidden="true">
+      <div class="cine-bar top"></div>
+      <div class="cine-bar bottom"></div>
+      <div class="cine-caption"><span id="cinePlace">青川站 · 16:20</span><b id="cineTitle">秋山线 · 始发</b></div>
+      <div id="cineVeil" class="cine-veil"></div>
+    </div>
+
+    <!-- 主菜单 -->
+    <section id="menu" class="menu screen hidden">
+      <div class="menu-scrim" aria-hidden="true"></div>
+      <header class="menu-top">
+        <div class="brand"><i></i>OHMYGAME · 铁道驾驶</div>
+        <div class="menu-meta" id="menuRouteMeta">秋山环线 · 7.2 km · 6 站</div>
+      </header>
+
+      <div class="menu-main">
+        <p class="eyebrow" id="menuEyebrow">黄昏 16:20 · 晴 · 能见度良好</p>
+        <h1 class="title-cn">秋山线</h1>
+        <p class="title-en">AKIYAMA LINE</p>
+        <p class="menu-sub">铁道驾驶模拟</p>
+        <p class="menu-lead">一列通勤电车，一条环湖山线。<br />握住牵引手柄，把每一次停靠都开得像尺子量过一样。</p>
+        <div class="menu-actions">
+          <button id="startBtn" class="btn primary"><span>开始驾驶</span><i aria-hidden="true">→</i></button>
+          <button id="continueBtn" class="btn ghost hidden">继续上次运行</button>
+          <button id="helpBtn" class="btn ghost">操作说明</button>
+          <button id="careerBtn" class="btn ghost career-btn" type="button"><span id="careerBtnLabel">职业班次</span><small id="careerBtnMeta">Lv1 · ¥0</small></button>
+        </div>
+        <div class="scenario-picker" role="group" aria-label="任务选择">
+          <button type="button" class="scenario-chip active" data-scenario="loop" data-eyebrow="黄昏 16:20 · 晴 · 能见度良好" data-desc="六站标准环线，按图定时刻运行。"><b>黄昏环线</b><small>6 站 · 标准</small></button>
+          <button type="button" class="scenario-chip" data-scenario="express" data-eyebrow="黄昏 16:20 · 晴 · 急行服务" data-desc="青川—松谷—青川，仅停两站，时刻更紧。"><b>急行服务</b><small>2 站 · 紧点</small></button>
+          <button type="button" class="scenario-chip" data-scenario="rain" data-eyebrow="黄昏 16:20 · 雨 · 湿轨制动" data-desc="六站环线，持续降雨，湿轨制动距离更长。"><b>秋雨挑战</b><small>6 站 · 湿轨</small></button>
+          <button type="button" class="scenario-chip" data-scenario="night" data-eyebrow="深夜 21:40 · 晴 · 低能见度" data-desc="六站环线，夜间回送，站灯与列车头灯照亮线路。"><b>深夜回送</b><small>6 站 · 夜行</small></button>
+          <button type="button" class="scenario-chip" data-scenario="shunt" data-eyebrow="黄昏 16:20 · 晴 · 松谷货场" data-desc="挂车、牵出、推送对位、制动试验；按 R 切换换向手柄。"><b>松谷调车</b><small>货运 · 调车</small></button>
+        </div>
+        <p id="scenarioDesc" class="scenario-desc">六站标准环线，按图定时刻运行。</p>
+        <div class="scenario-actions">
+          <button id="customRunBtn" class="btn ghost small" type="button">自定义运行</button>
+          <button id="dailyBtn" class="btn ghost small" type="button">每日挑战</button>
+          <button id="garageBtn" class="btn ghost small" type="button">车库升级</button>
+        </div>
+        <div class="menu-hints">
+          <span><kbd>W</kbd><kbd>S</kbd> 牵引</span>
+          <span><kbd>A</kbd><kbd>D</kbd> 制动</span>
+          <span><kbd>拖拽</kbd> 观察</span>
+          <span><kbd>V</kbd> 视角</span>
+        <span><kbd>C</kbd> 照片</span>
+        </div>
+      </div>
+
+      <footer class="menu-bottom">
+        <div class="menu-facts">
+          <div class="fact"><span>环线里程</span><b><span id="factLength">7.2</span> <small>km</small></b></div>
+          <div class="fact"><span>站间距</span><b id="factSpacing">1.0–1.6 <small>km</small></b></div>
+          <div class="fact"><span>最高限速</span><b>120 <small>km/h</small></b></div>
+          <div class="fact"><span>最佳成绩</span><b id="bestScore">—</b></div>
+          <button id="achievementsBtn" class="fact fact-btn" type="button" aria-haspopup="dialog" title="查看成就"><span>成就</span><b id="achievementCount">0 / 10</b></button>
+        </div>
+        <div class="menu-utils">
+          <button id="menuWeatherBtn" class="chip-btn" type="button">天气 晴</button>
+          <button id="menuSoundBtn" class="chip-btn" type="button">声音 开</button>
+          <button id="menuQualityBtn" class="chip-btn" type="button">画质 高</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- 驾驶 HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="line-card glass">
+          <div class="line-head">
+            <span class="line-name">秋山环线 <i>AKIYAMA</i></span>
+            <span id="hudClock" class="clock">16:20:00</span>
+          </div>
+          <div id="lineMap" class="line-map" aria-label="线路图"></div>
+          <div class="line-next">
+            <span id="nextStationLabel">下一站 · 云岭</span>
+            <b id="nextStationDist">1.46 km</b>
+          </div>
+          <div id="careerShiftStrip" class="career-shift-strip hidden">
+            <span>职业班次</span><b id="careerShiftProgress">1 / 3</b><em id="careerShiftPlan"></em>
+          </div>
+          <div id="cabStopReadout" class="cab-stop-readout hidden">
+            <span class="cab-readout-label">停车标</span>
+            <b id="cabStopDist">—</b>
+            <em id="cabStopNotch">建议惰行</em>
+            <i id="cabStopBrake" class="cab-stop-brake">制动 —</i><i id="cabStopDelta">准点 +0 s</i>
+          </div>
+          <div id="cabDoorReadout" class="cab-stop-readout cab-door-readout hidden">
+            <span class="cab-readout-label">车门开启</span>
+            <b id="cabDoorFlow">上下客中</b>
+            <button id="cabDoorBtn" type="button" class="cab-door-btn">关门 <kbd>T</kbd></button>
+          </div>
+        </div>
+
+        <div class="status-card glass">
+          <div class="status-row">
+            <div id="signalIcon" class="signal-icon" aria-label="信号机">
+              <i class="lamp red"></i><i class="lamp yellow"></i><i class="lamp green"></i>
+            </div>
+            <div class="status-copy">
+              <span>前方信号 <em id="signalDist">—</em></span>
+              <b id="signalText">绿灯 · 通过</b>
+            </div>
+          </div>
+          <div class="status-row">
+            <div id="limitSign" class="limit-sign">120</div>
+            <div class="status-copy">
+              <span>当前限速</span>
+              <b id="limitText">120 km/h</b>
+            </div>
+            <div class="next-limit" id="nextLimitText">前方 120</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-side-left">
+        <div id="stopGuide" class="stop-guide glass hidden">
+          <div class="guide-head"><span id="guideStation">云岭站</span><b id="guideDist">— m</b></div>
+          <div class="guide-bar"><i id="guideBar"></i><em id="guideMarker"></em></div>
+          <div class="guide-tip"><span id="guideTip">保持限速运行</span><b id="guideNotch">—</b></div>
+          <div class="guide-brake"><span>预计制动距离</span><b id="guideBrake">—</b></div>
+          <div class="guide-sched" id="guideSched">计划到达 —</div>
+        </div>
+        <div class="assist-card glass">
+          <span class="assist-label">司机提示</span>
+          <p id="assistText">车门开启中。关闭车门后，发车信号开放。</p>
+        </div>
+      </div>
+
+      <div class="hud-side-right">
+        <div id="scoreChip" class="score-chip glass"><span>环线得分</span><b id="scoreValue">0</b></div>
+        <div id="puncChip" class="punc-chip glass"><span>准点</span><b id="puncValue">±0 s</b></div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="speed-card glass">
+          <div class="speed-main"><b id="speedValue">0</b><span>km/h</span></div>
+          <div class="speed-track"><i id="speedBar"></i><em id="speedLimitMark"></em></div>
+          <div class="speed-sub"><span id="gradeText">坡度 0.0‰</span><span id="teText">牵引力 0 kN</span></div>
+        </div>
+
+        <div class="lever-card glass">
+          <div class="lever-row">
+            <div class="lever-label"><span>牵引</span><b id="tractionNotch">0</b></div>
+            <div id="tractionNotches" class="notch-track" aria-label="牵引档位"></div>
+            <div class="lever-keys"><kbd>W</kbd><kbd>S</kbd></div>
+          </div>
+          <div class="lever-row brake">
+            <div class="lever-label"><span>制动</span><b id="brakeNotch">0</b></div>
+            <div id="brakeNotches" class="notch-track" aria-label="制动档位"></div>
+            <div class="lever-keys"><kbd>A</kbd><kbd>D</kbd></div>
+          </div>
+          <div class="lever-foot">
+            <span id="doorState" class="door-state">车门关闭</span>
+            <span id="leverHint">按住可连续调节</span>
+          </div>
+        </div>
+
+        <div class="gauge-card glass">
+          <div class="gauge-row"><span>列车管</span><b id="bpValue">600</b><small>kPa</small></div>
+          <div class="gauge-row"><span>制动缸</span><b id="bcValue">0</b><small>kPa</small></div>
+          <div class="gauge-row"><span>运行模式</span><b id="modeValue">牵引</b><small id="safetyValue">ATP 监控</small></div>
+        </div>
+      </div>
+
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+      <div id="paBanner" class="pa-banner hidden" aria-live="polite"><span class="pa-tag">PA</span><span id="paText"></span></div>
+
+      <div id="shuntPanel" class="shunt-panel glass hidden">
+        <div class="shunt-head"><span>SHUNTING · 松谷调车</span><b id="shuntPhase">01 挂车</b></div>
+        <p id="shuntInstruction">前进对位货车，车钩前停车（&lt; 0.5 m/s）</p>
+        <div class="shunt-meta">
+          <span>距车钩 <b id="shuntGap">—</b></span>
+          <span>冲击 <b id="shuntImpact">—</b></span>
+          <span>用时 <b id="shuntTime">0 s</b></span>
+        </div>
+        <button id="shuntActionBtn" type="button" class="cab-door-btn hidden">摘钩 <kbd>U</kbd></button>
+      </div>
+
+      <div id="doorsPanel" class="doors-panel glass hidden">
+        <div class="doors-head">
+          <div><span id="doorStationName">青川站</span><em id="doorBadge" class="badge good">停车精准</em></div>
+          <button id="doorBtn" class="btn primary small">关闭车门 <kbd>T</kbd></button>
+        </div>
+        <div class="doors-stats">
+          <div><span>停车误差</span><b id="doorStopErr">+0.3 m</b></div>
+          <div><span>准点</span><b id="doorPunc">+4 s</b></div>
+          <div><span>停站时间</span><b id="doorDwell">0 s</b></div>
+          <div><span>上/下车</span><b id="doorBoarding">—</b></div>
+          <div><span>乘客满意</span><b id="doorSatisfaction">—</b></div>
+        </div>
+        <div class="doors-note" id="doorNote">乘客上下车中，请稍候…</div>
+      </div>
+
+      <div class="hud-help">
+        <span><kbd>P</kbd> 暂停</span>
+        <span><kbd>V</kbd> 视角</span>
+        <span><kbd>C</kbd> 照片</span>
+        <span><kbd>H</kbd> 鸣笛</span>
+        <span><kbd>T</kbd> 车门</span>
+        <span><kbd>R</kbd> 调车换向</span>
+        <span><kbd>U</kbd> 摘钩</span>
+        <span><kbd>G</kbd> 调度台</span>
+        <span><kbd>空格</kbd> 紧急制动</span>
+      </div>
+
+      <div id="departHint" class="depart-hint hidden">车门已关闭 · 发车信号开放</div>
+      <div id="overspeedFx" class="overspeed-fx hidden">超速</div>
+    </div>
+
+    <!-- 触屏控制 -->
+    <div id="touch" class="touch hidden">
+      <div class="touch-group touch-left">
+        <button type="button" data-touch="tractionDown" aria-label="减小牵引">−</button>
+        <div class="touch-read"><span>牵引</span><b id="touchTraction">0</b></div>
+        <button type="button" data-touch="tractionUp" aria-label="增大牵引">+</button>
+      </div>
+      <div class="touch-group touch-mid">
+        <button type="button" data-touch="horn" aria-label="鸣笛">鸣笛</button>
+        <button type="button" data-touch="door" aria-label="车门">车门</button>
+        <button type="button" data-touch="reverser" aria-label="换向">换向</button>
+        <button type="button" data-touch="camera" aria-label="切换视角">视角</button>
+        <button type="button" data-touch="pause" aria-label="暂停">暂停</button>
+        <button type="button" data-touch="emergency" aria-label="紧急制动" class="danger">紧急</button>
+      </div>
+      <div class="touch-group touch-right">
+        <button type="button" data-touch="brakeDown" aria-label="减小制动">−</button>
+        <div class="touch-read brake"><span>制动</span><b id="touchBrake">0</b></div>
+        <button type="button" data-touch="brakeUp" aria-label="增大制动">+</button>
+      </div>
+    </div>
+
+    <!-- 帮助 -->
+    <div id="helpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-panel help-panel">
+        <div class="modal-head">
+          <div><span class="modal-eyebrow">DRIVER MANUAL</span><h2 id="helpTitle">操作说明</h2></div>
+          <button class="modal-close" data-close="helpModal" aria-label="关闭">×</button>
+        </div>
+        <div class="help-scroll">
+          <div class="help-lead">
+            <b>你的任务</b>
+            <p>驾驶通勤电车沿秋山环线运行，依次停靠茶畑、云岭、湖畔、溪桥、松谷，最后回到青川。始发站车门默认关闭，推动牵引即可起步；到站后车门自动打开，上下客结束后按 T 关门。注意限速与信号，把车停在停车标附近，准点、平稳地完成每一站。</p>
+          </div>
+          <div class="help-grid">
+            <div class="help-step"><b>01 牵引</b><p><kbd>W</kbd> / <kbd>S</kbd> 增减牵引档（0–8）。牵引力有约 1.4 秒的建立过程，起步请缓推。</p></div>
+            <div class="help-step"><b>02 制动</b><p><kbd>A</kbd> / <kbd>D</kbd> 增减制动档（0–7），<kbd>X</kbd> 快速缓解。制动有空气传播延迟，缓解也需要时间，提前预判。</p></div>
+            <div class="help-step"><b>03 停车</b><p>接近车站时观察左侧停车引导。速度降到 0 并对准停车标后车门会自动打开，上下客结束后按 <kbd>T</kbd> 关门发车。</p></div>
+            <div class="help-step"><b>04 应急</b><p><kbd>空格</kbd> 施加紧急制动；列车停稳后再次按 <kbd>空格</kbd> 缓解。使用紧急制动会扣分。</p></div>
+          </div>
+          <div class="help-section">
+            <h3>仪表与信号</h3>
+            <div class="help-list">
+              <div class="help-item"><b>信号机</b><p>绿灯通过；黄灯表示前方需要准备停车；红灯必须停车。站台发车信号在车门关闭后开放。</p></div>
+              <div class="help-item"><b>限速</b><p>线路限速会随区段变化，超速会触发报警并扣分。留意限速牌与 HUD 的“下一限速”。</p></div>
+              <div class="help-item"><b>列车管 / 制动缸</b><p>列车管正常压力 600 kPa。制动档越大，列车管压力越低、制动缸压力越高。紧急制动会快速排风。</p></div>
+              <div class="help-item"><b>停车精度</b><p>车头应对准站台停车标。误差 ≤0.5 m 为满分，≤2 m 优秀，≤5 m 良好。</p></div>
+            <div class="help-item"><b>乘客与停站</b><p>每站上下客数量不同，停站时间由需求决定。停车位置越准、滞留越少，乘客满意度越高；班次时刻从第一次推动牵引开始计时，开场运镜不扣点。</p></div>
+            <div class="help-item"><b>调度事件</b><p>运行中可能出现信号故障、牵引过热、乘客不适或道口障碍，按调度电台选择处置方式；延误、罚款和满意度会进入结算。</p></div>
+            <div class="help-item"><b>调车与 AI</b><p>仅松谷调车任务可用 <kbd>R</kbd> 换向、<kbd>U</kbd> 摘钩；正常服务中按 <kbd>G</kbd> 打开本地调度台，管理前方 AI 列车；距离过近会自动紧急制动并罚款。</p></div>
+            <div class="help-item"><b>职业班次</b><p>主菜单「职业班次」先排班：三班可自选环线/秋雨/深夜/急行，按得分/乘客满意/能耗结算收入与经验；漏站会判定服务未完成并中止班次。</p></div>
+            <div class="help-item"><b>车库升级</b><p>职业资金可在主菜单「车库升级」购买节能包、强化制动片和牵引优化，升级永久生效。</p></div>
+            <div class="help-item"><b>自定义与每日</b><p>主菜单可选择自定义运行（起点、服务、天气、时段、时刻松紧）或每日挑战；本地双人可由一人驾驶、另一人按 <kbd>G</kbd> 调度。</p></div>
+            </div>
+          </div>
+          <div class="help-section">
+            <h3>视角与其他</h3>
+            <div class="help-list">
+              <div class="help-item"><b>视角</b><p><kbd>V</kbd> 在驾驶室、车外追尾、车头之间切换。驾驶室内可用鼠标拖拽环顾，滚轮缩放车外视角。</p></div>
+              <div class="help-item"><b>声音</b><p><kbd>M</kbd> 开关声音。牵引、轮轨、制动、鸣笛、车站广播与环境音乐共同构成声场。</p></div>
+              <div class="help-item"><b>暂停</b><p><kbd>P</kbd> 或 <kbd>Esc</kbd> 暂停。暂停菜单可调整音量、画质与重新开始。</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="help-actions">
+          <button class="btn primary" data-close="helpModal">明白了</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="pauseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal-panel pause-panel">
+        <span class="modal-eyebrow">PAUSED</span>
+        <h2 id="pauseTitle">运行暂停</h2>
+        <p class="pause-sub">秋山的风暂时停在了窗外。</p>
+        <div class="pause-actions">
+          <button id="resumeBtn" class="btn primary">继续驾驶</button>
+          <button id="pauseHelpBtn" class="btn ghost">操作说明</button>
+          <button id="pauseWeatherBtn" class="btn ghost">天气：晴</button>
+          <button id="pauseSoundBtn" class="btn ghost">声音：开</button>
+          <button id="pauseQualityBtn" class="btn ghost">画质：高</button>
+          <button id="pauseCinematicBtn" class="btn ghost">开场运镜：开</button>
+          <button id="restartBtn" class="btn ghost danger-text">重新开始</button>
+          <button id="menuBtn" class="btn ghost">返回主菜单</button>
+        </div>
+        <div class="audio-mix" aria-label="音量设置">
+          <label><span>主音量</span><input id="masterVolume" type="range" min="0" max="100" value="70" /><b id="masterVolumeValue">70%</b></label>
+          <label><span>环境音乐</span><input id="musicVolume" type="range" min="0" max="100" value="55" /><b id="musicVolumeValue">55%</b></label>
+          <label><span>车站广播</span><input id="voiceVolume" type="range" min="0" max="100" value="90" /><b id="voiceVolumeValue">90%</b></label>
+        </div>
+        <div class="pause-tip">提示：制动缓解需要时间，进站前不要过早缓解。</div>
+      </div>
+    </div>
+
+    <!-- 自定义运行 -->
+    <div id="customModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="customTitle">
+      <div class="modal-panel custom-panel">
+        <span class="modal-eyebrow">CUSTOM SERVICE · 自定义运行</span>
+        <h2 id="customTitle">自定义运行</h2>
+        <p class="pause-sub">选择服务、天气、时段和时刻松紧，生成一班长途/短途任务。</p>
+        <div class="custom-grid">
+          <label><span>服务</span><select id="customBase"><option value="loop">六站普通</option><option value="express">两站急行</option></select></label>
+          <label><span>天气</span><select id="customWeather"><option value="clear">晴</option><option value="rain">雨</option><option value="fog">雾</option></select></label>
+          <label><span>时段</span><select id="customTime"><option value="dusk">黄昏</option><option value="night">深夜</option></select></label>
+          <label><span>时刻</span><select id="customDifficulty"><option value="standard">标准</option><option value="tight">紧凑</option></select></label>
+          <label><span>起点站</span><select id="customStart">
+            <option value="0">青川</option><option value="1">茶畑</option><option value="2">云岭</option>
+            <option value="3">湖畔</option><option value="4">溪桥</option><option value="5">松谷</option>
+          </select></label>
+        </div>
+        <p class="custom-note">本地双人：司机驾驶，另一人按 G 打开调度台管理 AI 列车。</p>
+        <div class="pause-actions">
+          <button id="customStartBtn" class="btn primary" type="button">开始运行</button>
+          <button class="btn ghost" type="button" data-close="customModal">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 车库升级 -->
+    <div id="garageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
+      <div class="modal-panel garage-panel">
+        <span class="modal-eyebrow">DEPOT · 车库升级</span>
+        <h2 id="garageTitle">车库升级</h2>
+        <p class="pause-sub">用职业资金安装驾驶改进。升级永久生效，新的班次自动应用。</p>
+        <p class="garage-wallet">可用资金 <b id="garageWallet">¥0</b></p>
+        <div id="garageList" class="garage-list"></div>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="garageModal">返回</button></div>
+      </div>
+    </div>
+
+    <!-- 成就 -->
+    <div id="achievementsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="achievementsTitle">
+      <div class="modal-panel achievements-panel">
+        <div class="modal-head">
+          <div><span class="modal-eyebrow">ACHIEVEMENTS · 成就</span><h2 id="achievementsTitle">成就</h2></div>
+          <button class="modal-close" data-close="achievementsModal" aria-label="关闭">×</button>
+        </div>
+        <p class="pause-sub">每一次精准停车、准点运行和特殊任务，都会记录在这里。</p>
+        <div class="achievement-progress">
+          <span>已完成</span><b id="achievementsProgress">0 / 10</b>
+          <div class="achievement-bar"><i id="achievementsBar"></i></div>
+        </div>
+        <div id="achievementsList" class="achievement-list"></div>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="achievementsModal">返回</button></div>
+      </div>
+    </div>
+
+    <!-- 放弃班次确认 -->
+    <div id="abandonShiftModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="abandonShiftTitle">
+      <div class="modal-panel abandon-panel">
+        <span class="modal-eyebrow">CAREER SHIFT · 班次进行中</span>
+        <h2 id="abandonShiftTitle">要放弃当前职业班次吗？</h2>
+        <p class="pause-sub">开始单车服务会清空当前三班排班与班次进度。已获得的资金/职级会保留。</p>
+        <div class="pause-actions">
+          <button id="resumeShiftBtn" class="btn primary" type="button">继续当前班次</button>
+          <button id="abandonShiftBtn" class="btn ghost danger-text" type="button">放弃并开始单车</button>
+          <button class="btn ghost" type="button" data-close="abandonShiftModal">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 职业班次排班 -->
+    <div id="careerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="careerTitle">
+      <div class="modal-panel career-panel">
+        <span class="modal-eyebrow">CAREER SHIFT · 职业班次</span>
+        <h2 id="careerTitle">排班计划</h2>
+        <p class="pause-sub">安排三班服务。不同任务的收入与风险不同，完成后统一结算资金与经验。</p>
+        <div class="career-slots">
+          <label><span>第 1 班</span><select id="careerSlot0"><option value="loop">黄昏环线 · ¥220</option><option value="rain">秋雨挑战 · ¥280</option><option value="night">深夜回送 · ¥320</option><option value="express">急行服务 · ¥320</option><option value="fog">浓雾环线 · ¥300</option></select></label>
+          <label><span>第 2 班</span><select id="careerSlot1"><option value="loop">黄昏环线 · ¥220</option><option value="rain">秋雨挑战 · ¥280</option><option value="night">深夜回送 · ¥320</option><option value="express">急行服务 · ¥320</option><option value="fog">浓雾环线 · ¥300</option></select></label>
+          <label><span>第 3 班</span><select id="careerSlot2"><option value="loop">黄昏环线 · ¥220</option><option value="rain">秋雨挑战 · ¥280</option><option value="night">深夜回送 · ¥320</option><option value="express">急行服务 · ¥320</option><option value="fog">浓雾环线 · ¥300</option></select></label>
+        </div>
+        <p id="careerBriefingMeta" class="career-meta"></p>
+        <div class="pause-actions">
+          <button id="careerStartBtn" class="btn primary" type="button">开始班次</button>
+          <button class="btn ghost" type="button" data-close="careerModal">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本地调度台 -->
+    <div id="dispatchModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dispatchTitle">
+      <div class="modal-panel dispatch-panel">
+        <span class="modal-eyebrow">LOCAL DISPATCH · 本地调度台</span>
+        <h2 id="dispatchTitle">AI 列车调度</h2>
+        <p id="dispatchInfo" class="pause-sub">前方 AI 列车运行中。</p>
+        <div class="incident-options">
+          <button class="incident-option" type="button" data-dispatch="auto"><b>恢复自动运行</b><span>AI 列车按默认速度继续运行</span></button>
+          <button class="incident-option" type="button" data-dispatch="hold"><b>侧线待避</b><span>AI 列车让行，缩短本务列车前方占用</span></button>
+          <button class="incident-option" type="button" data-dispatch="overtake"><b>优先通过</b><span>AI 列车先行，保持距离</span></button>
+        </div>
+        <div class="pause-actions">
+          <button id="dispatchCloseBtn" class="btn ghost" type="button">返回驾驶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 调度事件 -->
+    <div id="incidentModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="incidentTitle">
+      <div class="modal-panel incident-panel">
+        <span class="modal-eyebrow">DISPATCH RADIO · 调度电台</span>
+        <h2 id="incidentTitle">信号机故障</h2>
+        <p id="incidentBody"></p>
+        <div id="incidentOptions" class="incident-options"></div>
+      </div>
+    </div>
+
+    <!-- 环线结算 -->
+    <div id="resultsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+      <div class="modal-panel results-panel">
+        <span class="modal-eyebrow">LAP COMPLETE</span>
+        <h2 id="resultsTitle">环线完成</h2>
+        <div class="result-grade" id="resultGrade">A</div>
+        <p class="result-sub" id="resultSub">平稳、准点，像一位老练的司机。</p>
+        <div class="result-grid">
+          <div><span>停车精度</span><b id="resultStop">—</b></div>
+          <div><span>准点表现</span><b id="resultPunc">—</b></div>
+          <div><span>速度合规</span><b id="resultSpeed">—</b></div>
+          <div><span>平稳驾驶</span><b id="resultComfort">—</b></div>
+          <div><span>乘客满意</span><b id="resultPassenger">—</b></div>
+          <div><span>总得分</span><b id="resultScore">—</b></div>
+          <div><span>耗电</span><b id="resultEnergy">—</b></div>
+        </div>
+        <div id="resultCareer" class="result-career"></div>
+        <div id="resultShiftLog" class="result-shift-log"></div>
+        <div class="result-actions">
+          <button id="resultNextBtn" class="btn primary hidden">继续下一班</button>
+          <button id="resultRestartBtn" class="btn primary">再跑一圈</button>
+          <button id="resultMenuBtn" class="btn ghost">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 竖屏提示 -->
+    <div id="rotateHint" class="rotate-hint">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="20" y="8" width="24" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>
+        <circle cx="32" cy="49" r="2.4" fill="currentColor"/>
+        <path d="M10 24 C6 32 8 40 14 44 M54 40 C58 32 56 24 50 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <b>请横屏驾驶</b>
+      <span>横屏能看见完整驾驶室</span>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

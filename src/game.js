@@ -1,0 +1,2087 @@
+import { ROUTE, TRAIN, TUNING } from './tuning.js';
+import { formatClock } from './ui.js';
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const ACHIEVEMENTS = {
+  first_lap: { name: '初次环线', desc: '完成一次环线运行' },
+  s_grade: { name: '教科书司机', desc: '获得 S 级评价' },
+  perfect_stop: { name: '毫米级停车', desc: '停车误差不超过 0.5 m' },
+  rain_master: { name: '雨中稳稳', desc: '完成秋雨挑战' },
+  express: { name: '急行准点', desc: '完成急行服务' },
+  no_emergency: { name: '零紧急制动', desc: '全程未使用紧急制动完成环线' },
+  all_stops: { name: '站站停准', desc: '所有停靠站均成功停车' },
+  night_owl: { name: '夜行司机', desc: '完成深夜回送' },
+  passenger_star: { name: '乘客好评', desc: '班次平均乘客满意度达到 95%' },
+  shunter: { name: '调车员', desc: '完成一次松谷调车作业' },
+};
+
+const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
+const TRAIN_CAPACITY = 520;
+const CAREER_RANKS = [
+  { xp: 0, title: '见习司机' },
+  { xp: 400, title: '副司机' },
+  { xp: 1000, title: '司机' },
+  { xp: 2000, title: '高级司机' },
+  { xp: 3500, title: '指导司机' },
+];
+const CAREER_SHIFT_SCENARIOS = ['loop', 'rain', 'express'];
+const CAREER_PAY = { loop: 220, rain: 280, night: 320, express: 320, fog: 300 };
+const CAREER_UPGRADES = {
+  eco: { name: '节能运行包', cost: 400, desc: '每班耗电成本 -30%，提高净收入' },
+  brakes: { name: '强化制动片', cost: 650, desc: '常用制动建立快 18%，制动力 +6%' },
+  traction: { name: '牵引优化', cost: 800, desc: '最大牵引力 +6%，坡道起步更从容' },
+};
+
+const INCIDENT_DEFS = {
+  signal: {
+    title: '信号机故障 · 红灯',
+    body: '前方区间信号机失去显示，调度电台询问你的处置方式。',
+    options: [
+      { label: '等待调度修复', detail: '延误约 35 秒 · 无安全处罚', delay: 35, penalty: 0, satisfaction: 0, result: '调度确认故障，等待 35 秒后放行。' },
+      { label: '请求越行许可，限速通过', detail: '限速 40 km/h 70 秒 · 延误 5 秒 · 安全罚款 12 分', delay: 5, penalty: 12, satisfaction: -4, limitKmh: 40, limitSec: 70, danger: true, result: '列车以 40 km/h 越过故障信号，调度记录一次安全风险。' },
+    ],
+  },
+  traction: {
+    title: '牵引变流器过热',
+    body: '牵引系统温度持续升高，继续满功率运行可能触发保护。',
+    options: [
+      { label: '降功率运行', detail: '功率限制 45 秒 · 维护罚款 8 分', delay: 0, penalty: 8, satisfaction: 0, derateSec: 45, result: '列车降功率运行 45 秒，变流器温度回落。' },
+      { label: '停车冷却 25 秒', detail: '延误约 25 秒 · 无罚款 · 乘客满意 +1', delay: 25, penalty: 0, satisfaction: 1, result: '列车停车冷却，重新启动后继续运行。' },
+    ],
+  },
+  passenger: {
+    title: '乘客突发不适',
+    body: '车厢内有乘客突发不适，乘务员请求你的决定。',
+    options: [
+      { label: '最近站临时停车', detail: '延误约 30 秒 · 乘客满意 -2', delay: 30, penalty: 0, satisfaction: -2, result: '列车在最近站临时停车，乘客得到帮助。' },
+      { label: '广播寻医，继续运行', detail: '延误 0 秒 · 乘客满意 -10 · 服务罚款 5 分', delay: 0, penalty: 5, satisfaction: -10, danger: true, result: '乘务员广播寻医，列车继续运行。' },
+    ],
+  },
+  crossing: {
+    title: '道口障碍物',
+    body: '前方道口有车辆滞留，栏杆已放下。',
+    options: [
+      { label: '紧急制动确认', detail: '施加紧急制动 · 无罚款 · 乘客满意 -2', delay: 20, penalty: 0, satisfaction: -2, emergency: true, result: '列车在道口前紧急制动，确认障碍清除后继续。' },
+      { label: '鸣笛并低速通过', detail: '延误 0 秒 · 安全罚款 15 分 · 乘客满意 -8', delay: 0, penalty: 15, satisfaction: -8, danger: true, result: '列车鸣笛低速通过道口，调度记录一次风险操作。' },
+    ],
+  },
+};
+
+const SCENARIOS = {
+  loop: {
+    id: 'loop', name: '黄昏环线', stops: [1, 2, 3, 4, 5, 0], speedFactor: 1, rain: false, night: false,
+    clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 1,
+    intro: '六站标准环线 · 按图定时刻运行',
+    departStart: 'pa_depart_0',
+    departFiles: { 0: 'pa_depart_0', 1: 'pa_depart_1', 2: 'pa_depart_2', 3: 'pa_depart_3', 4: 'pa_depart_4', 5: 'pa_depart_5' },
+  },
+  express: {
+    id: 'express', name: '急行服务', stops: [5, 0], speedFactor: 1.15, rain: false, night: false,
+    clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 1.2,
+    intro: '青川—松谷—青川 · 仅停两站 · 时刻更紧',
+    departStart: 'pa_express_out',
+    departFiles: { 5: 'pa_express_return' },
+  },
+  rain: {
+    id: 'rain', name: '秋雨挑战', stops: [1, 2, 3, 4, 5, 0], speedFactor: 1, rain: true, night: false,
+    clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 0.9,
+    intro: '六站环线 · 持续降雨 · 湿轨制动距离更长',
+    departStart: 'pa_depart_0',
+    departFiles: { 0: 'pa_depart_0', 1: 'pa_depart_1', 2: 'pa_depart_2', 3: 'pa_depart_3', 4: 'pa_depart_4', 5: 'pa_depart_5' },
+  },
+  fog: {
+    id: 'fog', name: '浓雾环线', stops: [1, 2, 3, 4, 5, 0], speedFactor: 0.9, rain: false, night: false, fog: true,
+    clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 0.85,
+    intro: '浓雾环线 · 能见度低 · 六站停靠',
+    departStart: 'pa_depart_0',
+    departFiles: { 0: 'pa_depart_0', 1: 'pa_depart_1', 2: 'pa_depart_2', 3: 'pa_depart_3', 4: 'pa_depart_4', 5: 'pa_depart_5' },
+  },
+  night: {
+    id: 'night', name: '深夜回送', stops: [1, 2, 3, 4, 5, 0], speedFactor: 0.94, rain: false, night: true,
+    clockBase: 21 * 3600 + 40 * 60, timeLabel: '21:40', demandFactor: 0.45,
+    intro: '夜色回送 · 低能见度 · 六站停靠',
+    departStart: 'pa_depart_0',
+    departFiles: { 0: 'pa_depart_0', 1: 'pa_depart_1', 2: 'pa_depart_2', 3: 'pa_depart_3', 4: 'pa_depart_4', 5: 'pa_depart_5' },
+  },
+  shunt: {
+    id: 'shunt', type: 'shunt', name: '松谷调车', stops: [5], speedFactor: 1, rain: false, night: false,
+    clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 0,
+    intro: '调车任务 · 挂车 → 牵出 → 推送对位 → 制动试验',
+    departStart: null,
+    departFiles: {},
+  },
+};
+
+function scoreFromTable(value, table, key) {
+  for (const row of table) {
+    if (value <= row[key]) return row.score;
+  }
+  return 0;
+}
+
+function labelFromTable(value, table, key, labelKey = 'label') {
+  for (const row of table) {
+    if (value <= row[key]) return row[labelKey];
+  }
+  return '';
+}
+
+export class Game {
+  constructor({ route, train, audio, ui, world }) {
+    this.route = route;
+    this.train = train;
+    this.audio = audio;
+    this.ui = ui;
+    this.world = world;
+
+    this.mode = 'menu';
+    this.prevMode = 'running';
+    this.clockBase = 16 * 3600 + 20 * 60;
+    this.clockElapsed = 0;
+    this.initialDoors = true;
+    this.doorsMinDwell = 0;
+    this.dwellTime = 0;
+    this.lastDoorUi = 0;
+    this.hudTimer = 0;
+    this.lastAlertTime = 0;
+
+    this.onboardPassengers = 0;
+    this.passengersServed = 0;
+    this.scheduleArrivals = [];
+    this.volumeLevels = { master: 0.7, music: 0.55, voice: 0.9 };
+    try {
+      const saved = JSON.parse(localStorage.getItem('akiyama-volumes') || 'null');
+      if (saved && typeof saved === 'object') {
+        for (const key of ['master', 'music', 'voice']) {
+          if (Number.isFinite(saved[key])) this.volumeLevels[key] = Math.max(0, Math.min(1, saved[key]));
+        }
+      }
+    } catch { /* keep defaults */ }
+    this.approachAnnounced = false;
+    this.announceTimer = null;
+    let scenarioId = 'loop';
+    try { scenarioId = localStorage.getItem('akiyama-scenario') || 'loop'; } catch { /* ignore */ }
+    this.scenario = SCENARIOS[scenarioId] ?? SCENARIOS.loop;
+    this.scenarioId = this.scenario.id;
+    this.stopSequence = this.scenario.stops;
+    this.stopCursor = 0;
+    this.targetAverageKmh = ROUTE.targetAverageKmh * this.scenario.speedFactor;
+    this.rainMode = !!this.scenario.rain;
+    this.fogMode = !!this.scenario.fog;
+    this.clockBase = this.scenario.clockBase ?? 16 * 3600 + 20 * 60;
+    this.achievements = this.loadAchievements();
+    this.career = this.loadCareer();
+    this.audio.setMusicTrack?.('menu');
+    this.train.setUpgrades?.(this.career.upgrades);
+    this.resetLapState();
+    this.bindUi();
+    this.applyVolumes();
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setScenario(this.scenarioId);
+    this.ui.setAchievementCount?.(this.achievements.size, Object.keys(ACHIEVEMENTS).length);
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.train.setRouteInfo(this.routeInfo());
+  }
+
+  resetLapState() {
+    this.mode = 'menu';
+    this.clockElapsed = 0;
+    this.stopSequence = this.scenario?.stops ?? [1, 2, 3, 0];
+    this.stopCursor = 0;
+    this.targetAverageKmh = ROUTE.targetAverageKmh * (this.scenario?.speedFactor ?? 1);
+    this.targetIndex = this.stopSequence[0];
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.targetArrival = null;
+    this.arrivalDelta = null;
+    this.stationResults = [];
+    this.totalScore = 0;
+    this.overspeedActive = false;
+    this.overspeedEpisode = false;
+    this.overspeedEvents = 0;
+    this.overspeedTime = 0;
+    this.emergencyCount = 0;
+    this.maxBrakeDecel = 0;
+    this.initialDoors = true;
+    this.doorsMinDwell = 0;
+    this.dwellTime = 0;
+    this.arrivedThisStop = null;
+    this.doorsOpen = true;
+    this.onboardPassengers = 0;
+    this.passengersServed = 0;
+    this.passengerHistory = [];
+    this.scheduleArrivals = [];
+    this.approachAnnounced = false;
+    this.assistOverride = '';
+    this.lastGuide = null;
+    this.lastSignalMap = new Map();
+    this.lastInterlockAt = 0;
+    this.atpTimer = 0;
+    this.atpBraking = false;
+    this.derateUntil = 0;
+    this.incidentSpeedLimit = 0;
+    this.incidentLimitUntil = 0;
+    this.train.setRouteInfo(this.routeInfo());
+  }
+
+  bindUi() {
+    this.ui.bind({
+      onStart: () => this.startGame(),
+      onRestart: () => this.restart(),
+      onResume: () => this.resume(),
+      onMenu: () => this.toMenu(),
+      onToggleSound: () => this.toggleSound(),
+      onCycleQuality: () => this.cycleQuality(),
+      onToggleWeather: () => this.toggleWeather(),
+      onDoor: () => this.toggleDoors(),
+      onHorn: (on) => this.setHorn(on),
+      onVolumeChange: (key, value) => this.setVolume(key, value),
+      onScenario: (id) => this.selectScenario(id),
+      onIncidentChoice: (index) => this.resolveIncident(index),
+      onShuntAction: () => this.uncoupleShunt(),
+      onCustomStart: (settings) => this.selectCustom(settings),
+      onDaily: () => this.selectDaily(),
+      onAIDispatch: (action) => this.setAIDispatch(action),
+      onDispatchClose: () => this.closeDispatchConsole(),
+      onGarage: () => this.openGarage(),
+      onAchievements: () => this.openAchievements(),
+      onBuyUpgrade: (id) => this.purchaseUpgrade(id),
+      onContinue: () => this.restoreGame(),
+      onTouchAction: (action) => this.handleTouchAction(action),
+      onHelpClosed: () => {
+        if (this.mode === 'paused') this.ui.showPause();
+      },
+    });
+  }
+
+  musicTrackForScenario() {
+    if (this.scenario?.type === 'shunt') return 'shunt';
+    if (this.scenario?.night) return 'night';
+    if (this.scenario?.rain) return 'rain';
+    if (this.scenario?.fog) return 'fog';
+    return 'day';
+  }
+
+  startGame({ keepCareerShift = false } = {}) {
+    if (!keepCareerShift) this.clearCareerShift();
+    this.clearSave();
+    this.ui.hideIncident?.();
+    this.ui.hideCustom?.();
+    this.ui.hideCareerBriefing?.();
+    this.ui.hideDispatchConsole?.();
+    this.ui.setContinueAvailable?.(false);
+    this.ui.hideHelp?.();
+    this.ui.hideResults?.();
+    this.ui.hidePause?.();
+    this.ui.hideIncident?.();
+    this.ui.hideMenu();
+    this.ui.showHud();
+    this.ui.clearToasts();
+    this.ui.showDepartHint(false);
+    this.rainMode = !!this.scenario.rain;
+    this.fogMode = !!this.scenario.fog;
+    this.clockBase = this.scenario.clockBase ?? 16 * 3600 + 20 * 60;
+    this.ui.setScenario(this.scenarioId);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setBestScore(this.bestScore());
+    this.audio.setMusicTrack?.(this.musicTrackForScenario());
+    this.audio.start();
+    this.applyVolumes();
+    this.audio.setRain(this.rainMode ? 1 : 0);
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+
+    this.resetLapState();
+    const startStation = this.route.stations[this.scenario.startIndex ?? 0] ?? this.route.stations[0];
+    this.train.reset({ s: startStation.stopS, doorsOpen: false, speed: 0 });
+    this.mode = 'running';
+    if (this.scenario.type === 'shunt') {
+      this.startShuntMode();
+      return;
+    }
+    this.targetIndex = this.stopSequence[0];
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.scheduleArrivals = this.buildSchedule();
+    this.scheduleBase = null;
+    this.targetArrival = null;
+    this.incidentUsed = false;
+    this.incidentPenalty = 0;
+    this.incidentSatisfactionPenalty = 0;
+    this.derateUntil = 0;
+    this.incidentSpeedLimit = 0;
+    this.incidentLimitUntil = 0;
+    this.nextIncidentAt = 35 + Math.random() * 55;
+    this.initialDoors = false;
+    this.doorsMinDwell = 6;
+    this.dwellTime = 0;
+    this.arrivedThisStop = null;
+    // 固定班次时刻表：停站延误会影响后续区间准点
+    this.ui.hideDoors();
+    this.ui.toast(`${this.scenario.name} · ${this.scenario.intro}`, 'info', 4400);
+    const startName = this.route.stations[this.scenario.startIndex ?? 0]?.name ?? '青川';
+    this.ui.toast(`始发站${startName} · 缓慢推动牵引手柄发车`, 'info', 4200);
+    this.ui.showDepartHint(false);
+    this.updateHud(this.signalStates());
+    this.approachAnnounced = false;
+    const lead = this.scenarioId === 'express' ? `${startName}站，车门关闭，急行列车即将发车。` : `${startName}站，车门关闭，列车即将发车。`;
+    this.scheduleAnnouncement(`${lead}下一站，${this.targetStation.name}。`, 700, this.scenario.custom ? null : this.scenario.departStart);
+    this.startNetworkService();
+  }
+
+  startNetworkService() {
+    this.networkEventUsed = false;
+    this.networkWarningShown = false;
+    this.networkCollision = false;
+    this.platformAssignment = this.scenarioId === 'express' ? '2' : '1';
+    const startS = this.train.state.s;
+    this.aiTrain = {
+      s: this.route.wrapS(startS + 640),
+      speed: 12,
+      active: true,
+    };
+    this.world.setAITrain?.(true, this.aiTrain.s);
+    this.updateHud(this.signalStates());
+  }
+
+  updateNetwork(dt) {
+    const ai = this.aiTrain;
+    if (!ai || !ai.active) return;
+    ai.s = this.route.wrapS(ai.s + ai.speed * dt);
+    this.world.setAITrain?.(true, ai.s);
+    if (this.mode !== 'running') return;
+    const distance = this.route.ahead(this.train.state.s, ai.s);
+    if (distance > 0 && distance < 90 && this.train.state.v > 1.5 && !this.networkWarningShown) {
+      this.networkWarningShown = true;
+      this.ui.toast(`前方列车仅 ${Math.round(distance)} m · 保持安全距离`, 'warn', 3600);
+    }
+    if (distance > 0 && distance < 24 && this.train.state.v > 2 && !this.networkCollision) {
+      this.networkCollision = true;
+      this.incidentPenalty = (this.incidentPenalty ?? 0) + 25;
+      if (!this.train.state.emergency) this.train.toggleEmergency();
+      this.emergencyCount += 1;
+      this.audio?.emergencyHiss?.();
+      this.ui.toast('追尾风险 · 前方 AI 列车过近，自动紧急制动', 'bad', 4600);
+    }
+    if (this.networkEventUsed) return;
+    if (distance > 0 && distance < 520 && this.train.state.v > 4) {
+      this.triggerNetworkDispatch(distance);
+    }
+  }
+
+  triggerNetworkDispatch(distance = 480) {
+    if (!this.aiTrain || this.networkEventUsed) return false;
+    this.networkEventUsed = true;
+    this.incidentUsed = true;
+    const def = {
+      key: 'network',
+      network: true,
+      prevMode: this.mode,
+      title: '前方区间占用 · 调度电台',
+      body: `前方 ${Math.round(distance)} m 有 AI 列车占用区间。调度给出三种处置：保持距离跟随、请求侧线待避，或减速等待。`,
+      options: [
+        { label: '保持距离跟随', detail: '限速跟随，不罚款 · 无需停车', delay: 0, penalty: 0, satisfaction: 0, aiAction: 'hold', result: '调度要求保持距离跟随，前方列车将维持运行。' },
+        { label: '请求侧线待避', detail: '调度安排前方列车待避，无延误', delay: 0, penalty: 0, satisfaction: 0, aiAction: 'pass', result: '前方列车进入侧线待避，你获得通过许可。' },
+        { label: '减速等待', detail: '延误约 25 秒 · 乘客满意 -2', delay: 25, penalty: 0, satisfaction: -2, aiAction: 'pass', result: '列车减速等待，前方区间腾空后继续。' },
+      ],
+    };
+    this.incident = def;
+    this.mode = 'incident';
+    this.audio?.stopAnnouncement?.();
+    this.audio?.alertBeep?.();
+    this.ui.showIncident({ title: def.title, body: def.body, options: def.options });
+    return true;
+  }
+
+
+  buildCustomScenario(settings = {}) {
+    const base = settings.base === 'express' ? SCENARIOS.express : SCENARIOS.loop;
+    const rain = settings.weather === 'rain';
+    const fog = settings.weather === 'fog';
+    const night = settings.time === 'night';
+    const tight = settings.difficulty === 'tight';
+    const startIndex = Math.max(0, Math.min(5, Number.parseInt(settings.start ?? 0, 10) || 0));
+    const stops = base.id === 'express'
+      ? (startIndex === 0 ? [...base.stops] : [(startIndex + 3) % 6, startIndex])
+      : [1, 2, 3, 4, 5, 6].map((offset) => (startIndex + offset) % 6);
+    return {
+      ...base,
+      id: 'custom',
+      custom: true,
+      startIndex,
+      name: '自定义运行',
+      stops,
+      rain,
+      fog,
+      night,
+      speedFactor: (base.speedFactor ?? 1) * (tight ? 1.12 : 1),
+      clockBase: night ? 21 * 3600 + 40 * 60 : 16 * 3600 + 20 * 60,
+      timeLabel: night ? '21:40' : '16:20',
+      demandFactor: base.demandFactor ?? 1,
+      intro: `${base.id === 'express' ? '急行' : '六站'} · ${rain ? '降雨' : '晴'} · ${night ? '深夜' : '黄昏'}${tight ? ' · 紧凑时刻' : ''}`,
+      departStart: null,
+      departFiles: {},
+    };
+  }
+
+  selectCustom(settings = {}) {
+    this.scenario = this.buildCustomScenario(settings);
+    this.scenarioId = 'custom';
+    this.stopSequence = this.scenario.stops;
+    this.rainMode = !!this.scenario.rain;
+    this.fogMode = !!this.scenario.fog;
+    this.clockBase = this.scenario.clockBase;
+    this.stopCursor = 0;
+    this.targetAverageKmh = ROUTE.targetAverageKmh * this.scenario.speedFactor;
+    this.targetIndex = this.stopSequence[0];
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setScenario('custom');
+    this.ui.hideCustom?.();
+    try { localStorage.setItem('akiyama-custom', JSON.stringify(settings)); } catch { /* ignore */ }
+    this.startGame();
+  }
+
+  selectDaily() {
+    const now = new Date();
+    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let hash = 0;
+    for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    const bases = [SCENARIOS.loop, SCENARIOS.express, SCENARIOS.rain, SCENARIOS.night];
+    const base = bases[hash % bases.length];
+    const tight = (hash >> 4) % 3 === 0;
+    this.scenario = {
+      ...base,
+      id: 'daily',
+      name: `每日挑战 · ${now.getMonth() + 1}/${now.getDate()}`,
+      stops: [...base.stops],
+      speedFactor: (base.speedFactor ?? 1) * (tight ? 1.1 : 1),
+      intro: `${base.intro}${tight ? ' · 今日紧凑时刻' : ''}`,
+    };
+    this.scenarioId = 'daily';
+    this.stopSequence = this.scenario.stops;
+    this.rainMode = !!this.scenario.rain;
+    this.fogMode = !!this.scenario.fog;
+    this.clockBase = this.scenario.clockBase ?? 16 * 3600 + 20 * 60;
+    this.targetAverageKmh = ROUTE.targetAverageKmh * this.scenario.speedFactor;
+    this.stopCursor = 0;
+    this.targetIndex = this.stopSequence[0];
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setScenario('daily');
+    this.startGame();
+  }
+
+  openDispatchConsole() {
+    if (!this.aiTrain || (this.mode !== 'running' && this.mode !== 'doors')) return false;
+    this.dispatchPrevMode = this.mode;
+    this.mode = 'dispatch';
+    this.ui.showDispatchConsole?.({
+      distance: this.route.ahead(this.train.state.s, this.aiTrain.s),
+      speed: this.aiTrain.speed * 3.6,
+      platform: this.platformAssignment,
+    });
+    return true;
+  }
+
+  closeDispatchConsole() {
+    if (this.mode !== 'dispatch') return;
+    this.mode = this.dispatchPrevMode ?? 'running';
+    this.ui.hideDispatchConsole?.();
+  }
+
+  setAIDispatch(action) {
+    if (this.mode !== 'dispatch') return;
+    if (this.aiTrain) {
+      if (action === 'hold') {
+        this.aiTrain.s = this.route.wrapS(this.train.state.s + 540);
+        this.aiTrain.speed = 10;
+        this.ui.toast('调度：AI 列车已安排前方待避', 'info', 3000);
+      } else if (action === 'overtake') {
+        this.aiTrain.s = this.route.wrapS(this.train.state.s + 1200);
+        this.aiTrain.speed = 16;
+        this.ui.toast('调度：AI 列车优先通过', 'info', 3000);
+      } else {
+        this.aiTrain.speed = 12;
+        this.ui.toast('调度：AI 列车恢复自动运行', 'info', 3000);
+      }
+      this.world.setAITrain?.(true, this.aiTrain.s);
+      this.networkWarningShown = false;
+      this.networkCollision = false;
+    }
+    this.closeDispatchConsole();
+  }
+
+  garageData() {
+    return {
+      credits: this.career.credits,
+      upgrades: Object.entries(CAREER_UPGRADES).map(([id, def]) => ({
+        id,
+        ...def,
+        owned: this.career.upgrades.includes(id),
+      })),
+    };
+  }
+
+  openGarage() {
+    this.ui.showGarage?.(this.garageData());
+    return true;
+  }
+
+  achievementSummary() {
+    return Object.entries(ACHIEVEMENTS).map(([id, def]) => ({
+      id,
+      name: def.name,
+      desc: def.desc,
+      unlocked: this.achievements?.has(id) ?? false,
+    }));
+  }
+
+  openAchievements() {
+    this.ui.showAchievements?.(this.achievementSummary());
+    return true;
+  }
+
+  purchaseUpgrade(id) {
+    const def = CAREER_UPGRADES[id];
+    if (!def || this.career.upgrades.includes(id) || this.career.credits < def.cost) return false;
+    this.career.credits -= def.cost;
+    this.career.upgrades.push(id);
+    this.saveCareer();
+    this.train.setUpgrades?.(this.career.upgrades);
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.showGarage?.(this.garageData());
+    this.ui.toast(`已安装 · ${def.name}`, 'good', 3000);
+    return true;
+  }
+
+  loadCareer() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-career') || 'null');
+      if (raw && Number.isFinite(raw.credits) && Number.isFinite(raw.xp)) {
+        return {
+          credits: Math.max(0, Math.round(raw.credits)),
+          xp: Math.max(0, Math.round(raw.xp)),
+          services: Math.max(0, Math.round(raw.services || 0)),
+          upgrades: Array.isArray(raw.upgrades) ? raw.upgrades.filter((id) => id in CAREER_UPGRADES) : [],
+          shift: raw.shift && Array.isArray(raw.shift.scenarios) ? raw.shift : null,
+        };
+      }
+    } catch { /* ignore */ }
+    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null };
+  }
+
+  saveCareer() {
+    try { localStorage.setItem('akiyama-career', JSON.stringify(this.career)); } catch { /* ignore */ }
+  }
+
+  rankInfo(xp = this.career.xp) {
+    let index = 0;
+    for (let i = 0; i < CAREER_RANKS.length; i++) if (xp >= CAREER_RANKS[i].xp) index = i;
+    const current = CAREER_RANKS[index];
+    const next = CAREER_RANKS[index + 1] ?? null;
+    const span = next ? next.xp - current.xp : 1;
+    return {
+      level: index + 1,
+      title: current.title,
+      nextTitle: next?.title ?? '最高职级',
+      nextXp: next?.xp ?? null,
+      progress: next ? Math.min(1, (xp - current.xp) / span) : 1,
+    };
+  }
+
+  careerUiData() {
+    const rank = this.rankInfo();
+    const shift = this.career.shift;
+    return {
+      credits: this.career.credits,
+      xp: this.career.xp,
+      services: this.career.services,
+      ...rank,
+      nextTitle: rank.nextTitle,
+      nextXp: rank.nextXp,
+      shift: shift ? { index: shift.index, total: shift.total } : null,
+    };
+  }
+
+  clearCareerShift(persist = true) {
+    if (!this.career?.shift) return;
+    this.career.shift = null;
+    if (persist) this.saveCareer();
+    this.ui.setCareerButton?.(this.careerUiData());
+  }
+
+  defaultCareerPlan() {
+    return [...CAREER_SHIFT_SCENARIOS];
+  }
+
+  openCareerBriefing() {
+    if (this.career.shift) return false;
+    const options = ['loop', 'rain', 'night', 'express', 'fog'].map((id) => ({
+      id,
+      name: SCENARIOS[id].name,
+      pay: CAREER_PAY[id] ?? 220,
+      risk: SCENARIOS[id].fog ? '浓雾低能见度' : SCENARIOS[id].rain ? '湿轨低黏着' : SCENARIOS[id].night ? '夜间低能见度' : id === 'express' ? '两站紧点' : '标准',
+    }));
+    this.ui.showCareerBriefing?.({
+      plan: this.defaultCareerPlan(),
+      options,
+      wallet: this.career.credits,
+      rank: this.rankInfo(),
+    });
+    return true;
+  }
+
+  startCareerShift(plan = null) {
+    let shift = this.career.shift;
+    if (!shift) {
+      const chosen = Array.isArray(plan) && plan.length ? plan : this.defaultCareerPlan();
+      const scenarios = chosen.map((id) => (SCENARIOS[id] ? id : 'loop')).slice(0, 3);
+      while (scenarios.length < 3) scenarios.push('loop');
+      shift = {
+        scenarios,
+        index: 0,
+        total: 3,
+        credits: 0,
+        xp: 0,
+        results: [],
+      };
+      this.career.shift = shift;
+      this.saveCareer();
+    }
+    const scenarioId = shift.scenarios[shift.index] ?? 'loop';
+    this.selectScenario(scenarioId);
+    this.startGame({ keepCareerShift: true });
+    this.ui.hideCareerBriefing?.();
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.toast(`职业班次 ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 4200);
+    return true;
+  }
+
+  startNextCareerService() {
+    const shift = this.career.shift;
+    if (!shift || shift.index >= shift.total) {
+      this.clearCareerShift();
+      return false;
+    }
+    const scenarioId = shift.scenarios[shift.index] ?? 'loop';
+    this.selectScenario(scenarioId);
+    this.startGame({ keepCareerShift: true });
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.toast(`下一班 · ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 3800);
+    return true;
+  }
+
+  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false }) {
+    const avg = scoreMax > 0 ? (total / scoreMax) * 100 : 0;
+    const ecoFactor = this.career.upgrades?.includes('eco') ? 0.70 : 1;
+    const energyCost = Math.max(0, Math.round((energy ?? 0) * 0.25 * ecoFactor));
+    const base = CAREER_PAY[this.scenarioId] ?? 220;
+    const currentRank = this.rankInfo();
+    const rankBonus = 1 + Math.max(0, currentRank.level - 1) * 0.05;
+    const payout = failed ? 0 : Math.max(0, Math.round(
+      (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost) * rankBonus
+    ));
+    const xp = failed ? 0 : Math.round(30 + avg * 1.15 + (passengerAvg ?? 100) * 0.35);
+    const beforeRank = this.rankInfo();
+    this.career.credits += payout;
+    this.career.xp += xp;
+    this.career.services += 1;
+    const afterRank = this.rankInfo();
+    let shiftInfo = null;
+    if (this.career.shift) {
+      const shift = this.career.shift;
+      shift.credits = (shift.credits ?? 0) + payout;
+      shift.xp = (shift.xp ?? 0) + xp;
+      shift.results = [...(shift.results ?? []), { scenario: this.scenario.name, grade, score: Math.round(total), max: scoreMax, failed }];
+      if (failed) {
+        shiftInfo = {
+          index: shift.index,
+          total: shift.total,
+          credits: shift.credits,
+          xp: shift.xp,
+          completed: false,
+          failed: true,
+          hasNext: false,
+          nextScenario: null,
+        };
+        this.career.shift = null;
+      } else {
+        shift.index += 1;
+        const completed = shift.index >= shift.total;
+        shiftInfo = {
+          index: completed ? shift.total : shift.index,
+          total: shift.total,
+          credits: shift.credits,
+          xp: shift.xp,
+          results: shift.results,
+          completed,
+          failed: false,
+          hasNext: !completed,
+          nextScenario: completed ? null : (SCENARIOS[shift.scenarios[shift.index]]?.name ?? '下一班'),
+        };
+        if (completed) this.career.shift = null;
+      }
+    }
+    this.saveCareer();
+    this.ui.setCareerButton?.(this.careerUiData());
+    if (failed) this.ui.toast('服务未完成 · 本班收入取消', 'bad', 4200);
+    if (afterRank.level > beforeRank.level) {
+      this.ui.toast(`职级提升 · ${afterRank.title}（Lv${afterRank.level}）`, 'good', 4200);
+    }
+    return {
+      payout,
+      xp,
+      credits: this.career.credits,
+      services: this.career.services,
+      level: afterRank.level,
+      rank: afterRank.title,
+      nextRank: afterRank.nextTitle,
+      nextXp: afterRank.nextXp,
+      progress: afterRank.progress,
+      rankBonus,
+      failed,
+      shift: shiftInfo,
+    };
+  }
+
+  startShuntMode() {
+    this.audio.setMusicTrack?.('shunt');
+    const station = this.route.stations[5];
+    const startS = station.stopS - 140;
+    const wagonS = station.stopS - 35;
+    const couplingS = wagonS - 5.8;
+    this.train.reset({ s: startS, doorsOpen: false, speed: 0 });
+    this.train.state.reverser = 1;
+    this.train.state.direction = 1;
+    this.mode = 'running';
+    this.shuntState = {
+      phase: 'approach',
+      station,
+      startS,
+      wagonS,
+      couplingS,
+      startTime: this.clockElapsed,
+      phaseStarted: this.clockElapsed,
+      couplingSpeed: 0,
+      impactPenalty: 0,
+      coupled: false,
+      brakeHold: 0,
+      overspeedEvents: 0,
+      overspeedTime: 0,
+      completed: false,
+    };
+    this.targetIndex = 5;
+    this.targetStation = station;
+    this.scheduleArrivals = [];
+    this.targetArrival = null;
+    this.doorsMinDwell = 0;
+    this.dwellTime = 0;
+    this.arrivedThisStop = null;
+    this.world.setShuntWagon?.(true, wagonS);
+    this.ui.hideDoors();
+    this.ui.showDepartHint(false);
+    this.ui.showShuntPanel?.(true);
+    this.ui.toast('调车限速 15 km/h · 前进对位货车，挂车后按 R 换向退行', 'info', 6200);
+    this.updateHud(this.signalStates());
+    this.ui.updateShuntPanel?.(this.shuntPanelData());
+  }
+
+  shuntPanelData() {
+    const s = this.shuntState;
+    if (!s) return null;
+    const elapsed = this.clockElapsed - s.startTime;
+    const instructions = {
+      approach: '前进对位货车，车钩前停车（< 0.5 m/s）',
+      pull: '按 R 换向后退，牵出至少 35 m',
+      push: '前进推送货车，对位松谷停车标',
+      brake: '保持制动 3 档以上，完成制动试验',
+      uncouple: '制动试验通过 · 按 U 或点击“摘钩”完成作业',
+    };
+    const phaseNames = { approach: '01 挂车', pull: '02 牵出', push: '03 推送对位', brake: '04 制动试验', uncouple: '05 摘钩' };
+    const gap = s.coupled ? 0 : Math.max(0, s.couplingS - this.train.state.s);
+    return {
+      phase: phaseNames[s.phase] ?? s.phase,
+      phaseKey: s.phase,
+      instruction: instructions[s.phase] ?? '',
+      gap,
+      impact: s.couplingSpeed,
+      elapsed,
+      overspeed: s.overspeedEvents,
+      brakeHold: s.brakeHold,
+    };
+  }
+
+  updateShunt(dt) {
+    const s = this.shuntState;
+    if (!s || s.completed) return;
+    const tr = this.train.state;
+    if (s.phase === 'approach') {
+      const gap = s.couplingS - tr.s;
+      if (gap <= 0.65 && gap > -1.2 && tr.v < 0.55) {
+        s.coupled = true;
+        s.couplingSpeed = tr.v;
+        s.impactPenalty = tr.v > 0.7 ? 18 : tr.v > 0.45 ? 8 : 0;
+        s.phase = 'pull';
+        s.phaseStarted = this.clockElapsed;
+        this.audio.chime();
+        this.ui.toast(`车钩连接 · 冲击 ${tr.v.toFixed(2)} m/s${s.impactPenalty ? ' · 冲击扣分' : ''}`, s.impactPenalty ? 'warn' : 'good', 4000);
+      }
+    } else if (s.phase === 'pull') {
+      if (tr.s <= s.couplingS - 35 && tr.v < 0.5) {
+        s.phase = 'push';
+        s.phaseStarted = this.clockElapsed;
+        this.ui.toast('牵出完成 · 换向前进，推送货车对位', 'good', 3800);
+      }
+    } else if (s.phase === 'push') {
+      if (tr.s >= s.couplingS - 2.5 && tr.v < 0.35) {
+        s.phase = 'brake';
+        s.phaseStarted = this.clockElapsed;
+        this.ui.toast('对位完成 · 保持制动 3 档以上进行制动试验', 'good', 4200);
+      }
+    } else if (s.phase === 'brake') {
+      if (tr.brakeNotch >= 3 && tr.v < 0.1) {
+        s.brakeHold += dt;
+        if (s.brakeHold >= 3) {
+          s.phase = 'uncouple';
+          s.phaseStarted = this.clockElapsed;
+          this.ui.toast('制动试验通过 · 按 U 摘钩完成调车作业', 'good', 4200);
+        }
+      } else {
+        s.brakeHold = 0;
+      }
+    } else if (s.phase === 'uncouple') {
+      // 等待司机按 U 摘钩
+    }
+    if (s.coupled && s.phase !== 'brake' && s.phase !== 'complete') {
+      this.world.setShuntWagon?.(true, tr.s + 6.0);
+    }
+    if (tr.v * 3.6 > 15 && !this.overspeedActive) {
+      s.overspeedEvents += 1;
+      this.ui.toast('调车超速 · 限速 15 km/h', 'bad', 2600);
+    }
+    if (tr.v * 3.6 > 15) s.overspeedTime += dt;
+    this.overspeedActive = tr.v * 3.6 > 15;
+    this.ui.updateShuntPanel?.(this.shuntPanelData());
+  }
+
+  uncoupleShunt() {
+    const s = this.shuntState;
+    if (!s || s.phase !== 'uncouple') return false;
+    s.completed = true;
+    this.finishShunt();
+    return true;
+  }
+
+  finishShunt() {
+    const s = this.shuntState;
+    if (!s) return;
+    const elapsed = this.clockElapsed - s.startTime;
+    const score = clamp(100 - s.impactPenalty - s.overspeedEvents * 14 - s.overspeedTime * 2 - Math.max(0, elapsed - 240) * 0.18, 0, 100);
+    let grade = 'D';
+    let sub = '调车完成，但冲击、超速或用时还有优化空间。';
+    if (score >= 92) { grade = 'S'; sub = '干净利落的调车作业：轻挂、稳推、制动试验一次通过。'; }
+    else if (score >= 82) { grade = 'A'; sub = '调车平稳，车钩冲击和用时控制得不错。'; }
+    else if (score >= 70) { grade = 'B'; sub = '完成任务，挂车和推送还可以更柔和。'; }
+    else if (score >= 55) { grade = 'C'; sub = '完成调车，注意限速与车钩冲击。'; }
+    this.unlockAchievement('shunter');
+    this.mode = 'results';
+    this.sessionShuntResult = { score: Math.round(score), elapsed };
+    const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
+    const rankBefore = this.rankInfo();
+    const rankBonus = 1 + Math.max(0, rankBefore.level - 1) * 0.05;
+    const payout = Math.max(0, Math.round((160 + score * 2.4) * rankBonus));
+    const xp = Math.round(25 + score * 0.8);
+    this.career.credits += payout;
+    this.career.xp += xp;
+    this.career.services += 1;
+    this.saveCareer();
+    const rankAfter = this.rankInfo();
+    this.ui.setCareerButton?.(this.careerUiData());
+    const career = {
+      payout,
+      xp,
+      credits: this.career.credits,
+      level: rankAfter.level,
+      rank: rankAfter.title,
+      rankBonus,
+      failed: false,
+      freight: true,
+      shift: null,
+    };
+    this.audio.playCue?.(grade === 'D' || grade === 'C' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
+    this.ui.showShuntPanel?.(false);
+    this.world.setShuntWagon?.(false);
+    this.ui.hideDoors();
+    this.ui.showResults({
+      grade,
+      sub,
+      stop: `${s.couplingSpeed.toFixed(2)} m/s`,
+      punc: `${Math.round(elapsed)} s`,
+      speed: `${s.overspeedEvents} 次超速`,
+      comfort: s.brakeHold >= 3 ? '通过' : '未完成',
+      passenger: '—',
+      score: `${Math.round(score)} / 100`,
+      energy: `${energyUsed.toFixed(0)} kWh`,
+      scenario: this.scenario.name,
+      career,
+    });
+    this.audio.horn(false);
+    this.clearSave();
+    this.ui.setContinueAvailable?.(false);
+  }
+
+  restart() {
+    this.ui.hideResults();
+    this.ui.hidePause();
+    this.startGame();
+  }
+
+  debugStartAt(index = 1, speedKmh = 0) {
+    this.startGame();
+    const station = this.route.stations[((index % this.route.stations.length) + this.route.stations.length) % this.route.stations.length];
+    this.train.reset({ s: station.stopS, doorsOpen: false, speed: speedKmh / 3.6 });
+    this.mode = 'running';
+    this.initialDoors = false;
+    this.arrivedThisStop = null;
+    this.dwellTime = 0;
+    const seqPos = this.stopSequence.indexOf(station.index);
+    if (seqPos >= 0 && seqPos < this.stopSequence.length - 1) {
+      this.stopCursor = seqPos + 1;
+      this.targetIndex = this.stopSequence[this.stopCursor];
+    } else {
+      this.stopCursor = 0;
+      this.targetIndex = this.stopSequence[0];
+    }
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.targetArrival = this.clockElapsed + this.route.ahead(station.stopS, this.targetStation.stopS) / (this.targetAverageKmh / 3.6);
+    this.approachAnnounced = false;
+    this.ui.hideDoors();
+    this.ui.showDepartHint(false);
+    return station.name;
+  }
+
+  toMenu() {
+    this.audio.setMusicTrack?.('menu');
+    this.ui.hideIncident?.();
+    this.shuntState = null;
+    this.aiTrain = null;
+    this.world.setShuntWagon?.(false);
+    this.world.setAITrain?.(false);
+    this.ui.hideShuntPanel?.();
+    this.ui.hideDispatchConsole?.();
+    this.ui.hideCustom?.();
+    if (this.mode === 'running' || this.mode === 'doors' || this.mode === 'paused') this.saveGame();
+    this.mode = 'menu';
+    this.ui.showMenu();
+    this.ui.hidePause();
+    this.ui.hideResults();
+    this.ui.hideDoors();
+    this.ui.showDepartHint(false);
+    this.ui.clearToasts();
+    this.ui.clearAnnouncement();
+    this.audio.horn(false);
+    this.audio.stopAnnouncement?.();
+    this.train.reset({ s: this.route.stations[0].stopS, doorsOpen: false, speed: 0 });
+    this.clockElapsed = 0;
+    this.targetIndex = 1;
+    this.targetStation = this.route.stations[1];
+    this.targetArrival = null;
+    this.stationResults = [];
+    this.totalScore = 0;
+    this.ui.setBestScore(this.bestScore());
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.setContinueAvailable?.(this.hasSave());
+  }
+
+  pause() {
+    if (this.mode !== 'running' && this.mode !== 'doors') return;
+    this.prevMode = this.mode;
+    this.mode = 'paused';
+    this.audio.horn(false);
+    this.audio.stopAnnouncement?.();
+    this.audio.setMuted?.(this.muted);
+    this.ui.showPause();
+    this.saveGame();
+  }
+
+  resume() {
+    if (this.mode !== 'paused') return;
+    this.mode = this.prevMode;
+    this.ui.hidePause();
+    this.ui.hideHelp();
+  }
+
+  toggleWeather() {
+    this.fogMode = false;
+    this.rainMode = !this.rainMode;
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(false);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(false);
+    this.audio.setRain(this.rainMode ? 1 : 0);
+    this.audio.setMusicTrack?.(this.rainMode ? 'rain' : this.scenario?.night ? 'night' : 'day');
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : false);
+    try { localStorage.setItem('akiyama-rain', this.rainMode ? '1' : '0'); } catch {}
+    this.ui.toast(this.rainMode ? '天气转为降雨 · 湿轨注意制动距离' : '雨停 · 天气转晴', this.rainMode ? 'warn' : 'good', 2800);
+  }
+
+  toggleSound() {
+    this.muted = !this.muted;
+    this.audio.setMuted(this.muted);
+    this.ui.setSoundLabel(this.muted);
+    try { localStorage.setItem('akiyama-muted', this.muted ? '1' : '0'); } catch {}
+  }
+
+  selectScenario(id) {
+    const scenario = SCENARIOS[id];
+    if (!scenario) return;
+    this.scenario = scenario;
+    this.scenarioId = scenario.id;
+    this.stopSequence = scenario.stops;
+    this.stopCursor = 0;
+    this.targetAverageKmh = ROUTE.targetAverageKmh * scenario.speedFactor;
+    this.targetIndex = scenario.stops[0];
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.rainMode = !!scenario.rain;
+    this.fogMode = !!scenario.fog;
+    this.clockBase = scenario.clockBase ?? 16 * 3600 + 20 * 60;
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setScenario(scenario.id);
+    this.shuntState = null;
+    this.aiTrain = null;
+    this.world.setAITrain?.(false);
+    this.world.setShuntWagon?.(false);
+    this.ui.hideShuntPanel?.();
+    this.ui.setBestScore(this.bestScore());
+    try { localStorage.setItem('akiyama-scenario', scenario.id); } catch { /* ignore */ }
+  }
+
+  setVolume(key, value) {
+    if (!(key in this.volumeLevels)) return;
+    this.volumeLevels[key] = Math.max(0, Math.min(1, value));
+    this.applyVolumes();
+    try { localStorage.setItem('akiyama-volumes', JSON.stringify(this.volumeLevels)); } catch { /* ignore */ }
+  }
+
+  applyVolumes() {
+    const { master, music, voice } = this.volumeLevels;
+    this.audio.setVolume?.(master);
+    this.audio.setMusicVolume?.(music);
+    this.audio.setVoiceVolume?.(voice);
+    this.ui.setVolumeValues?.({ master, music, voice });
+  }
+
+  scheduleAnnouncement(text, delay = 0, file = null) {
+    if (this.announceTimer) clearTimeout(this.announceTimer);
+    const fire = () => {
+      if (this.mode !== 'running' && this.mode !== 'doors') return;
+      this.ui.announce?.(text);
+      if (file) this.audio.playAnnouncement?.(file, text);
+      else this.audio.speak?.(text);
+    };
+    if (delay > 0) this.announceTimer = setTimeout(fire, delay);
+    else fire();
+  }
+
+  cycleQuality() {
+    const order = ['high', 'balanced', 'low'];
+    const current = this.quality ?? 'high';
+    const next = order[(order.indexOf(current) + 1) % order.length];
+    try { localStorage.setItem('akiyama-quality', next); } catch {}
+    window.location.reload();
+  }
+
+  setHorn(on) {
+    if (this.mode !== 'running' && this.mode !== 'doors') on = false;
+    this.audio.horn(on);
+  }
+
+  cycleReverser() {
+    if (!this.shuntState) {
+      this.ui.toast('客运/职业服务换向锁定 · 仅松谷调车允许换向', 'warn', 2800);
+      return this.train.state.reverser;
+    }
+    const reverser = this.train.cycleReverser();
+    this.ui.toast(`换向手柄：${reverser > 0 ? '前进' : reverser < 0 ? '后退' : '中立'}`, 'info', 1600);
+    return reverser;
+  }
+
+  handleTouchAction(action) {
+    if (this.mode === 'paused') return;
+    if ((action === 'tractionUp' || action === 'tractionDown') && this.train.state.doorsOpen) {
+      this.notifyInterlock();
+    }
+    switch (action) {
+      case 'tractionUp': this.train.changeTraction(1); break;
+      case 'tractionDown': this.train.changeTraction(-1); break;
+      case 'brakeUp': this.train.changeBrake(1); break;
+      case 'brakeDown': this.train.changeBrake(-1); break;
+      case 'emergency': this.applyEmergency(); break;
+      case 'door': this.toggleDoors(); break;
+      case 'reverser': this.cycleReverser(); break;
+      case 'horn': this.setHorn(true); break;
+      default: break;
+    }
+  }
+
+  notifyInterlock() {
+    const now = performance.now();
+    if (now - this.lastInterlockAt < 2600) return;
+    this.lastInterlockAt = now;
+    this.ui.toast('车门开启 · 牵引联锁中，请先关闭车门（T）', 'warn', 2800);
+  }
+
+  applyEmergency() {
+    const result = this.train.toggleEmergency();
+    if (result === 'apply') {
+      this.emergencyCount += 1;
+      this.audio.emergencyHiss();
+      this.ui.toast('紧急制动施加 · 列车排风', 'bad', 3500);
+    } else if (result === 'release') {
+      this.ui.toast('紧急制动缓解 · 保持制动档', 'warn', 2600);
+    } else {
+      this.ui.toast('列车未停稳，无法缓解紧急制动', 'bad', 2800);
+    }
+  }
+
+  toggleDoors() {
+    if (this.mode !== 'doors') {
+      if (this.mode === 'running' && this.train.speedMs < 0.2) {
+        this.ui.toast('请先停准停车标，车门才会开启', 'warn', 2600);
+      }
+      return;
+    }
+    if (!this.train.state.doorsOpen) {
+      // 恢复异常状态下已关闭的车门：直接按发车处理
+      if (this.arrivedThisStop) this.closeDoorsAndDepart();
+      return;
+    }
+    if (this.dwellTime < this.doorsMinDwell) {
+      this.ui.toast(`请等待乘客上下车（还需 ${Math.ceil(this.doorsMinDwell - this.dwellTime)} 秒）`, 'warn', 2400);
+      return;
+    }
+    this.closeDoorsAndDepart();
+  }
+
+  showDoorsPanel() {
+    const arrived = this.arrivedThisStop;
+    if (!arrived) return;
+    const absErr = Math.abs(arrived.stopError);
+    const badge = arrived.initial
+      ? '始发站'
+      : labelFromTable(absErr, TUNING.scoring.stop, 'maxError');
+    const badgeKind = arrived.initial ? 'good' : absErr <= 2 ? 'good' : absErr <= 5 ? 'warn' : 'bad';
+    const canClose = this.dwellTime >= this.doorsMinDwell;
+    this.ui.showDoors({
+      stationName: arrived.station.name,
+      badge,
+      badgeKind,
+      stopError: arrived.stopError,
+      punc: arrived.punc ?? 0,
+      dwell: this.dwellTime,
+      boarding: arrived.boarding ?? 0,
+      alighting: arrived.alighting ?? 0,
+      leftBehind: arrived.leftBehind ?? 0,
+      satisfaction: arrived.satisfaction ?? 0,
+      minDwell: arrived.minDwell ?? this.doorsMinDwell,
+      doorsOpen: true,
+      canClose,
+      remaining: Math.max(0, this.doorsMinDwell - this.dwellTime),
+      note: this.dwellNote(),
+    });
+  }
+
+  dwellNote() {
+    if (this.arrivedThisStop?.initial) {
+      return this.dwellTime < this.doorsMinDwell
+        ? '始发站 · 乘客正在上车…'
+        : '乘客乘降完毕，可关闭车门发车。';
+    }
+    const arrived = this.arrivedThisStop;
+    const flow = arrived ? `上车 ${arrived.boarding ?? 0} · 下车 ${arrived.alighting ?? 0}` : '';
+    if (this.dwellTime < this.doorsMinDwell) {
+      return `${flow} · 还需 ${Math.ceil(this.doorsMinDwell - this.dwellTime)} 秒`;
+    }
+    return `${flow} · 上下客完毕，按 T 关门。`;
+  }
+
+  closeDoorsAndDepart() {
+    const arrived = this.arrivedThisStop;
+    if (!arrived) return;
+    this.train.setDoors(false);
+    this.audio.chime();
+    this.ui.hideDoors();
+    this.ui.showDepartHint(true);
+    setTimeout(() => this.ui.showDepartHint(false), 2600);
+
+    if (arrived.final) {
+      this.finishLap();
+      return;
+    }
+
+    this.stopCursor += 1;
+    this.targetIndex = this.stopSequence[this.stopCursor] ?? 0;
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.mode = 'running';
+    this.dwellTime = 0;
+    this.initialDoors = false;
+    this.arrivedThisStop = null;
+    this.overspeedEvents = 0;
+    this.overspeedTime = 0;
+    this.overspeedActive = false;
+    this.overspeedEpisode = false;
+    this.emergencyCount = 0;
+    this.maxBrakeDecel = 0;
+    this.doorsMinDwell = 6;
+    this.train.resetOverspeed();
+
+    this.targetArrival = this.scheduleBase != null && this.scheduleArrivals?.[this.stopCursor] != null
+      ? this.scheduleBase + this.scheduleArrivals[this.stopCursor]
+      : null;
+    this.lastGuide = null;
+    this.approachAnnounced = false;
+    this.ui.toast(`车门关闭 · 下一站 ${this.targetStation.name}`, 'good', 2800);
+    const departFile = this.scenario.custom ? null : (this.scenario.departFiles?.[arrived.station.index] ?? `pa_depart_${arrived.station.index}`);
+    const expressPrefix = this.scenarioId === 'express' ? '车门关闭，急行列车即将发车。' : '车门关闭，列车即将发车。';
+    this.scheduleAnnouncement(`${expressPrefix}下一站，${this.targetStation.name}。`, 650, departFile);
+  }
+
+  arriveAtTarget() {
+    const station = this.targetStation;
+    const stopError = this.route.signedDelta(this.train.state.s, station.stopS);
+    const scheduled = this.targetArrival;
+    const punc = scheduled != null ? this.clockElapsed - scheduled : 0;
+    const absErr = Math.abs(stopError);
+    const absPunc = Math.abs(punc);
+    const stopScore = Number.isFinite(scoreFromTable(absErr, TUNING.scoring.stop, 'maxError'))
+      ? scoreFromTable(absErr, TUNING.scoring.stop, 'maxError') : 0;
+    const puncScore = Number.isFinite(scoreFromTable(absPunc, TUNING.scoring.punctuality, 'maxDelta'))
+      ? scoreFromTable(absPunc, TUNING.scoring.punctuality, 'maxDelta') : 0;
+    const penalties =
+      this.overspeedEvents * TUNING.scoring.overspeedEventPenalty +
+      Math.min(30, this.overspeedTime * 3) +
+      (this.emergencyCount > 0 ? TUNING.scoring.emergencyPenalty : 0);
+    const demandFactor = this.scenario.demandFactor ?? 1;
+    const baseDemand = STATION_BASE_DEMAND[station.key] ?? 50;
+    const weatherFactor = this.rainMode ? 0.9 : 1;
+    const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (0.78 + Math.random() * 0.44)));
+    const alighting = Math.min(this.onboardPassengers, Math.round(this.onboardPassengers * (0.26 + Math.random() * 0.34)));
+    const space = Math.max(0, TRAIN_CAPACITY - (this.onboardPassengers - alighting));
+    const boarding = Math.min(waiting, space);
+    const leftBehind = waiting - boarding;
+    const onboardAfter = this.onboardPassengers - alighting + boarding;
+    const satisfaction = clamp(Math.round(
+      100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0)
+    ), 0, 100);
+    this.incidentSatisfactionPenalty = 0;
+    const minDwell = clamp(6 + boarding * 0.055 + alighting * 0.035 + leftBehind * 0.12 + (this.rainMode ? 2 : 0) + (absErr > 5 ? 2 : 0), 6, 30);
+    this.onboardPassengers = onboardAfter;
+    this.passengersServed += boarding;
+    const passengerScore = satisfaction;
+    const stationScore = clamp(
+      (Number.isFinite(stopScore) ? stopScore : 0) * 0.35 +
+      (Number.isFinite(puncScore) ? puncScore : 0) * 0.35 +
+      passengerScore * 0.30 -
+      (Number.isFinite(penalties) ? penalties : 0),
+      0, 100
+    );
+
+    const final = this.stopCursor >= this.stopSequence.length - 1;
+    const result = {
+      station,
+      initial: false,
+      final,
+      stopError,
+      punc,
+      stopScore,
+      puncScore,
+      penalties,
+      score: stationScore,
+      overspeedEvents: this.overspeedEvents,
+      overspeedTime: this.overspeedTime,
+      emergencyCount: this.emergencyCount,
+      boarding,
+      alighting,
+      leftBehind,
+      onboardAfter,
+      satisfaction,
+      minDwell,
+    };
+    this.stationResults.push(result);
+    this.totalScore += stationScore;
+    if (absErr <= 0.5) this.unlockAchievement('perfect_stop');
+    this.arrivalDelta = punc;
+    this.arrivedThisStop = result;
+    this.dwellTime = 0;
+    this.doorsMinDwell = minDwell;
+    this.train.setDoors(true);
+    this.audio.chime();
+    this.mode = 'doors';
+    this.approachAnnounced = false;
+    this.showDoorsPanel();
+    this.scheduleAnnouncement(`${station.name}站到了。请从左侧车门下车，注意站台间隙。`, 900, `pa_arrive_${station.index}`);
+    this.ui.toast(
+      `停车 ${stopError >= 0 ? '+' : ''}${stopError.toFixed(1)} m · 准点 ${punc >= 0 ? '+' : ''}${Math.round(punc)} s · 本站 ${Math.round(stationScore)} 分`,
+      absErr <= 2 && absPunc <= 20 ? 'good' : absErr <= 5 ? 'warn' : 'bad',
+      4200
+    );
+    if (final) {
+      this.ui.toast(`${this.scenario.name}完成 · 正在结算`, 'good', 2600);
+      setTimeout(() => this.finishLap(), 1200);
+    }
+  }
+
+  missTarget(reason = '错过停车标') {
+    const station = this.targetStation;
+    const final = this.stopCursor >= this.stopSequence.length - 1;
+    this.stationResults.push({
+      station,
+      initial: false,
+      final,
+      missed: true,
+      stopError: 0,
+      punc: 0,
+      stopScore: 0,
+      puncScore: 0,
+      penalties: TUNING.scoring.missedStopPenalty,
+      score: 0,
+    });
+    this.ui.toast(`${station.name}站 ${reason} · 本站 0 分`, 'bad', 4200);
+    if (final) {
+      this.finishLap();
+      return;
+    }
+    this.stopCursor += 1;
+    this.targetIndex = this.stopSequence[this.stopCursor] ?? 0;
+    this.targetStation = this.route.stations[this.targetIndex];
+    this.overspeedEvents = 0;
+    this.overspeedTime = 0;
+    this.emergencyCount = 0;
+    this.targetArrival = this.scheduleBase != null && this.scheduleArrivals?.[this.stopCursor] != null
+      ? this.scheduleBase + this.scheduleArrivals[this.stopCursor]
+      : null;
+    this.approachAnnounced = false;
+  }
+
+  finishLap() {
+    if (this.mode === 'results') return;
+    if (this.arrivedThisStop?.final) {
+      this.ui.hideDoors();
+    }
+    const results = this.stationResults;
+    if (!results.some((r) => r.final)) {
+      // 没有正常到达终点，补一条
+      results.push({
+        station: this.route.stations[0],
+        final: true,
+        missed: true,
+        stopScore: 0,
+        puncScore: 0,
+        score: 0,
+        stopError: 0,
+        punc: 0,
+      });
+    }
+    const stopCount = Math.max(1, this.stopSequence.length);
+    const count = stopCount;
+    const stopAvg = results.reduce((a, r) => a + (Number.isFinite(r.stopScore) ? r.stopScore : 0), 0) / count;
+    const puncAvg = results.reduce((a, r) => a + (Number.isFinite(r.puncScore) ? r.puncScore : 0), 0) / count;
+    const overspeedEvents = results.reduce((a, r) => a + (r.overspeedEvents ?? 0), 0);
+    const overspeedTime = results.reduce((a, r) => a + (r.overspeedTime ?? 0), 0);
+    const emergencies = results.reduce((a, r) => a + (r.emergencyCount ?? 0), 0);
+    const passengerAvg = results.reduce((a, r) => a + (Number.isFinite(r.satisfaction) ? r.satisfaction : 100), 0) / count;
+    if (passengerAvg >= 95) this.unlockAchievement('passenger_star');
+    const speedScore = clamp(100 - overspeedEvents * 9 - overspeedTime * 2, 0, 100);
+    const comfort = clamp(100 - emergencies * 22 - Math.max(0, this.maxBrakeDecel - 1.1) * 80, 0, 100);
+    const sumScores = results.reduce((a, r) => a + (Number.isFinite(r.score) ? r.score : 0), 0);
+    const scoreMax = stopCount * 100;
+    const total = clamp((Number.isFinite(this.totalScore) ? this.totalScore : sumScores) - (this.incidentPenalty ?? 0), 0, scoreMax);
+    const average = total / stopCount;
+    let grade = 'D';
+    let sub = '这次有点手忙脚乱，再跑一圈会更顺。';
+    if (average >= 94) { grade = 'S'; sub = '教科书级的操纵：准点、平稳、分毫不差。'; }
+    else if (average >= 85) { grade = 'A'; sub = '平稳准点，像一位老练的司机。'; }
+    else if (average >= 72) { grade = 'B'; sub = '整体不错，停车精度还可以再抠一抠。'; }
+    else if (average >= 58) { grade = 'C'; sub = '完成环线，但制动与限速还可以更从容。'; }
+
+    this.unlockAchievement('first_lap');
+    if (grade === 'S') this.unlockAchievement('s_grade');
+    if (this.scenarioId === 'rain') this.unlockAchievement('rain_master');
+    if (this.scenarioId === 'express') this.unlockAchievement('express');
+    if (this.scenarioId === 'night') this.unlockAchievement('night_owl');
+    if (emergencies === 0) this.unlockAchievement('no_emergency');
+    const successful = results.filter((r) => !r.missed && Number.isFinite(r.stopError)).length;
+    if (successful >= this.stopSequence.length) this.unlockAchievement('all_stops');
+    const failed = results.some((r) => r.missed) || successful === 0;
+    if (failed) sub = '服务未完成：有停靠站未停车，本班收入取消。';
+
+    const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
+    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed });
+    this.audio.playCue?.(failed || grade === 'D' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
+    const best = this.bestScore();
+    if (total > best) {
+      const bestKey = this.scenarioId === 'loop' ? 'akiyama-best' : `akiyama-best-${this.scenarioId}`;
+      try { localStorage.setItem(bestKey, String(Math.round(total))); } catch { /* ignore */ }
+      this.ui.toast('新的最佳成绩！', 'good', 3200);
+    }
+    this.ui.setBestScore(Math.max(best, Math.round(total)));
+    this.mode = 'results';
+    this.clockElapsed = this.clockElapsed;
+    this.ui.showResults({
+      grade,
+      sub,
+      stop: `${Math.round(stopAvg)} 分`,
+      punc: `${Math.round(puncAvg)} 分`,
+      speed: `${Math.round(speedScore)} 分`,
+      comfort: `${Math.round(comfort)} 分`,
+      passenger: `${Math.round(passengerAvg)} 分`,
+      score: `${Math.round(total)} / ${scoreMax}`,
+      energy: `${energyUsed.toFixed(0)} kWh`,
+      scenario: this.scenario.name,
+      career,
+    });
+    this.audio.horn(false);
+    this.clearSave();
+    this.ui.setContinueAvailable?.(false);
+  }
+
+  triggerIncident(type = null) {
+    if (this.incidentUsed || this.incident) return false;
+    if (this.mode !== 'running' && this.mode !== 'doors') return false;
+    const keys = Object.keys(INCIDENT_DEFS);
+    const key = type && INCIDENT_DEFS[type] ? type : keys[Math.floor(Math.random() * keys.length)];
+    const def = INCIDENT_DEFS[key];
+    this.incidentUsed = true;
+    this.incident = { key, ...def, prevMode: this.mode };
+    this.mode = 'incident';
+    this.audio?.stopAnnouncement?.();
+    this.audio?.alertBeep?.();
+    this.ui.showIncident({ title: def.title, body: def.body, options: def.options });
+    return true;
+  }
+
+  resolveIncident(index) {
+    const incident = this.incident;
+    if (!incident) return;
+    const option = incident.options[index];
+    if (!option) return;
+    this.incident = null;
+    this.mode = incident.prevMode === 'doors' ? 'doors' : 'running';
+    this.ui.hideIncident();
+    this.clockElapsed += option.delay ?? 0;
+    this.incidentPenalty = (this.incidentPenalty ?? 0) + (option.penalty ?? 0);
+    this.incidentSatisfactionPenalty = (this.incidentSatisfactionPenalty ?? 0) + (option.satisfaction ?? 0);
+    if (option.derateSec) {
+      this.derateUntil = this.clockElapsed + option.derateSec;
+      this.train.tractionFactor = 0.65;
+    }
+    if (option.limitKmh) {
+      this.incidentSpeedLimit = option.limitKmh;
+      this.incidentLimitUntil = this.clockElapsed + (option.limitSec ?? 60);
+    }
+    if (option.emergency && !this.train.state.emergency) {
+      this.train.toggleEmergency();
+      this.emergencyCount += 1;
+      this.audio?.emergencyHiss?.();
+    }
+    if (incident.network && this.aiTrain) {
+      if (option.aiAction === 'pass') {
+        this.aiTrain.s = this.route.wrapS(this.train.state.s + 1100);
+        this.aiTrain.speed = 14;
+      } else {
+        this.aiTrain.speed = 10;
+      }
+      this.world.setAITrain?.(true, this.aiTrain.s);
+      this.networkWarningShown = false;
+      this.networkCollision = false;
+    }
+    this.ui.toast(option.result ?? '调度指令已确认。', option.danger ? 'warn' : 'good', 3600);
+    if (this.mode === 'doors') this.showDoorsPanel();
+    this.updateHud(this.signalStates());
+  }
+
+  effectiveLimit() {
+    if (this.shuntState) return 15;
+    const routeLimit = this.route.limitAt(this.train.state.s);
+    if (this.clockElapsed < (this.incidentLimitUntil ?? 0) && this.incidentSpeedLimit > 0) {
+      return Math.min(routeLimit, this.incidentSpeedLimit);
+    }
+    return routeLimit;
+  }
+
+  buildSchedule() {
+    const schedule = [];
+    let t = 0;
+    let currentS = this.route.stations[this.scenario?.startIndex ?? 0]?.stopS ?? this.route.stations[0].stopS;
+    const avg = this.targetAverageKmh / 3.6;
+    const plannedDwell = 18;
+    // 真实列车从静止起步、进站制动都需要时间；给每段时刻加 40% 运行缓冲 + 10 s
+    const paceBuffer = 1.4;
+    const stopBuffer = 10;
+    for (const index of this.stopSequence) {
+      const station = this.route.stations[index];
+      if (!station) continue;
+      t += (this.route.ahead(currentS, station.stopS) / avg) * paceBuffer + stopBuffer;
+      schedule.push(t);
+      t += plannedDwell;
+      currentS = station.stopS;
+    }
+    return schedule;
+  }
+
+  loadAchievements() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-achievements') || '[]');
+      return new Set(Array.isArray(raw) ? raw.filter((id) => id in ACHIEVEMENTS) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  unlockAchievement(id) {
+    if (!ACHIEVEMENTS[id] || this.achievements?.has(id)) return;
+    this.achievements ??= new Set();
+    this.achievements.add(id);
+    try { localStorage.setItem('akiyama-achievements', JSON.stringify([...this.achievements])); } catch { /* ignore */ }
+    this.ui.setAchievementCount?.(this.achievements.size, Object.keys(ACHIEVEMENTS).length);
+    this.ui.toast(`成就解锁 · ${ACHIEVEMENTS[id].name}`, 'good', 3800);
+  }
+
+  saveGame() {
+    if (this.shuntState || this.mode === 'dispatch') return false;
+    const playMode = this.mode === 'paused' ? this.prevMode : this.mode;
+    if (playMode !== 'running' && playMode !== 'doors') return false;
+    const st = this.train?.state;
+    if (!st) return false;
+    const trainState = {};
+    for (const key of ['s', 'v', 'tractionNotch', 'brakeNotch', 'emergency', 'doorsOpen', 'brakePipe', 'brakeCylinder', 'energyKwh', 'regenKwh', 'odometer', 'distanceTravelled', 'maxJerk', 'tractiveForce', 'brakeDecel', 'tunnelFactor', 'reverser', 'direction']) {
+      if (Number.isFinite(st[key]) || typeof st[key] === 'boolean') trainState[key] = st[key];
+    }
+    const payload = {
+      v: 1,
+      at: Date.now(),
+      scenarioId: this.scenarioId,
+      scenarioSnapshot: this.scenario,
+      rainMode: this.rainMode,
+      mode: playMode,
+      clockElapsed: this.clockElapsed,
+      stopCursor: this.stopCursor,
+      targetIndex: this.targetIndex,
+      targetArrival: this.targetArrival,
+      stationResults: this.stationResults,
+      totalScore: this.totalScore,
+      overspeedEvents: this.overspeedEvents,
+      overspeedTime: this.overspeedTime,
+      overspeedActive: this.overspeedActive,
+      overspeedEpisode: this.overspeedEpisode,
+      emergencyCount: this.emergencyCount,
+      maxBrakeDecel: this.maxBrakeDecel,
+      initialDoors: this.initialDoors,
+      doorsMinDwell: this.doorsMinDwell,
+      dwellTime: this.dwellTime,
+      onboardPassengers: this.onboardPassengers,
+      passengersServed: this.passengersServed,
+      scheduleArrivals: this.scheduleArrivals,
+      scheduleBase: this.scheduleBase,
+      incidentUsed: this.incidentUsed,
+      incidentPenalty: this.incidentPenalty,
+      incidentSatisfactionPenalty: this.incidentSatisfactionPenalty,
+      derateUntil: this.derateUntil,
+      incidentSpeedLimit: this.incidentSpeedLimit,
+      incidentLimitUntil: this.incidentLimitUntil,
+      arrivedThisStop: this.arrivedThisStop,
+      trainState,
+    };
+    try {
+      localStorage.setItem('akiyama-save', JSON.stringify(payload));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  hasSave() {
+    try {
+      const raw = localStorage.getItem('akiyama-save');
+      if (!raw) return false;
+      const save = JSON.parse(raw);
+      return save?.v === 1 && save.trainState && Number.isFinite(save.trainState.s);
+    } catch {
+      return false;
+    }
+  }
+
+  clearSave() {
+    try { localStorage.removeItem('akiyama-save'); } catch { /* ignore */ }
+  }
+
+  restoreGame() {
+    let save;
+    try {
+      const raw = localStorage.getItem('akiyama-save');
+      if (!raw) return false;
+      save = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!save || save.v !== 1 || !save.trainState) {
+      this.ui.toast('存档不可用，请开始新的运行', 'bad', 3000);
+      return false;
+    }
+    this.ui.hideHelp?.();
+    this.ui.hideResults?.();
+    this.ui.hidePause?.();
+    this.ui.hideIncident?.();
+    this.ui.hideMenu();
+    this.ui.showHud();
+    this.ui.clearToasts();
+    this.ui.clearAnnouncement?.();
+    this.ui.showDepartHint(false);
+    this.audio.setMusicTrack?.(this.musicTrackForScenario());
+    this.audio.start();
+    this.applyVolumes();
+    this.scenario = save.scenarioSnapshot ?? SCENARIOS[save.scenarioId] ?? SCENARIOS.loop;
+    this.scenarioId = this.scenario.id ?? save.scenarioId ?? 'loop';
+    this.shuntState = null;
+    this.aiTrain = null;
+    this.world.setAITrain?.(false);
+    this.world.setShuntWagon?.(false);
+    this.stopSequence = this.scenario.stops;
+    this.stopCursor = clamp(Number(save.stopCursor) || 0, 0, this.stopSequence.length - 1);
+    this.targetAverageKmh = ROUTE.targetAverageKmh * this.scenario.speedFactor;
+    this.rainMode = typeof save.rainMode === 'boolean' ? save.rainMode : !!this.scenario.rain;
+    this.fogMode = !!this.scenario.fog;
+    this.world.setWeather(this.rainMode);
+    this.world.setNightMode?.(!!this.scenario.night);
+    this.world.setFogMode?.(!!this.scenario.fog);
+    this.world.setClock?.(this.clockBase / 3600);
+    this.train.setRainMode(this.rainMode);
+    this.train.setNightMode?.(!!this.scenario.night);
+    this.train.setFogMode?.(!!this.scenario.fog);
+    this.audio.setRain(this.rainMode ? 1 : 0);
+    this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
+    this.ui.setScenario(this.scenarioId);
+    this.clockElapsed = Number.isFinite(save.clockElapsed) ? save.clockElapsed : 0;
+    this.targetIndex = Number.isInteger(save.targetIndex) ? save.targetIndex : this.stopSequence[this.stopCursor];
+    this.targetStation = this.route.stations[this.targetIndex] ?? this.route.stations[this.stopSequence[0]];
+    this.targetArrival = Number.isFinite(save.targetArrival) ? save.targetArrival : null;
+    this.stationResults = (Array.isArray(save.stationResults) ? save.stationResults : []).map((r) => ({
+      ...r,
+      station: this.route.stations[r.station?.index ?? 0] ?? this.route.stations[0],
+    }));
+    this.totalScore = Number.isFinite(save.totalScore) ? save.totalScore : 0;
+    this.overspeedEvents = Number(save.overspeedEvents) || 0;
+    this.overspeedTime = Number(save.overspeedTime) || 0;
+    this.overspeedActive = !!save.overspeedActive;
+    this.overspeedEpisode = !!save.overspeedEpisode;
+    this.emergencyCount = Number(save.emergencyCount) || 0;
+    this.maxBrakeDecel = Number(save.maxBrakeDecel) || 0;
+    this.initialDoors = !!save.initialDoors;
+    this.doorsMinDwell = Number.isFinite(save.doorsMinDwell) ? save.doorsMinDwell : 6;
+    this.dwellTime = Number.isFinite(save.dwellTime) ? save.dwellTime : 0;
+    this.onboardPassengers = Number(save.onboardPassengers) || 0;
+    this.passengersServed = Number(save.passengersServed) || 0;
+    this.scheduleArrivals = Array.isArray(save.scheduleArrivals) ? save.scheduleArrivals : this.buildSchedule();
+    this.scheduleBase = Number.isFinite(save.scheduleBase) ? save.scheduleBase : null;
+    this.incidentUsed = !!save.incidentUsed;
+    this.incidentPenalty = Number(save.incidentPenalty) || 0;
+    this.incidentSatisfactionPenalty = Number(save.incidentSatisfactionPenalty) || 0;
+    this.derateUntil = Number(save.derateUntil) || 0;
+    this.incidentSpeedLimit = Number(save.incidentSpeedLimit) || 0;
+    this.incidentLimitUntil = Number(save.incidentLimitUntil) || 0;
+    this.nextIncidentAt = Infinity;
+    this.train.reset({ s: save.trainState.s, doorsOpen: !!save.trainState.doorsOpen, speed: save.trainState.v ?? 0 });
+    Object.assign(this.train.state, save.trainState);
+    this.train.setRouteInfo(this.routeInfo());
+    this.train.updateVisual?.(0);
+    this.arrivedThisStop = save.arrivedThisStop
+      ? {
+          ...save.arrivedThisStop,
+          station: this.route.stations[save.arrivedThisStop.station?.index ?? 0] ?? this.route.stations[0],
+        }
+      : null;
+    this.mode = save.mode === 'doors' && this.arrivedThisStop ? 'doors' : 'running';
+    this.approachAnnounced = false;
+    this.lastGuide = null;
+    this.lastSignalMap = new Map();
+    this.ui.setBestScore(this.bestScore());
+    if (this.mode === 'doors') this.showDoorsPanel();
+    else this.ui.hideDoors();
+    this.updateHud(this.signalStates());
+    this.train.setUpgrades?.(this.career.upgrades);
+    this.audio.setMusicTrack?.(this.musicTrackForScenario());
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.toast('已恢复上次运行', 'good', 2600);
+    return true;
+  }
+
+  bestScore() {
+    try {
+      const key = this.scenarioId === 'loop' ? 'akiyama-best' : `akiyama-best-${this.scenarioId}`;
+      const raw = localStorage.getItem(key);
+      return raw ? Math.round(Number(raw)) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  setMutedFromStorage() {
+    try {
+      this.muted = localStorage.getItem('akiyama-muted') === '1';
+    } catch {
+      this.muted = false;
+    }
+    this.ui.setSoundLabel(this.muted);
+    if (this.muted) this.audio.setMuted(true);
+  }
+
+  routeInfo() {
+    let signal = 'green';
+    let signalLabel = '绿灯';
+    if (this.targetStation) {
+      if (this.mode === 'doors' && this.train?.state?.doorsOpen) { signal = 'red'; signalLabel = '红灯'; }
+      else if (this.route.ahead(this.train?.state?.s ?? 0, this.targetStation.stopS) < 900) { signal = 'yellow'; signalLabel = '黄灯'; }
+    }
+    return {
+      nextStation: this.targetStation?.name,
+      nextDistance: this.targetStation ? this.route.ahead(this.train?.state?.s ?? 0, this.targetStation.stopS) : undefined,
+      limit: this.route.limitAt(this.train?.state?.s ?? 0),
+      signal,
+      signalLabel,
+      scheduled: this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : '—',
+      delta: this.targetArrival != null ? this.clockElapsed - this.targetArrival : 0,
+      stations: this.route.stations.map((st) => ({
+        name: st.name,
+        current: st.index === this.train?.state?.s ? true : false,
+        next: st.index === this.targetIndex,
+      })),
+      trainFraction: (this.route.wrapS(this.train?.state?.s ?? 0)) / this.route.length,
+    };
+  }
+
+  signalStates() {
+    const states = new Map();
+    const status = this.mode;
+    const target = this.targetStation;
+    const targetDistance = target ? this.route.ahead(this.train.state.s, target.stopS) : Infinity;
+    const openStationIndex = (status === 'doors' && this.arrivedThisStop)
+      ? this.arrivedThisStop.station.index
+      : (this.train.state.doorsOpen && target ? target.index : -1);
+    for (const sig of this.route.signals) {
+      if (sig.type === 'departure') {
+        if (sig.stationIndex === openStationIndex) states.set(sig.id, 'red');
+        else states.set(sig.id, 'green');
+      } else if (sig.type === 'approach') {
+        if (target && sig.stationIndex === target.index && targetDistance < 900) states.set(sig.id, 'yellow');
+        else states.set(sig.id, 'green');
+      } else {
+        if (target && targetDistance < 600) states.set(sig.id, 'yellow');
+        else states.set(sig.id, 'green');
+      }
+    }
+    return states;
+  }
+
+  nextSignalInfo(states) {
+    const ahead = this.route.signalAhead(this.train.state.s);
+    if (!ahead) return { aspect: 'green', distance: 0 };
+    const aspect = states.get(ahead.signal.id) ?? 'green';
+    return { aspect, distance: ahead.distance };
+  }
+
+  guideData() {
+    if (this.shuntState) return { visible: false };
+    const station = this.targetStation;
+    if (!station) return { visible: false };
+    const distance = this.route.ahead(this.train.state.s, station.stopS);
+    const visible = this.mode === 'running' && distance < 900 && distance > 0.5;
+    if (!visible) return { visible: false };
+    const v = this.train.state.v;
+    const need = (v * v) / (2 * Math.max(12, distance - 6));
+    const brakeCapability = TRAIN.serviceBrakeDecel * (this.rainMode ? 0.8 : 1.0);
+    const notch = clamp(Math.round((need / brakeCapability) * TRAIN.brakeNotches), 0, TRAIN.brakeNotches);
+    const brakeDistance = (v * v) / (2 * Math.max(0.2, brakeCapability));
+    const brakeWarn = brakeDistance > Math.max(0, distance - 8);
+    let tip = '保持限速运行';
+    if (distance < 60) tip = '对准停车标，轻制动';
+    else if (distance < 220) tip = '接近停车点，稳住制动';
+    else if (need > 0.4) tip = '提前施加制动';
+    else if (this.train.state.brakeNotch > 0) tip = '保持当前制动';
+    const scheduled = this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : '—';
+    const delta = this.targetArrival != null ? this.clockElapsed - this.targetArrival : 0;
+    return {
+      visible,
+      stationName: station.name,
+      distance,
+      tip,
+      notch: notch > 0 ? `建议 ${notch} 档` : '建议惰行',
+      brakeDistance,
+      brakeWarn,
+      scheduled,
+      deltaLabel: `准点 ${delta >= 0 ? '+' : ''}${Math.round(delta)} s`,
+    };
+  }
+
+  assistText(limit) {
+    const st = this.train.state;
+    if (this.shuntState) return this.shuntPanelData()?.instruction ?? '调车作业进行中。';
+    if (this.mode === 'doors') {
+      return this.dwellTime < this.doorsMinDwell
+        ? `上下客中，${Math.ceil(this.doorsMinDwell - this.dwellTime)} 秒后可关闭车门。`
+        : '乘客乘降完毕。按 T 关闭车门，发车信号将开放。';
+    }
+    if (st.emergency) return '紧急制动已施加。列车停稳后再次按空格缓解。';
+    if (this.overspeedActive) return '超速！立即降低牵引并施加制动。';
+    if (this.rainMode) return '湿轨 · 轮轨黏着下降，制动距离变长，请提前制动。';
+    if (this.train.speedKmh > limit + 2) return '注意限速，前方可能有检查。';
+    if (st.doorsOpen) return '车门开启，牵引已联锁。';
+    if (st.v < 0.15 && st.tractionNotch === 0) return '列车停稳。请推动牵引手柄起步，注意牵引力建立需要时间。';
+    if (this.route.isInTunnel(this.train.state.s)) return '隧道内限速 60 km/h，注意接触网与信号。';
+    const guide = this.guideData();
+    if (guide.visible && guide.distance < 500) return '进站前提前制动，停车标在站台右侧。';
+    if (st.tractionNotch >= 7) return '牵引档较高，注意不要超过线路限速。';
+    if (this.train.speedKmh < 1) return '保持制动防止溜逸，确认信号后起步。';
+    return '保持限速运行，注意前方信号与限速变化。';
+  }
+
+  update(dt) {
+    if (this.mode === 'running' || this.mode === 'doors') {
+      this.clockElapsed += dt;
+      this.train.tractionFactor = this.clockElapsed < (this.derateUntil ?? 0) ? 0.65 : 1;
+      this.train.update(dt);
+      const st = this.train.state;
+      if (this.shuntState) this.updateShunt(dt);
+      else this.updateNetwork(dt);
+      if (this.mode === 'running' && this.targetArrival == null && st.tractionNotch > 0 && this.targetStation) {
+        this.scheduleBase = this.clockElapsed;
+        this.scheduleArrivals = this.buildSchedule();
+        this.targetArrival = this.scheduleBase + (this.scheduleArrivals[0] ?? 0);
+        this.ui.toast(`发车 · 下一站 ${this.targetStation.name}`, 'good', 2600);
+      }
+      if (!this.incidentUsed && this.mode === 'running' && this.clockElapsed > this.nextIncidentAt && st.v > 5) {
+        const toTarget = this.targetStation ? this.route.ahead(this.train.state.s, this.targetStation.stopS) : 999;
+        if (toTarget > 280) this.triggerIncident();
+      }
+      this.maxBrakeDecel = Math.max(this.maxBrakeDecel, st.brakeDecel);
+      const limit = this.effectiveLimit();
+      const over = this.train.speedKmh - limit;
+
+      if (!this.shuntState && this.mode === 'running' && over > 8) {
+        this.atpTimer += dt;
+        if (this.atpTimer > 1.3 && !this.atpBraking) {
+          this.atpBraking = true;
+          this.train.changeTraction(-TRAIN.tractionNotches);
+          const needed = Math.max(0, 5 - this.train.state.brakeNotch);
+          if (needed > 0) this.train.changeBrake(needed);
+          this.ui.toast('ATP 超速防护 · 已施加常用制动', 'bad', 3200);
+          this.audio.alertBeep();
+        }
+      } else if (!this.shuntState && over < 3) {
+        this.atpTimer = 0;
+        this.atpBraking = false;
+      }
+
+      if (!this.shuntState && over > 2) {
+        this.overspeedActive = true;
+        if (!this.overspeedEpisode) {
+          this.overspeedEpisode = true;
+          this.overspeedEvents += 1;
+          this.ui.toast(`超速！限速 ${limit} km/h`, 'bad', 3000);
+        }
+        if (over > 5) {
+          this.overspeedTime += dt;
+          const now = performance.now();
+          if (now - this.lastAlertTime > 900) {
+            this.lastAlertTime = now;
+            this.audio.alertBeep();
+          }
+        }
+      } else if (!this.shuntState && over <= 1) {
+        this.overspeedActive = false;
+        this.overspeedEpisode = false;
+      }
+
+      if (this.mode === 'doors') {
+        this.dwellTime += dt;
+        const now = performance.now();
+        if (now - this.lastDoorUi > 250) {
+          this.lastDoorUi = now;
+          if (this.arrivedThisStop) this.showDoorsPanel();
+        }
+      }
+
+      if (!this.shuntState && this.mode === 'running' && this.targetStation) {
+        const distance = this.route.ahead(this.train.state.s, this.targetStation.stopS);
+        const stopError = this.route.signedDelta(this.train.state.s, this.targetStation.stopS);
+        if (!this.approachAnnounced && distance < 520 && distance > 30 && st.v > 1) {
+          this.approachAnnounced = true;
+          this.audio.chime();
+          this.scheduleAnnouncement(`列车前方到站，${this.targetStation.name}站。请下车的旅客提前做好准备。`, 550, `pa_approach_${this.targetStation.index}`);
+        }
+      if (st.v < 0.16 && Math.abs(stopError) <= 30) {
+        this.arriveAtTarget();
+      } else if (stopError > 120 && stopError < this.route.length / 2 && st.v > 1.5) {
+        this.missTarget('错过停车标');
+      }
+      }
+    } else if (this.mode === 'menu') {
+      // 菜单里只保留最低限度的声音更新
+    }
+
+    // 世界与信号
+    const states = this.signalStates();
+    this.world.setSignalStates(states);
+    this.world.update(dt, {
+      trainPosition: this.train.position ?? this.train.root.position,
+      trainS: this.train.state.s,
+      cameraPosition: this.cameraPosition ?? this.train.position ?? this.train.root.position,
+      timeOfDay: this.clockBase / 3600 + this.clockElapsed / 3600,
+      doorsOpen: this.train.state.doorsOpen,
+      trainSpeedKmh: this.train.speedKmh,
+    });
+
+    // 音频
+    if (this.mode === 'running' || this.mode === 'doors') {
+      this.audio.update(dt, {
+        speedKmh: this.train.speedKmh,
+        tractionNotch: this.train.state.tractionNotch,
+        brakeNotch: this.train.state.brakeNotch,
+        emergency: this.train.state.emergency,
+        tractiveForce: this.train.state.tractiveForce,
+        tunnelFactor: this.train.state.tunnelFactor,
+      });
+    } else if (this.mode !== 'paused') {
+      this.audio.update(dt, {
+        speedKmh: 0,
+        tractionNotch: 0,
+        brakeNotch: 0,
+        emergency: false,
+        tractiveForce: 0,
+        tunnelFactor: 0,
+      });
+    }
+
+    // HUD
+    this.hudTimer += dt;
+    if (this.hudTimer > 0.075 || this.mode === 'menu') {
+      this.hudTimer = 0;
+      this.updateHud(states);
+    }
+  }
+
+  updateHud(states = this.signalStates()) {
+    if (this.mode === 'menu' || this.mode === 'results') return;
+    const st = this.train.state;
+    const limit = this.effectiveLimit();
+    const nextLimit = this.shuntState ? null : this.route.nextLimitChange(this.train.state.s);
+    const targetDistance = this.targetStation ? this.route.ahead(this.train.state.s, this.targetStation.stopS) : 0;
+    const passKeys = new Set();
+    for (const r of this.stationResults) passKeys.add(r.station.key);
+    const signal = this.nextSignalInfo(states);
+    this.cameraPosition = this.cameraPosition ?? this.train.position;
+    this.ui.updateHud({
+      clock: this.clockBase + this.clockElapsed,
+      s: this.route.wrapS(this.train.state.s),
+      nextStation: this.targetStation,
+      platform: this.shuntState ? null : this.platformAssignment,
+      careerShift: this.career?.shift ? {
+        index: this.career.shift.index,
+        total: this.career.shift.total,
+        plan: this.career.shift.scenarios.map((id) => SCENARIOS[id]?.name ?? id),
+      } : null,
+      nextStationDistance: targetDistance,
+      passedStationKeys: passKeys,
+      signal,
+      limit,
+      nextLimit,
+      speedKmh: this.train.speedKmh,
+      grade: this.route.gradeAt(this.train.state.s),
+      tractiveForce: st.tractiveForce,
+      tractionNotch: st.tractionNotch,
+      brakeNotch: st.brakeNotch,
+      emergency: st.emergency,
+      doorsOpen: st.doorsOpen,
+      safety: st.emergency ? '紧急制动' : this.clockElapsed < (this.derateUntil ?? 0) ? '功率受限' : this.atpBraking ? 'ATP 制动' : 'ATP 监控',
+      interlock: st.doorsOpen && st.tractionNotch > 0,
+      brakePipe: st.brakePipe,
+      brakeCylinder: st.brakeCylinder,
+      brakeDecel: st.brakeDecel,
+      score: this.totalScore,
+      scheduleDelta: this.targetArrival != null ? this.clockElapsed - this.targetArrival : NaN,
+      guide: this.guideData(),
+      assist: this.assistText(limit),
+      overspeed: this.overspeedActive,
+    });
+    this.train.setRouteInfo({
+      nextStation: this.targetStation?.name,
+      nextDistance: targetDistance,
+      limit,
+      signal: signal.aspect,
+      signalLabel: signal.aspect === 'red' ? '红灯' : signal.aspect === 'yellow' ? '黄灯' : '绿灯',
+      scheduled: this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : '—',
+      delta: this.targetArrival != null ? this.clockElapsed - this.targetArrival : 0,
+      stations: this.route.stations.map((s) => ({
+        name: s.name,
+        current: false,
+        next: s.index === this.targetIndex,
+      })),
+      trainFraction: this.route.wrapS(this.train.state.s) / this.route.length,
+    });
+  }
+
+  snapshot() {
+    const st = this.train.state;
+    return {
+      mode: this.mode,
+      speedKmh: Number(this.train.speedKmh.toFixed(1)),
+      positionS: Number(this.route.wrapS(st.s).toFixed(1)),
+      targetStation: this.targetStation?.name,
+      targetDistance: Number(this.route.ahead(st.s, this.targetStation?.stopS ?? 0).toFixed(1)),
+      tractionNotch: st.tractionNotch,
+      brakeNotch: st.brakeNotch,
+      emergency: st.emergency,
+      doorsOpen: st.doorsOpen,
+      brakePipe: Number(st.brakePipe.toFixed(0)),
+      brakeCylinder: Number(st.brakeCylinder.toFixed(0)),
+      score: Math.round(this.totalScore),
+      clock: formatClock(this.clockBase + this.clockElapsed),
+      targetArrival: this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : null,
+    };
+  }
+}
