@@ -379,6 +379,8 @@ def main():
             check("station: buildings have lit entrance doors", doors["count"] >= 6, str(doors))
             pigeons = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonAgents?.length ?? 0})""")
             check("station: pigeons peck around the platform", pigeons["count"] >= 30, str(pigeons))
+            pigeon_shadows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonShadowMesh?.count ?? 0})""")
+            check("station: pigeons have contact shadows", pigeon_shadows["count"] >= 30, str(pigeon_shadows))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

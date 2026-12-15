@@ -2314,9 +2314,18 @@ export class World {
         pigeons.setColorAt(i, pigeonColor.setHex(p.color));
       });
       if (pigeons.instanceColor) pigeons.instanceColor.needsUpdate = true;
+      const pigeonShadowGeo = new THREE.CircleGeometry(0.16, 8).rotateX(-Math.PI / 2);
+      const pigeonShadows = new THREE.InstancedMesh(
+        pigeonShadowGeo,
+        new THREE.MeshBasicMaterial({ color: 0x111711, transparent: true, opacity: 0.16, depthWrite: false }),
+        pigeonSpots.length
+      );
+      pigeonShadows.frustumCulled = false;
       this.pigeonAgents = pigeonSpots;
       this.pigeonsMesh = pigeons;
+      this.pigeonShadowMesh = pigeonShadows;
       this.scene.add(pigeons);
+      this.scene.add(pigeonShadows);
     }
 
     if (leafSpots.length) {
@@ -2788,8 +2797,16 @@ export class World {
       dummy.scale.setScalar(bird.scale);
       dummy.updateMatrix();
       this.pigeonsMesh.setMatrixAt(i, dummy.matrix);
+      if (this.pigeonShadowMesh) {
+        dummy.position.set(p.x, p.y + 0.015, p.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(bird.scale * 0.7);
+        dummy.updateMatrix();
+        this.pigeonShadowMesh.setMatrixAt(i, dummy.matrix);
+      }
     }
     this.pigeonsMesh.instanceMatrix.needsUpdate = true;
+    if (this.pigeonShadowMesh) this.pigeonShadowMesh.instanceMatrix.needsUpdate = true;
   }
 
   #buildSignals() {
