@@ -2272,6 +2272,24 @@ export class World {
     seatedAgents.forEach((agent, index) => { agent.glbPose = index % CROWD_SITTING_POSES.length; });
     this.#loadSeatedGlb(seatedAgents);
 
+    const seatedShadowGeo = new THREE.CircleGeometry(0.38, 10).rotateX(-Math.PI / 2);
+    const seatedShadows = new THREE.InstancedMesh(
+      seatedShadowGeo,
+      new THREE.MeshBasicMaterial({ color: 0x111711, transparent: true, opacity: 0.18, depthWrite: false }),
+      seatedAgents.length
+    );
+    seatedShadows.frustumCulled = false;
+    seatedAgents.forEach((agent, i) => {
+      dummy.position.copy(agent.position);
+      dummy.position.y += 0.012;
+      dummy.rotation.set(0, agent.phase, 0);
+      dummy.scale.setScalar(agent.scale * 0.75);
+      dummy.updateMatrix();
+      seatedShadows.setMatrixAt(i, dummy.matrix);
+    });
+    this.seatedShadowMesh = seatedShadows;
+    this.scene.add(seatedShadows);
+
     if (luggageSpots.length) {
       const caseBox = new THREE.BoxGeometry(0.26, 0.34, 0.16);
       const handle = new THREE.BoxGeometry(0.16, 0.04, 0.04);
