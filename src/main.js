@@ -577,6 +577,8 @@ function installInput() {
       if (!event.repeat) game.cycleCabLight();
     } else if (key === 'j') {
       if (!event.repeat) game.togglePantograph();
+    } else if (key === 'y') {
+      if (!event.repeat) game.requestRescue();
     } else if (key === 'g') {
       if (!event.repeat) game.openDispatchConsole();
     }

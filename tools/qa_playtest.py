@@ -486,6 +486,15 @@ def main():
               return {cut, tractionOk, tractionAfter, factor:g.train.tractionFactor, cap, doorOk, doorAfter};
             }""")
             check("P2: fault recovery clears traction and door faults", recover["cut"] and recover["tractionOk"] and recover["tractionAfter"] == 0 and recover["factor"] == 1 and recover["cap"] == 40 and recover["doorOk"] and recover["doorAfter"] == 0, str(recover))
+            rescue = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game;
+              g.mode = 'running'; g.incidentUsed = false; g.incident = null; g.train.state.v = 0;
+              const before = g.clockElapsed;
+              const ok = g.requestRescue();
+              const mode = g.mode, options = document.querySelectorAll('#incidentModal .incident-option').length;
+              g.resolveIncident(1);
+              return {ok, mode, options, delay:g.clockElapsed - before, history:g.incidentHistory.at(-1)?.key};
+            }""")
+            check("P2: rescue request has choices and consequences", rescue["ok"] and rescue["mode"] == "incident" and rescue["options"] == 2 and rescue["delay"] >= 90 and rescue["history"] == "rescue", str(rescue))
             narrative = page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               g.incidentUsed = false;

@@ -2253,6 +2253,34 @@ export class Game {
     return true;
   }
 
+  requestRescue() {
+    if (this.incident || this.incidentUsed) {
+      this.ui.toast('本班调度事件已处理或正在进行', 'info', 2400);
+      return false;
+    }
+    if (this.mode !== 'running' && this.mode !== 'doors') return false;
+    if (this.train.state.v > 0.5) {
+      this.ui.toast('请先停车再请求救援', 'warn', 2600);
+      return false;
+    }
+    const def = {
+      key: 'rescue',
+      title: '紧急救援请求 · 调度电台',
+      body: '列车已停稳。调度询问是继续尝试运行，还是派出救援列车。',
+      options: [
+        { label: '继续尝试运行', detail: '取消请求 · 乘客满意 -3', delay: 0, penalty: 0, satisfaction: -3, result: '调度记录一次救援取消。' },
+        { label: '等待救援列车', detail: '延误 90 秒 · 乘客满意 -6', delay: 90, penalty: 0, satisfaction: -6, result: '救援列车已派出，本务等待 90 秒。' },
+      ],
+    };
+    this.incidentUsed = true;
+    this.incident = { ...def, prevMode: this.mode };
+    this.mode = 'incident';
+    this.audio?.stopAnnouncement?.();
+    this.audio?.alertBeep?.();
+    this.ui.showIncident({ title: def.title, body: def.body, options: def.options });
+    return true;
+  }
+
   resolveIncident(index) {
     const incident = this.incident;
     if (!incident) return;
