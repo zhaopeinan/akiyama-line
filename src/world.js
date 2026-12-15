@@ -2169,7 +2169,11 @@ export class World {
     this.scene.add(phoneMesh);
 
     // 雨天站台雨伞：单个 InstancedMesh，避免给每个乘客加 draw call。
-    const umbrellaGeo = new THREE.ConeGeometry(0.62, 0.26, 8, 1, true);
+    const umbrellaCanopy = new THREE.SphereGeometry(0.62, 14, 5, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    umbrellaCanopy.scale(1, 0.55, 1);
+    const umbrellaShaft = new THREE.CylinderGeometry(0.012, 0.012, 0.82, 6);
+    umbrellaShaft.translate(0, -0.4, 0);
+    const umbrellaGeo = mergeGeometries([umbrellaCanopy, umbrellaShaft]);
     const umbrellaMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02, vertexColors: false, side: THREE.DoubleSide });
     const umbrellas = new THREE.InstancedMesh(umbrellaGeo, umbrellaMat, passengerBodies.length);
     umbrellas.frustumCulled = false;
