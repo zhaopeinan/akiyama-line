@@ -320,6 +320,8 @@ def main():
             check("crowd: seated passengers and luggage are populated", crowd["seated"] >= 30 and crowd["seatedMeshes"] == 4 and crowd["luggage"] >= 10, str(crowd))
             station_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {dots:w.tactileDotsMesh?.count ?? 0, luggage:w.luggageMesh?.count ?? 0}; }""")
             check("station: tactile paving and luggage details exist", station_detail["dots"] >= 2000 and station_detail["luggage"] >= 10, str(station_detail))
+            surface_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {seams:w.pavingSeamsMesh?.count ?? 0, drains:w.drainGratesMesh?.count ?? 0}; }""")
+            check("station: paving seams and drain grates exist", surface_detail["seams"] >= 100 and surface_detail["drains"] >= 20, str(surface_detail))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

@@ -1229,6 +1229,8 @@ export class World {
     const seatedAgents = [];
     const luggageSpots = [];
     const tactileSpots = [];
+    const seamSpots = [];
+    const drainSpots = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1295,6 +1297,15 @@ export class World {
         for (const lateral of [2.52, 2.69, 2.86]) {
           tactileSpots.push(this.route.offsetAt(sStart + ds, lateral, 1.263, new THREE.Vector3()));
         }
+      }
+      // 地砖接缝与排水沟
+      for (let ds = 7; ds < sEnd - sStart - 7; ds += 3.6) {
+        const p = this.route.offsetAt(sStart + ds, 5.55, 1.253, new THREE.Vector3());
+        seamSpots.push({ position: p, quaternion: basisQuaternion(this.route, sStart + ds, true) });
+      }
+      for (let ds = 12; ds < sEnd - sStart - 12; ds += 19) {
+        const p = this.route.offsetAt(sStart + ds, 2.58, 1.257, new THREE.Vector3());
+        drainSpots.push({ position: p, quaternion: basisQuaternion(this.route, sStart + ds, true) });
       }
 
       // 雨棚
@@ -1748,6 +1759,44 @@ export class World {
       });
       this.tactileDotsMesh = dots;
       this.scene.add(dots);
+    }
+
+    if (seamSpots.length) {
+      const seamGeo = new THREE.BoxGeometry(5.9, 0.004, 0.026);
+      const seams = new THREE.InstancedMesh(
+        seamGeo,
+        new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: 0.95 }),
+        seamSpots.length
+      );
+      seams.frustumCulled = false;
+      seamSpots.forEach((p, i) => {
+        dummy.position.copy(p.position);
+        dummy.quaternion.copy(p.quaternion);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        seams.setMatrixAt(i, dummy.matrix);
+      });
+      this.pavingSeamsMesh = seams;
+      this.scene.add(seams);
+    }
+
+    if (drainSpots.length) {
+      const drainGeo = new THREE.BoxGeometry(0.52, 0.008, 0.32);
+      const drains = new THREE.InstancedMesh(
+        drainGeo,
+        new THREE.MeshStandardMaterial({ color: 0x333b3b, roughness: 0.5, metalness: 0.55 }),
+        drainSpots.length
+      );
+      drains.frustumCulled = false;
+      drainSpots.forEach((p, i) => {
+        dummy.position.copy(p.position);
+        dummy.quaternion.copy(p.quaternion);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        drains.setMatrixAt(i, dummy.matrix);
+      });
+      this.drainGratesMesh = drains;
+      this.scene.add(drains);
     }
 
     const humanMat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 });
