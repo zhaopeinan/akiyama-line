@@ -359,6 +359,7 @@ export class UI {
     if ($('shuntInstruction')) $('shuntInstruction').textContent = data.instruction ?? '';
     if ($('shuntGap')) $('shuntGap').textContent = `${Math.max(0, Math.round(data.gap ?? 0))} m`;
     if ($('shuntImpact')) $('shuntImpact').textContent = `${(data.impact ?? 0).toFixed(2)} m/s`;
+    if ($('shuntCargo')) $('shuntCargo').textContent = `${Math.round(data.cargoDamage ?? 0)}%`;
     if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
     $('shuntActionBtn')?.classList.toggle('hidden', data.phaseKey !== 'uncouple');
     this.showShuntPanel(true);

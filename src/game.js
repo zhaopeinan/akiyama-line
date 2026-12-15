@@ -1041,6 +1041,10 @@ export class Game {
       startTime: this.clockElapsed,
       phaseStarted: this.clockElapsed,
       couplingSpeed: 0,
+      maxImpact: 0,
+      cargoDamage: 0,
+      collisions: 0,
+      collisionRecorded: false,
       impactPenalty: 0,
       coupled: false,
       brakeHold: 0,
@@ -1087,6 +1091,7 @@ export class Game {
       elapsed,
       overspeed: s.overspeedEvents,
       brakeHold: s.brakeHold,
+      cargoDamage: s.cargoDamage ?? 0,
     };
   }
 
@@ -1096,14 +1101,17 @@ export class Game {
     const tr = this.train.state;
     if (s.phase === 'approach') {
       const gap = s.couplingS - tr.s;
-      if (gap <= 0.65 && gap > -1.2 && tr.v < 0.55) {
+      if (gap <= 0.65 && gap > -1.2 && tr.v < 1.2) {
         s.coupled = true;
         s.couplingSpeed = tr.v;
+        s.maxImpact = Math.max(s.maxImpact ?? 0, tr.v);
         s.impactPenalty = tr.v > 0.7 ? 18 : tr.v > 0.45 ? 8 : 0;
+        if (tr.v > 0.9) s.cargoDamage += 15;
+        else if (tr.v > 0.55) s.cargoDamage += 6;
         s.phase = 'pull';
         s.phaseStarted = this.clockElapsed;
         this.audio.chime();
-        this.ui.toast(`车钩连接 · 冲击 ${tr.v.toFixed(2)} m/s${s.impactPenalty ? ' · 冲击扣分' : ''}`, s.impactPenalty ? 'warn' : 'good', 4000);
+        this.ui.toast(`车钩连接 · 冲击 ${tr.v.toFixed(2)} m/s${s.impactPenalty ? ' · 冲击扣分' : ''}${s.cargoDamage ? ' · 货物受损' : ''}`, s.impactPenalty ? 'warn' : 'good', 4000);
       }
     } else if (s.phase === 'pull') {
       if (tr.s <= s.couplingS - 35 && tr.v < 0.5) {
@@ -1112,6 +1120,14 @@ export class Game {
         this.ui.toast('牵出完成 · 换向前进，推送货车对位', 'good', 3800);
       }
     } else if (s.phase === 'push') {
+      if (!s.collisionRecorded && tr.s > s.couplingS + 8 && tr.v > 0.5) {
+        s.collisionRecorded = true;
+        s.collisions += 1;
+        s.cargoDamage += 20;
+        tr.state.v = Math.min(tr.state.v, 0.2);
+        this.audio.alertBeep?.();
+        this.ui.toast('推送越过停车标 · 货车缓冲器碰撞，货物受损', 'bad', 4200);
+      }
       if (tr.s >= s.couplingS - 2.5 && tr.v < 0.35) {
         s.phase = 'brake';
         s.phaseStarted = this.clockElapsed;
@@ -1155,13 +1171,14 @@ export class Game {
     const s = this.shuntState;
     if (!s) return;
     const elapsed = this.clockElapsed - s.startTime;
-    const score = clamp(100 - s.impactPenalty - s.overspeedEvents * 14 - s.overspeedTime * 2 - Math.max(0, elapsed - 240) * 0.18, 0, 100);
+    const score = clamp(100 - s.impactPenalty - s.overspeedEvents * 14 - s.overspeedTime * 2 - Math.round((s.cargoDamage ?? 0) * 0.35 + (s.collisions ?? 0) * 10) - Math.max(0, elapsed - 240) * 0.18, 0, 100);
     let grade = 'D';
     let sub = '调车完成，但冲击、超速或用时还有优化空间。';
     if (score >= 92) { grade = 'S'; sub = '干净利落的调车作业：轻挂、稳推、制动试验一次通过。'; }
     else if (score >= 82) { grade = 'A'; sub = '调车平稳，车钩冲击和用时控制得不错。'; }
     else if (score >= 70) { grade = 'B'; sub = '完成任务，挂车和推送还可以更柔和。'; }
     else if (score >= 55) { grade = 'C'; sub = '完成调车，注意限速与车钩冲击。'; }
+    if ((s.cargoDamage ?? 0) > 0) sub += ` 货物受损 ${Math.round(s.cargoDamage)}%。`;
     this.unlockAchievement('shunter');
     this.mode = 'results';
     this.sessionShuntResult = { score: Math.round(score), elapsed };

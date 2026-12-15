@@ -447,6 +447,15 @@ def main():
             check("P3: couple/pull/push/brake-test completes", shunt1["mode"] == "results" and "/ 100" in shunt1["score"], str(shunt1))
             shunt_career = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {credits:g.career.credits, xp:g.career.xp, summary:document.getElementById('resultCareer').textContent, cue:g.audio.lastCue}; }""")
             check("P3: shunting pays career credits/XP", shunt_career["credits"] > 0 and shunt_career["xp"] > 0 and "调车结算" in shunt_career["summary"] and "success" in (shunt_career["cue"] or ""), str(shunt_career))
+            cargo = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game, tr = d.train;
+              g.selectScenario('shunt'); g.startGame();
+              const s = g.shuntState;
+              tr.state.s = s.couplingS - 0.2; tr.state.v = 1.1;
+              g.updateShunt(0.1);
+              return {cargo:s.cargoDamage, impact:s.impactPenalty, phase:s.phase, maxImpact:s.maxImpact};
+            }""")
+            check("P3: hard coupling damages cargo", cargo["cargo"] > 0 and cargo["impact"] > 0 and cargo["phase"] == "pull", str(cargo))
 
             # P4 AI network and dispatch
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")
