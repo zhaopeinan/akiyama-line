@@ -1967,6 +1967,22 @@ export class World {
     this.passengerHumanMeshes = waitingCrowd.list;
     this.passengerAgents = passengerBodies;
 
+    const shadowGeo = new THREE.CircleGeometry(0.5, 12).rotateX(-Math.PI / 2);
+    const crowdShadowMesh = new THREE.InstancedMesh(
+      shadowGeo,
+      new THREE.MeshBasicMaterial({ color: 0x111711, transparent: true, opacity: 0.2, depthWrite: false }),
+      passengerBodies.length
+    );
+    crowdShadowMesh.frustumCulled = false;
+    passengerBodies.forEach((p, i) => {
+      dummy.position.set(0, -50, 0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      crowdShadowMesh.setMatrixAt(i, dummy.matrix);
+    });
+    this.crowdShadowMesh = crowdShadowMesh;
+    this.scene.add(crowdShadowMesh);
+
     const packBox = new THREE.BoxGeometry(0.28, 0.38, 0.15);
     const packFlap = new THREE.BoxGeometry(0.24, 0.11, 0.04);
     packFlap.translate(0, 0.15, 0.075);
@@ -3554,6 +3570,13 @@ export class World {
           const poseMesh = this.crowdGlbMeshes[agent.glbPose];
           if (poseMesh && agent.glbSlot != null) poseMesh.setMatrixAt(agent.glbSlot, dummy.matrix);
         }
+        if (this.crowdShadowMesh) {
+          dummy.position.set(p.x, p.y + 0.012, p.z);
+          dummy.rotation.set(0, agent.phase, 0);
+          dummy.scale.setScalar(scale > 0.2 ? scale * 0.55 : 0);
+          dummy.updateMatrix();
+          this.crowdShadowMesh.setMatrixAt(i, dummy.matrix);
+        }
         if (this.hatMesh) {
           if (agent.hat && scale > 0.2) this.hatMesh.setMatrixAt(i, dummy.matrix);
           else {
@@ -3597,6 +3620,7 @@ export class World {
       }
       for (const mesh of this.passengerHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
       for (const mesh of this.crowdGlbMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
+      if (this.crowdShadowMesh) this.crowdShadowMesh.instanceMatrix.needsUpdate = true;
       if (this.backpackMesh) this.backpackMesh.instanceMatrix.needsUpdate = true;
       if (this.hatMesh) this.hatMesh.instanceMatrix.needsUpdate = true;
       if (this.phoneMesh) this.phoneMesh.instanceMatrix.needsUpdate = true;

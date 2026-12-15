@@ -327,6 +327,8 @@ def main():
             page.wait_for_function("() => window.__TRAIN_DEV__.world.alightGlbMeshes?.length >= 2", timeout=15000)
             alight_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.alightGlbMeshes.length, total:w.alightGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.alightHumanMeshes?.[0]?.visible}; }""")
             check("crowd: alighting passengers use walking GLBs", alight_glb["poses"] >= 2 and alight_glb["total"] >= 50 and alight_glb["fallbackVisible"] is False, str(alight_glb))
+            shadows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.crowdShadowMesh?.count ?? 0})""")
+            check("crowd: waiting passengers have contact shadows", shadows["count"] >= 100, str(shadows))
             station_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {dots:w.tactileDotsMesh?.count ?? 0, luggage:w.luggageMesh?.count ?? 0}; }""")
             check("station: tactile paving and luggage details exist", station_detail["dots"] >= 2000 and station_detail["luggage"] >= 10, str(station_detail))
             surface_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {seams:w.pavingSeamsMesh?.count ?? 0, drains:w.drainGratesMesh?.count ?? 0}; }""")
