@@ -42,7 +42,7 @@ Attribution required if this asset or a derivative is distributed:
 - **License**: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
 - **Shipped files**: `crowd/Male_Standing.glb`, `Male_Standing_Hips.glb`,
   `Male_Walking.glb`, `Female_Standing.glb`, `Female_Standing_Hips.glb`,
-  `Female_Walking.glb`
+  `Female_Walking.glb`, `Male_LookingUp.glb`, `Female_LookingUp.glb`, `Male_Standing_Waving.glb`, `Female_Standing_CoveringEyes.glb`
 - **Use**: static posed standing/walking passengers, merged to vertex colours
   and instanced at runtime. The procedural humanoid remains the fallback and
   continues to serve seated and alighting passengers.

@@ -2,9 +2,9 @@
 
 The station crowd has two layers:
 
-1. **Current runtime crowd** — six static posed human GLBs from Quaternius
+1. **Current runtime crowd** — ten static posed human GLBs from Quaternius
    (CC0) are merged into one vertex-coloured mesh per pose and drawn as
-   instanced meshes: male/female standing, hips and walking poses. They
+   instanced meshes: male/female standing, hips, walking, looking-up, waving and covering-eyes poses. They
    replace the standing procedural silhouettes. The procedural humanoid
    remains the fallback and is still used for seated and alighting passengers,
    plus umbrellas and accessories.
@@ -17,7 +17,7 @@ The station crowd has two layers:
 - **Source**: https://quaternius.com/packs/backgroundposedhumans.html
 - **GLB conversions**: https://github.com/bstrauss23/quaternius-models
 - **Licence**: CC0 1.0 Universal (public domain)
-- **Files**: `assets/models/crowd/*.glb` (six poses)
+- **Files**: `assets/models/crowd/*.glb` (ten poses)
 - **Note**: static posed meshes, no armature or animation clips; standing
   poses are scaled to 1.80 m by the converter.
 
