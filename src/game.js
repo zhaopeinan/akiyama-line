@@ -27,6 +27,13 @@ const CAREER_RANKS = [
 ];
 const CAREER_SHIFT_SCENARIOS = ['loop', 'rain', 'express'];
 const CAREER_PAY = { loop: 220, rain: 280, night: 320, express: 320, fog: 300 };
+const CAREER_CONTRACTS = {
+  loop: { label: '本班滞留 ≤ 8 人', bonus: 120, penalty: 60, check: (r) => r.leftBehindTotal <= 8 },
+  rain: { label: '零紧急制动', bonus: 120, penalty: 60, check: (r) => r.emergencies === 0 },
+  express: { label: '平均准点 ≥ 70 分', bonus: 140, penalty: 70, check: (r) => r.puncAvg >= 70 },
+  night: { label: '乘客满意 ≥ 90%', bonus: 140, penalty: 70, check: (r) => r.passengerAvg >= 90 },
+  fog: { label: '零超速', bonus: 130, penalty: 65, check: (r) => r.overspeedEvents === 0 },
+};
 const CAREER_UPGRADES = {
   eco: { name: '节能运行包', cost: 400, desc: '每班耗电成本 -30%，提高净收入' },
   brakes: { name: '强化制动片', cost: 650, desc: '常用制动建立快 18%，制动力 +6%' },
@@ -305,6 +312,7 @@ export class Game {
     if (!keepCareerShift) this.clearCareerShift();
     this.clearSave();
     this.carryLeftBehind = 0;
+    this.serviceContract = null;
     this.ui.hideIncident?.();
     this.ui.hideCustom?.();
     this.ui.hideCareerBriefing?.();
@@ -713,6 +721,8 @@ export class Game {
     this.startGame({ keepCareerShift: true });
     this.carryLeftBehind = this.career.carryLeftBehind ?? 0;
     if (this.carryLeftBehind > 0) this.ui.toast(`上一班滞留 ${this.carryLeftBehind} 人改乘本班 · 首站客流增加`, 'warn', 4000);
+    this.serviceContract = CAREER_CONTRACTS[this.scenarioId] ?? null;
+    if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 4200);
     this.ui.hideCareerBriefing?.();
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`职业班次 ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 4200);
@@ -730,12 +740,14 @@ export class Game {
     this.startGame({ keepCareerShift: true });
     this.carryLeftBehind = this.career.carryLeftBehind ?? 0;
     if (this.carryLeftBehind > 0) this.ui.toast(`上一班滞留 ${this.carryLeftBehind} 人改乘本班 · 首站客流增加`, 'warn', 3800);
+    this.serviceContract = CAREER_CONTRACTS[this.scenarioId] ?? null;
+    if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 3800);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`下一班 · ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 3800);
     return true;
   }
 
-  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0 }) {
+  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0, contractMet = null, contractLabel = null, contractBonus = 0 }) {
     const avg = scoreMax > 0 ? (total / scoreMax) * 100 : 0;
     const ecoFactor = this.career.upgrades?.includes('eco') ? 0.70 : 1;
     const energyCost = Math.max(0, Math.round((energy ?? 0) * 0.25 * ecoFactor));
@@ -744,7 +756,7 @@ export class Game {
     const rankBonus = 1 + Math.max(0, currentRank.level - 1) * 0.05;
     const payout = failed ? 0 : Math.max(0, Math.round(
       (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost) * rankBonus
-    ));
+    ) + (contractBonus ?? 0));
     const xp = failed ? 0 : Math.round(30 + avg * 1.15 + (passengerAvg ?? 100) * 0.35);
     const beforeRank = this.rankInfo();
     this.career.credits += payout;
@@ -795,6 +807,9 @@ export class Game {
     }
     return {
       payout,
+      contractMet,
+      contractLabel,
+      contractBonus,
       xp,
       credits: this.career.credits,
       services: this.career.services,
@@ -1547,7 +1562,11 @@ export class Game {
     if (failed) sub = '服务未完成：有停靠站未停车，本班收入取消。';
 
     const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
-    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0 });
+    const metrics = { leftBehindTotal: this.leftBehindTotal ?? 0, emergencies, passengerAvg, puncAvg, overspeedEvents, comfort };
+    const contract = this.serviceContract;
+    const contractMet = contract ? !!contract.check(metrics) : null;
+    const contractBonus = contract ? (contractMet ? contract.bonus : -contract.penalty) : 0;
+    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0, contractMet, contractLabel: contract?.label ?? null, contractBonus });
     this.audio.playCue?.(failed || grade === 'D' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
     const best = this.bestScore();
     if (total > best) {

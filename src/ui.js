@@ -731,6 +731,7 @@ export class UI {
         let text = career.failed
           ? `服务未完成 · 班次中止 · 本班无收入 · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}`
           : `${career.freight ? '调车结算' : '本班收入'} ¥${career.payout} · +${career.xp} XP · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}${career.rankBonus > 1 ? ` · 职级加成 +${Math.round((career.rankBonus - 1) * 100)}%` : ''}`;
+        if (career.contractLabel) text += ` · 合约「${career.contractLabel}」${career.contractMet ? '达成' : '未达成'}${career.contractBonus ? ` ${career.contractBonus > 0 ? '+' : ''}¥${career.contractBonus}` : ''}`;
         if (!career.failed && career.shift?.completed) text += ` · 班次完成，总收入 ¥${career.shift.credits}`;
         else if (!career.failed && career.shift?.hasNext) text += ` · 班次 ${career.shift.index}/${career.shift.total}`;
         $('resultCareer').textContent = text;
