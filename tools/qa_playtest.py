@@ -290,6 +290,8 @@ def main():
             page.wait_for_timeout(500)
             rain = page.evaluate("() => ({rain:window.__TRAIN_DEV__.game.rainMode, weather:document.getElementById('pauseWeatherBtn').textContent, music:window.__TRAIN_DEV__.game.audio.desiredMusicTrack})")
             check("rain: wet-rail scenario active", rain["rain"] and "雨" in rain["weather"] and rain["music"] == "rain", str(rain))
+            crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {umbrella:!!w.passengerUmbrellasMesh, count:w.passengerUmbrellasMesh?.count ?? 0, visible:!!w.passengerUmbrellasMesh?.visible}; }""")
+            check("rain: station crowd has instanced umbrellas", crowd["umbrella"] and crowd["count"] > 50 and crowd["visible"], str(crowd))
 
             # Night scenario and photo mode
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.toMenu(); g.selectScenario('night'); g.startGame(); }")

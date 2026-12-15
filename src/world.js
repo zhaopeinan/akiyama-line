@@ -1482,7 +1482,7 @@ export class World {
       }
 
       // 候车乘客
-      const nPassengers = 7 + Math.floor(this.rand() * 5);
+      const nPassengers = 14 + Math.floor(this.rand() * 8);
       for (let k = 0; k < nPassengers; k++) {
         const s = station.stopS - 12 - this.rand() * 86;
         const lateral = 3.75 + this.rand() * 3.3;
@@ -1491,7 +1491,7 @@ export class World {
         const headPos = new THREE.Vector3(p.x, p.y + 1.12, p.z);
         const phase = this.rand() * Math.PI * 2;
         const scale = 0.92 + this.rand() * 0.14;
-        passengerBodies.push({ position: bodyPos, color: coats[Math.floor(this.rand() * coats.length)], scale, s, lateral, phase, stationIndex: station.index, boardEligible: this.rand() < 0.55 });
+        passengerBodies.push({ position: bodyPos, color: coats[Math.floor(this.rand() * coats.length)], scale, s, lateral, phase, stationIndex: station.index, boardEligible: this.rand() < 0.55, umbrella: this.rand() < 0.66, umbrellaColor: [0x1b2b36, 0x2f3540, 0x4b2e2b, 0x24363a, 0x4a4033][Math.floor(this.rand() * 5)] });
         passengerHeads.push({ position: headPos, scale, s, lateral, phase });
       }
     }
@@ -1524,6 +1524,24 @@ export class World {
     this.passengerAgents = passengerBodies;
     this.scene.add(bodies);
     this.scene.add(heads);
+
+    // 雨天站台雨伞：单个 InstancedMesh，避免给每个乘客加 draw call。
+    const umbrellaGeo = new THREE.ConeGeometry(0.62, 0.26, 8, 1, true);
+    const umbrellaMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02, vertexColors: false, side: THREE.DoubleSide });
+    const umbrellas = new THREE.InstancedMesh(umbrellaGeo, umbrellaMat, passengerBodies.length);
+    umbrellas.frustumCulled = false;
+    umbrellas.visible = false;
+    umbrellas.castShadow = false;
+    passengerBodies.forEach((p, i) => {
+      umbrellas.setColorAt(i, color.setHex(p.umbrellaColor));
+      dummy.position.set(p.position.x, p.position.y + 1.55, p.position.z);
+      dummy.rotation.set(0, p.phase, 0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      umbrellas.setMatrixAt(i, dummy.matrix);
+    });
+    this.passengerUmbrellasMesh = umbrellas;
+    this.scene.add(umbrellas);
   }
 
   #buildSignals() {
@@ -2757,9 +2775,21 @@ export class World {
         dummy.position.y = p.y + 1.12;
         dummy.updateMatrix();
         this.passengerHeadsMesh.setMatrixAt(i, dummy.matrix);
+        if (this.passengerUmbrellasMesh) {
+          const hasUmbrella = agent.umbrella && scale > 0.2;
+          dummy.position.set(p.x, p.y + 1.62, p.z);
+          dummy.rotation.set(0, agent.phase + (boarding ? boardK * 0.4 : 0), 0);
+          dummy.scale.setScalar(hasUmbrella ? agent.scale : 0);
+          dummy.updateMatrix();
+          this.passengerUmbrellasMesh.setMatrixAt(i, dummy.matrix);
+        }
       }
       this.passengerBodiesMesh.instanceMatrix.needsUpdate = true;
       this.passengerHeadsMesh.instanceMatrix.needsUpdate = true;
+      if (this.passengerUmbrellasMesh) {
+        this.passengerUmbrellasMesh.visible = this.raining;
+        this.passengerUmbrellasMesh.instanceMatrix.needsUpdate = true;
+      }
     }
 
     if (this.levelCrossing) {
