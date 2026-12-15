@@ -340,6 +340,7 @@ export class Game {
       onDaily: () => this.selectDaily(),
       onWeekly: () => this.selectWeekly(),
       onAIDispatch: (action) => this.setAIDispatch(action),
+      onPlatform: (platform) => this.setPlatform(platform),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
       onRepairTrain: () => this.repairTrain(),
@@ -709,14 +710,25 @@ export class Game {
     this.dispatchPrevMode = this.mode;
     this.mode = 'dispatch';
     const ai = this.aiStatus();
-    this.ui.showDispatchConsole?.({
+    this.dispatchData = {
       distance: this.route.ahead(this.train.state.s, this.aiTrain.s),
       speed: this.aiTrain.speed * 3.6,
       platform: this.platformAssignment,
       nextStation: ai?.nextStation,
       nextDistance: ai?.nextDistance,
       dwell: ai?.dwell ?? 0,
-    });
+    };
+    this.ui.showDispatchConsole?.(this.dispatchData);
+    return true;
+  }
+
+  setPlatform(platform) {
+    const value = String(platform);
+    if (!['1', '2'].includes(value) || this.mode !== 'dispatch') return false;
+    this.platformAssignment = value;
+    if (this.dispatchData) this.dispatchData.platform = value;
+    this.ui.showDispatchConsole?.(this.dispatchData ?? { platform: value });
+    this.updateHud(this.signalStates());
     return true;
   }
 

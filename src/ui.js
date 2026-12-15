@@ -91,6 +91,9 @@ export class UI {
     document.querySelectorAll('[data-dispatch]').forEach((button) => {
       button.addEventListener('click', () => callbacks.onAIDispatch?.(button.dataset.dispatch));
     });
+    document.querySelectorAll('[data-platform]').forEach((button) => {
+      button.addEventListener('click', () => callbacks.onPlatform?.(button.dataset.platform));
+    });
     $('dispatchCloseBtn')?.addEventListener('click', () => callbacks.onDispatchClose?.());
     document.querySelectorAll('.scenario-chip').forEach((chip) => {
       chip.addEventListener('click', () => callbacks.onScenario?.(chip.dataset.scenario));
@@ -435,8 +438,15 @@ export class UI {
         : ` · 下一站 ${data.nextStation} 约 ${Math.max(0, Math.round(data.nextDistance ?? 0))} m`)
       : '';
     if ($('dispatchInfo')) $('dispatchInfo').textContent = `前方 AI 列车约 ${Math.max(0, Math.round(data.distance ?? 0))} m · ${Math.round(data.speed ?? 0)} km/h${next} · 本务分配 ${data.platform ?? '1'} 站台`;
+    this.setDispatchPlatform(data.platform ?? '1');
     this.show($('dispatchModal'));
     this.#guardPanel('.dispatch-panel');
+  }
+
+  setDispatchPlatform(platform) {
+    for (const button of document.querySelectorAll('[data-platform]')) {
+      button.classList.toggle('active', button.dataset.platform === String(platform));
+    }
   }
 
   hideDispatchConsole() { this.hide($('dispatchModal')); }
