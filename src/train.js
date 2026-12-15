@@ -372,6 +372,14 @@ export class Train {
 
   setViewDistance(distance) {
     this.highSpec?.setViewDistance(distance);
+    if (!this.highSpecReady || !this.highSpec) return;
+    const far = distance > 450 && !this.cabViewMode;
+    this.lodFar = far;
+    // At long range the procedural four-car shell is cheaper than keeping
+    // the detailed model in the scene; it is visually indistinguishable at
+    // this distance and restores automatically when approaching.
+    this.exterior.visible = far;
+    this.highSpec.group.visible = !far && !this.cabViewMode;
   }
 
   setCabViewMode(cab) {
@@ -380,6 +388,7 @@ export class Train {
     if (this.headlightGlow) this.headlightGlow.visible = !cab;
     if (this.headlightBeam) this.headlightBeam.visible = !cab;
     this.highSpec?.setCabView(cab);
+    if (cab && this.highSpecReady) this.exterior.visible = false;
   }
 
   setDoors(open) {

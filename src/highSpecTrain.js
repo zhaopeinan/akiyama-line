@@ -81,6 +81,10 @@ export class HighSpecTrain {
 
   constructor(trainRoot, { onReady, onError } = {}) {
     this.trainRoot = trainRoot;
+    let quality = 'balanced';
+    try { quality = localStorage.getItem('akiyama-quality') || 'balanced'; } catch { /* storage unavailable */ }
+    this.quality = quality;
+    this.textureSize = quality === 'low' ? 512 : 1024;
     this.onReady = onReady;
     this.onError = onError;
     this.group = new THREE.Group();
@@ -140,6 +144,8 @@ export class HighSpecTrain {
           this.liveryTexture = mat.map;
         }
       });
+
+      if (this.quality === 'low') this.#downscaleTextures(template, this.textureSize);
 
       const bounds = new THREE.Box3().setFromObject(template);
       const baseY = -bounds.min.y;
@@ -281,6 +287,45 @@ export class HighSpecTrain {
     for (const instanced of this.instancedGroups) {
       instanced.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  #downscaleTextures(root, size) {
+    const cache = new Map();
+    const keys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
+    root.traverse((child) => {
+      if (!child.isMesh) return;
+      const mats = Array.isArray(child.material) ? child.material : (child.material ? [child.material] : []);
+      for (const mat of mats) {
+        for (const key of keys) {
+          const tex = mat[key];
+          const image = tex?.image;
+          if (!tex || !image?.width || image.width <= size) continue;
+          let replacement = cache.get(tex.uuid);
+          if (!replacement) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0, size, size);
+            replacement = new THREE.CanvasTexture(canvas);
+            replacement.name = `${tex.name || 'texture'}-${size}`;
+            replacement.colorSpace = tex.colorSpace;
+            replacement.flipY = tex.flipY;
+            replacement.wrapS = tex.wrapS;
+            replacement.wrapT = tex.wrapT;
+            replacement.repeat.copy(tex.repeat);
+            replacement.offset.copy(tex.offset);
+            replacement.center.copy(tex.center);
+            replacement.rotation = tex.rotation;
+            replacement.anisotropy = 1;
+            replacement.needsUpdate = true;
+            cache.set(tex.uuid, replacement);
+          }
+          mat[key] = replacement;
+          mat.needsUpdate = true;
+        }
+      }
+    });
   }
 
   #buildGangway(z, baseY) {
@@ -439,7 +484,7 @@ export class HighSpecTrain {
 
   setViewDistance(distance) {
     this.viewDistance = distance;
-    const showInterior = distance < 120;
+    const showInterior = distance < (this.quality === 'low' ? 60 : 120);
     for (const mesh of this.interiorMeshes) mesh.visible = showInterior;
   }
 

@@ -118,6 +118,8 @@ def main():
                 names};
             }""")
             check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6 and high_spec["wheels"] == 16 and high_spec["livery"] == "akiyama_livery" and high_spec["instancedGroups"] >= 4 and high_spec["instanceRecords"] >= 80, str(high_spec))
+            quality_now = page.evaluate("""() => { const h = window.__TRAIN_DEV__.train.highSpec; return {quality: h.quality, textureSize: h.textureSize, map: h.liveryTexture?.image?.width}; }""")
+            check("high-spec: low quality uses half-resolution textures", quality_now["quality"] == "low" and quality_now["textureSize"] == 512, str(quality_now))
             check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
             check("high-spec: wheel quaternions follow wheel rotation", high_spec["wheelDelta"] > 0.5, str(high_spec))
             instanced_door = page.evaluate("""async () => {
@@ -146,6 +148,19 @@ def main():
               return {count: h.interiorMeshes.length, far, near};
             }""")
             check("high-spec: LOD hides interior beyond 120 m", lod["count"] > 0 and lod["far"] and lod["near"], str(lod))
+            far_lod = page.evaluate("""() => {
+              const t = window.__TRAIN_DEV__.train;
+              const h = t.highSpec;
+              const cab = t.cabViewMode;
+              t.setCabViewMode(false);
+              t.setViewDistance(500);
+              const far = {lodFar: t.lodFar, exterior: t.exterior.visible, high: h.group.visible};
+              t.setViewDistance(20);
+              const near = {lodFar: t.lodFar, exterior: t.exterior.visible, high: h.group.visible};
+              t.setCabViewMode(cab);
+              return {far, near};
+            }""")
+            check("high-spec: far LOD swaps to procedural shell", far_lod["far"]["lodFar"] and far_lod["far"]["exterior"] and not far_lod["far"]["high"] and not far_lod["near"]["lodFar"] and not far_lod["near"]["exterior"], str(far_lod))
             audio_state = page.evaluate("() => { const a=window.__TRAIN_DEV__.game.audio; return {music:!!a.musicSource, duration:a.musicSource?.buffer?.duration ?? 0, duck:a.musicDuck}; }")
             check("Audio: generated ambient music loaded", audio_state["music"] and audio_state["duration"] > 20, str(audio_state))
             page.evaluate("() => window.__TRAIN_DEV__.game.audio.setMusicTrack('night')")
