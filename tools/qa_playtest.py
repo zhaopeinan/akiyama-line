@@ -230,6 +230,16 @@ def main():
             check("P1: passenger load changes train mass", p1mass["passengers"] > 0 and p1mass["loadKg"] > 0 and p1mass["massKg"] > p1mass["baseKg"], str(p1mass))
             alight = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {mesh:!!w.alightBodiesMesh, count:w.alightBodiesMesh?.count ?? 0, agents:w.alightAgents?.length ?? 0}; }""")
             check("P1: alighting passenger flow exists", alight["mesh"] and alight["count"] >= 20 and alight["agents"] >= 20, str(alight))
+            align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
+              g.restart();
+              const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;
+              g.arriveAtTarget();
+              const a=g.arrivedThisStop ?? {};
+              const note=document.getElementById('doorNote')?.textContent ?? '';
+              g.restart();
+              return {align:a.alignFactor, boarding:a.boarding, note};
+            }""")
+            check("P1: poor stop alignment limits boarding", align["align"] < 1 and align["boarding"] >= 0 and "受限" in align["note"], str(align))
             comfort = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS,doorsOpen:false,speed:0}); tr.state.s=st.stopS; tr.state.maxJerk=8;

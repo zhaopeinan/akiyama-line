@@ -1248,6 +1248,7 @@ export class Game {
       leftBehind: arrived.leftBehind ?? 0,
       satisfaction: arrived.satisfaction ?? 0,
       comfortPenalty: arrived.comfortPenalty ?? 0,
+      alignFactor: arrived.alignFactor ?? 1,
       onboard: this.onboardPassengers,
       minDwell: arrived.minDwell ?? this.doorsMinDwell,
       doorsOpen: true,
@@ -1258,6 +1259,10 @@ export class Game {
   }
 
   dwellNote() {
+    const align = this.arrivedThisStop?.alignFactor;
+    if (align !== undefined && align < 0.9) {
+      return `停车偏差较大 · 部分车门未对准站台，乘降受限（${Math.round(align * 100)}%）`;
+    }
     if (this.arrivedThisStop?.initial) {
       return this.dwellTime < this.doorsMinDwell
         ? '始发站 · 乘客正在上车…'
@@ -1333,7 +1338,8 @@ export class Game {
     const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (0.78 + Math.random() * 0.44)));
     const alighting = Math.min(this.onboardPassengers, Math.round(this.onboardPassengers * (0.26 + Math.random() * 0.34)));
     const space = Math.max(0, TRAIN_CAPACITY - (this.onboardPassengers - alighting));
-    const boarding = Math.min(waiting, space);
+    const alignFactor = absErr <= 2.5 ? 1 : absErr <= 6 ? 0.9 : absErr <= 12 ? 0.7 : absErr <= 20 ? 0.45 : 0.2;
+    const boarding = Math.min(waiting, Math.round(space * alignFactor));
     const leftBehind = waiting - boarding;
     const onboardAfter = this.onboardPassengers - alighting + boarding;
     const segmentJerk = this.train.state.maxJerk ?? 0;
@@ -1376,6 +1382,7 @@ export class Game {
       leftBehind,
       onboardAfter,
       satisfaction,
+      alignFactor,
       comfortPenalty,
       segmentJerk,
       minDwell,
