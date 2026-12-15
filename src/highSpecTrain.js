@@ -478,7 +478,7 @@ export class HighSpecTrain {
         decal.name = 'akiyama-side-decal';
         decal.position.set(x, 1.92, side * 1.555);
         decal.rotation.y = side > 0 ? 0 : Math.PI;
-        decal.scale.x = side > 0 ? 1 : -1;
+        decal.scale.x = 1;
         decal.renderOrder = 3;
         set.add(decal);
         const line = new THREE.Mesh(new THREE.BoxGeometry(carLen * 0.9, 0.14, 0.018), red);

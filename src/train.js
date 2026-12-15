@@ -246,6 +246,7 @@ export class Train {
     this.#updateCab(0, true);
 
     this.highSpecReady = false;
+    this.saloonOccupancy = 0;
     this.highSpec = new HighSpecTrain(this.root, {
       onReady: () => {
         this.highSpecReady = true;
@@ -257,6 +258,10 @@ export class Train {
         document.body.dataset.trainModel = 'procedural';
       },
     });
+    this.saloonGroup = new THREE.Group();
+    this.saloonGroup.name = 'saloon-passengers';
+    this.highSpec.group.add(this.saloonGroup);
+    this.#buildSaloonPassengers();
   }
 
   update(dt) {
@@ -372,7 +377,75 @@ export class Train {
   }
 
   setPassengerLoad(count) {
-    this.passengerMassKg = Math.max(0, Number(count) || 0) * 75;
+    const n = Math.max(0, Number(count) || 0);
+    this.passengerMassKg = n * 75;
+    this.setSaloonOccupancy(n);
+  }
+
+  #buildSaloonPassengers() {
+    const count = 40;
+    const bodyGeo = new THREE.CapsuleGeometry(0.155, 0.36, 3, 6);
+    const headGeo = new THREE.SphereGeometry(0.115, 8, 6);
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xc7a58a, roughness: 0.8 });
+    this.saloonBodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
+    this.saloonHeads = new THREE.InstancedMesh(headGeo, headMat, count);
+    this.saloonBodies.castShadow = false;
+    this.saloonHeads.castShadow = false;
+    this.saloonBodies.frustumCulled = false;
+    this.saloonHeads.frustumCulled = false;
+    this.saloonSeats = [];
+    const coats = [0x3b4a58, 0x6b3f34, 0x495247, 0x7a6a50, 0x32353b, 0x5a5f66, 0x8b5a46];
+    const starts = [0, 24.6, 49.8, 74.4];
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    let i = 0;
+    for (const start of starts) {
+      for (let row = 0; row < 5; row++) {
+        for (const side of [-1, 1]) {
+          const z = start + 4.2 + row * 3.55;
+          const x = side * 0.82;
+          dummy.position.set(x, 1.55, z);
+          dummy.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0);
+          dummy.scale.setScalar(0);
+          dummy.updateMatrix();
+          this.saloonBodies.setMatrixAt(i, dummy.matrix);
+          this.saloonBodies.setColorAt(i, color.setHex(coats[(i * 3) % coats.length]));
+          dummy.position.y = 1.95;
+          dummy.updateMatrix();
+          this.saloonHeads.setMatrixAt(i, dummy.matrix);
+          this.saloonSeats.push({ x, y: 1.55, z, side, baseRotation: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
+          i++;
+        }
+      }
+    }
+    this.saloonBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.saloonHeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.saloonBodies.instanceColor.needsUpdate = true;
+    this.saloonGroup.add(this.saloonBodies);
+    this.saloonGroup.add(this.saloonHeads);
+    this.saloonGroup.visible = false;
+  }
+
+  setSaloonOccupancy(count) {
+    if (!this.saloonBodies) return;
+    const visible = Math.min(this.saloonSeats.length, Math.ceil(Math.max(0, count) / 3));
+    this.saloonOccupancy = visible;
+    const dummy = this._saloonDummy ??= new THREE.Object3D();
+    for (let i = 0; i < this.saloonSeats.length; i++) {
+      const seat = this.saloonSeats[i];
+      dummy.position.set(seat.x, seat.y, seat.z);
+      dummy.rotation.set(0, seat.baseRotation, 0);
+      dummy.scale.setScalar(i < visible ? 1 : 0);
+      dummy.updateMatrix();
+      this.saloonBodies.setMatrixAt(i, dummy.matrix);
+      dummy.position.y = 1.95;
+      dummy.updateMatrix();
+      this.saloonHeads.setMatrixAt(i, dummy.matrix);
+    }
+    this.saloonBodies.instanceMatrix.needsUpdate = true;
+    this.saloonHeads.instanceMatrix.needsUpdate = true;
+    this.saloonGroup.visible = visible > 0;
   }
 
   resetComfortMetrics() {
@@ -399,7 +472,7 @@ export class Train {
 
   getSaloonPose(look = { yaw: 0, pitch: 0 }) {
     const position = this.root.localToWorld(new THREE.Vector3(0, 2.25, 18));
-    const forward = this.forward?.clone().multiplyScalar(-1) ?? new THREE.Vector3(0, 0, 1);
+    const forward = this.forward?.clone() ?? new THREE.Vector3(0, 0, -1);
     const right = this.right?.clone() ?? new THREE.Vector3(1, 0, 0);
     const yaw = look.yaw ?? 0;
     const pitch = THREE.MathUtils.clamp(look.pitch ?? 0, -0.55, 0.5);
@@ -1362,6 +1435,24 @@ export class Train {
       door.glass.position.z = z;
     }
     this.highSpec?.update(dt, this.doorProgress, this.wheelRotation);
+    if (this.saloonGroup?.visible && this.saloonOccupancy > 0) {
+      const dummy = this._saloonDummy ??= new THREE.Object3D();
+      const t = performance.now() * 0.001;
+      for (let i = 0; i < this.saloonOccupancy; i++) {
+        const seat = this.saloonSeats[i];
+        const bob = Math.sin(t * 1.7 + i * 1.9) * 0.012;
+        dummy.position.set(seat.x, seat.y + bob, seat.z);
+        dummy.rotation.set(0, seat.baseRotation, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        this.saloonBodies.setMatrixAt(i, dummy.matrix);
+        dummy.position.y = 1.95 + bob;
+        dummy.updateMatrix();
+        this.saloonHeads.setMatrixAt(i, dummy.matrix);
+      }
+      this.saloonBodies.instanceMatrix.needsUpdate = true;
+      this.saloonHeads.instanceMatrix.needsUpdate = true;
+    }
     if (this.sparkSprite) {
       this.sparkTimer -= dt;
       if (this.sparkTimer <= 0 && this.speedKmh > 4) {

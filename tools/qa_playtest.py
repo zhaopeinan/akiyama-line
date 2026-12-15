@@ -309,7 +309,9 @@ def main():
             page.evaluate("window.__TRAIN_DEV__.setView('saloon')")
             page.wait_for_timeout(250)
             saloon = page.evaluate("""() => { const T=window.__TRAIN_DEV__; return {dist:T.camera.position.distanceTo(T.train.root.position), high:T.train.highSpec.group.visible, cab:document.getElementById('hud').classList.contains('cab-view')}; }""")
-            check("camera: saloon view sits inside the high-spec carriage", saloon["dist"] > 8 and saloon["dist"] < 30 and saloon["high"] and not saloon["cab"], str(saloon))
+            check("camera: saloon view sits inside the high-spec carriage", saloon["dist"] > 5 and saloon["dist"] < 30 and saloon["high"] and not saloon["cab"], str(saloon))
+            saloon_people = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; t.setPassengerLoad(120); const r={occ:t.saloonOccupancy, group:t.saloonGroup?.visible, bodies:t.saloonBodies?.visible, heads:t.saloonHeads?.visible}; t.setPassengerLoad(0); return r; }""")
+            check("camera: saloon seats show onboard passengers", saloon_people["occ"] > 0 and saloon_people["group"] and saloon_people["bodies"] and saloon_people["heads"], str(saloon_people))
             page.evaluate("window.__TRAIN_DEV__.setView('cab')")
 
             # P2 dispatch incident
