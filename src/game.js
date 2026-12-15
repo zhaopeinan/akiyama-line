@@ -1375,6 +1375,7 @@ export class Game {
     this.onboardPassengers = onboardAfter;
     this.train.setPassengerLoad(onboardAfter);
     this.train.resetComfortMetrics();
+    this.world.setAlightingDemand?.(station.index, alighting);
     this.passengersServed += boarding;
     const passengerScore = satisfaction;
     const stationScore = clamp(

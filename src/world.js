@@ -1498,7 +1498,7 @@ export class World {
       }
 
       // 下车乘客：到站开门后从车门走向站台深处。
-      for (let k = 0; k < 5; k++) {
+      for (let k = 0; k < 10; k++) {
         const startS = station.stopS - 1.5 - this.rand() * 4;
         const lateral = 2.55;
         const phase = this.rand() * Math.PI * 2;
@@ -2661,6 +2661,11 @@ export class World {
     }
   }
 
+  setAlightingDemand(stationIndex, count) {
+    this.alightDemand ??= new Map();
+    this.alightDemand.set(stationIndex, Math.max(0, Math.round(count)));
+  }
+
   setWeather(raining) {
     this.raining = !!raining;
     if (!this.raining) this.clearLightning();
@@ -2786,11 +2791,14 @@ export class World {
       if (this.boardingStation != null) this.boardingTime = (this.boardingTime ?? 0) + dt;
       if (nearStation && this.alightStation !== nearStation.index) {
         this.alightStation = nearStation.index;
+        const demand = this.alightDemand?.get(nearStation.index) ?? 5;
+        let started = 0;
         for (const agent of this.alightAgents ?? []) {
-          if (agent.stationIndex === nearStation.index) {
+          if (agent.stationIndex === nearStation.index && started < demand) {
             agent.active = true;
             agent.t = 0;
             agent.s = agent.startS;
+            started++;
           }
         }
       } else if (!nearStation) {

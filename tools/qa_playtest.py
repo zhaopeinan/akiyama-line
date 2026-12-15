@@ -229,7 +229,8 @@ def main():
             p1mass = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const t=g.train; return {passengers:g.onboardPassengers, loadKg:t.passengerMassKg, massKg:t.massKg, baseKg:t.massKg-t.passengerMassKg}; }""")
             check("P1: passenger load changes train mass", p1mass["passengers"] > 0 and p1mass["loadKg"] > 0 and p1mass["massKg"] > p1mass["baseKg"], str(p1mass))
             alight = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {mesh:!!w.alightBodiesMesh, count:w.alightBodiesMesh?.count ?? 0, agents:w.alightAgents?.length ?? 0}; }""")
-            check("P1: alighting passenger flow exists", alight["mesh"] and alight["count"] >= 20 and alight["agents"] >= 20, str(alight))
+            alight_api = page.evaluate("() => typeof window.__TRAIN_DEV__.world.setAlightingDemand === 'function'")
+            check("P1: alighting flow is demand-driven", alight["mesh"] and alight["count"] >= 50 and alight["agents"] >= 50 and alight_api, str(alight))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

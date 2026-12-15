@@ -76,7 +76,7 @@ python3 -m http.server 8123
 - `assets/textures/sky_dusk.jpg`（高画质 4K）/ `sky_dusk_2k.jpg`（均衡/低画质）— 黄金时刻等距柱状全景天空。
 - `assets/textures/grass_ground_v2_final.jpg` — 秋季草甸/裸土，2K，镜像平铺到地形，并叠加程序化田野色调。
 - `assets/textures/ballast.jpg` — 道砟碎石，2K，按轨道 UV 平铺。
-- `assets/textures/platform_concrete.jpg` — 站台与站房做旧混凝土，2K；站台候车人数提升，雨天使用单实例雨伞；到站开门时另有低模下车乘客从车门走向站台。
+- `assets/textures/platform_concrete.jpg` — 站台与站房做旧混凝土，2K；站台候车人数提升，雨天使用单实例雨伞；到站开门时另有低模下车乘客从车门走向站台，激活人数与实际下车人数一致。
 - `assets/posters/poster_akiyama_lake.jpg` / `poster_akiyama_station.jpg` — 站台灯箱旅行海报。
 - `assets/keyart/cover.jpg` — 16:9 封面主视觉，用于加载页，也可作为 OhMyGame 项目封面。
 - 以上图片与夜空全景由 `magicart-image-gen` 生成；原始 PNG 保存在各目录的源文件中，运行使用压缩后的 JPG。加载失败时自动回退到程序化材质/天空。车站广播与环境音乐位于 `assets/audio/`。
@@ -206,6 +206,7 @@ __TRAIN_DEV__.startAt(2, 60)              // 从湖畔站开始
 
 ## 版本
 
+- v3.24.6 — 2026-12-15：下车客流按实际人数激活，避免固定人数穿帮；乘降流回归检查更新；QA 78/78。
 - v3.24.5 — 2026-12-15：停站超时——车门开启超过最短停站 15 秒后调度催促，关门过晚形成服务罚款；QA 78/78。
 - v3.24.4 — 2026-12-15：车门释放——到站先保持关门，按 T 或 1.6 秒自动开门，停站计时从开门后开始；QA 77/77。
 - v3.24.3 — 2026-12-15：停车对位乘降——停车偏差降低车门对位率和可上车人数，车门面板提示乘降受限；QA 76/76。
