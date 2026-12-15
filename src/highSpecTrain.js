@@ -92,6 +92,8 @@ export class HighSpecTrain {
     this.doorActions = [];
     this.wheels = [];
     this.interiorMeshes = [];
+    this.instancedGroups = [];
+    this.instanceRecords = [];
     this.liveryTexture = null;
     this.decalMaterial = null;
     this.doorProgress = 0;
@@ -178,6 +180,7 @@ export class HighSpecTrain {
       this.group.add(rear);
       this.#registerSet(rear, gltf.animations);
       this.#buildSetDetails(rear);
+      this.#instanceAnimatedMeshes();
 
       const centreZ = frontStart + setLen / 2 + gapBetweenSets / 2;
       this.#buildGangway(centreZ, baseY);
@@ -221,6 +224,63 @@ export class HighSpecTrain {
     this.mixers.push(mixer);
     if (doorAction) this.doorActions.push(doorAction);
     this.group.add(root);
+  }
+
+  #instanceAnimatedMeshes() {
+    const buckets = new Map();
+    for (const set of this.sets) {
+      set.traverse((mesh) => {
+        if (!mesh.isMesh || Array.isArray(mesh.material) || !mesh.geometry?.attributes?.position) return;
+        let animated = false;
+        for (let node = mesh; node && node !== set; node = node.parent) {
+          if (/^(door|wheel)/i.test(node.name || '')) { animated = true; break; }
+        }
+        if (!animated) return;
+        const geo = mesh.geometry;
+        const key = `${mesh.material.uuid}|${geo.attributes.position.count}|${geo.index ? geo.index.count : 'n'}`;
+        if (!buckets.has(key)) {
+          buckets.set(key, {
+            material: mesh.material,
+            geometry: geo,
+            records: [],
+            name: /wheel/i.test(mesh.name) ? 'wheels' : 'doors',
+          });
+        }
+        buckets.get(key).records.push({ mesh, matrix: new THREE.Matrix4() });
+      });
+    }
+
+    for (const bucket of buckets.values()) {
+      if (bucket.records.length < 2) continue;
+      const instanced = new THREE.InstancedMesh(bucket.geometry, bucket.material, bucket.records.length);
+      instanced.name = `instanced-${bucket.name}-${bucket.records.length}`;
+      instanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      instanced.castShadow = false;
+      instanced.receiveShadow = true;
+      instanced.frustumCulled = false;
+      this.group.add(instanced);
+      bucket.records.forEach((record, index) => {
+        record.instanced = instanced;
+        record.index = index;
+        record.mesh.visible = false;
+        this.instanceRecords.push(record);
+      });
+      this.instancedGroups.push(instanced);
+    }
+    this.#syncInstances();
+  }
+
+  #syncInstances() {
+    if (!this.instanceRecords.length) return;
+    this.group.updateMatrixWorld(true);
+    const inverse = new THREE.Matrix4().copy(this.group.matrixWorld).invert();
+    for (const record of this.instanceRecords) {
+      record.matrix.multiplyMatrices(inverse, record.mesh.matrixWorld);
+      record.instanced.setMatrixAt(record.index, record.matrix);
+    }
+    for (const instanced of this.instancedGroups) {
+      instanced.instanceMatrix.needsUpdate = true;
+    }
   }
 
   #buildGangway(z, baseY) {
@@ -405,6 +465,7 @@ export class HighSpecTrain {
         wheel.object.quaternion.copy(wheel.base).multiply(_wheelSpin);
       }
     }
+    this.#syncInstances();
   }
 
   dispose() {

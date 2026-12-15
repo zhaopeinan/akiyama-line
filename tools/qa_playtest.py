@@ -114,11 +114,26 @@ def main():
               return {model: document.body.dataset.trainModel, ready: h.ready, sets: h.sets.length,
                 children: h.group.children.length, doorMotion: dm, actions,
                 wheels: h.wheels.length, wheelDelta, livery: h.liveryTexture?.name,
+                instancedGroups: h.instancedGroups.length, instanceRecords: h.instanceRecords.length,
                 names};
             }""")
-            check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6 and high_spec["wheels"] == 16 and high_spec["livery"] == "akiyama_livery", str(high_spec))
+            check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6 and high_spec["wheels"] == 16 and high_spec["livery"] == "akiyama_livery" and high_spec["instancedGroups"] >= 4 and high_spec["instanceRecords"] >= 80, str(high_spec))
             check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
             check("high-spec: wheel quaternions follow wheel rotation", high_spec["wheelDelta"] > 0.5, str(high_spec))
+            instanced_door = page.evaluate("""async () => {
+              const T = window.__TRAIN_DEV__;
+              const THREE = await import('./vendor/three.module.js');
+              const h = T.train.highSpec;
+              const rec = h.instanceRecords.find((r) => /door/i.test(r.mesh.name));
+              const a = new THREE.Matrix4(), b = new THREE.Matrix4();
+              h.update(0, 0, 0); rec.instanced.getMatrixAt(rec.index, a);
+              h.update(0, 1, 0); rec.instanced.getMatrixAt(rec.index, b);
+              let delta = 0;
+              for (let i = 0; i < 16; i++) delta += Math.abs(a.elements[i] - b.elements[i]);
+              h.update(0, T.train.doorProgress, T.train.wheelRotation);
+              return {name: rec.mesh.name, delta};
+            }""")
+            check("high-spec: instanced door leaves follow animation", instanced_door["delta"] > 0.2, str(instanced_door))
             check("high-spec: front branding and gangway present", high_spec["names"].get("front-destination", 0) == 1 and high_spec["names"].get("front-badge", 0) == 1 and high_spec["names"].get("akiyama-side-decal", 0) == 8 and high_spec["names"].get("gangway-bellows", 0) == 1, str(high_spec["names"]))
             lod = page.evaluate("""() => {
               const t = window.__TRAIN_DEV__.train;
