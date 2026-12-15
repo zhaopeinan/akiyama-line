@@ -316,6 +316,8 @@ def main():
             alight = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {mesh:!!w.alightBodiesMesh, count:w.alightBodiesMesh?.count ?? 0, agents:w.alightAgents?.length ?? 0}; }""")
             alight_api = page.evaluate("() => typeof window.__TRAIN_DEV__.world.setAlightingDemand === 'function'")
             check("P1: alighting flow is demand-driven", alight["mesh"] and alight["count"] >= 50 and alight["agents"] >= 50 and alight_api, str(alight))
+            crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {seated:w.seatedAgents?.length ?? 0, seatedMeshes:w.seatedHumanMeshes?.length ?? 0, luggage:w.luggageMesh?.count ?? 0}; }""")
+            check("crowd: seated passengers and luggage are populated", crowd["seated"] >= 30 and crowd["seatedMeshes"] == 4 and crowd["luggage"] >= 10, str(crowd))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

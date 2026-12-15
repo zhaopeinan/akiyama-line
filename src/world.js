@@ -47,7 +47,36 @@ function buildHumanoidParts() {
   const hair = mergeGeometries([
     place(new THREE.SphereGeometry(0.145, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.58).scale(0.96, 1.08, 0.98), 0, 1.54, 0),
   ]);
-  return { coat, pants, head, hair };
+  const seatedCoat = mergeGeometries([
+    place(new THREE.CylinderGeometry(0.24, 0.2, 0.5, 8), 0, 0.94, 0),
+    place(new THREE.CylinderGeometry(0.25, 0.22, 0.08, 8), 0, 0.72, 0),
+    place(new THREE.SphereGeometry(0.13, 8, 6), -0.2, 1.14, 0),
+    place(new THREE.SphereGeometry(0.13, 8, 6), 0.2, 1.14, 0),
+    place(new THREE.CylinderGeometry(0.06, 0.052, 0.5, 6), -0.25, 0.9, 0.16, 0.35, 0, 0.12),
+    place(new THREE.CylinderGeometry(0.06, 0.052, 0.5, 6), 0.25, 0.9, 0.16, 0.35, 0, -0.12),
+  ]);
+  const seatedPants = mergeGeometries([
+    place(new THREE.CylinderGeometry(0.21, 0.18, 0.2, 8), 0, 0.62, 0),
+    place(new THREE.CylinderGeometry(0.09, 0.085, 0.38, 6), -0.1, 0.62, 0.18, Math.PI / 2),
+    place(new THREE.CylinderGeometry(0.09, 0.085, 0.38, 6), 0.1, 0.62, 0.18, Math.PI / 2),
+    place(new THREE.CylinderGeometry(0.085, 0.075, 0.32, 6), -0.1, 0.31, 0.37),
+    place(new THREE.CylinderGeometry(0.085, 0.075, 0.32, 6), 0.1, 0.31, 0.37),
+    place(new THREE.BoxGeometry(0.12, 0.07, 0.22), -0.1, 0.035, 0.4),
+    place(new THREE.BoxGeometry(0.12, 0.07, 0.22), 0.1, 0.035, 0.4),
+  ]);
+  const seatedHead = mergeGeometries([
+    place(new THREE.CylinderGeometry(0.055, 0.06, 0.12, 6), 0, 1.23, 0),
+    place(new THREE.SphereGeometry(0.14, 12, 9).scale(0.92, 1.12, 0.95), 0, 1.39, 0),
+    place(new THREE.SphereGeometry(0.035, 6, 5), -0.13, 1.39, 0),
+    place(new THREE.SphereGeometry(0.035, 6, 5), 0.13, 1.39, 0),
+  ]);
+  const seatedHair = mergeGeometries([
+    place(new THREE.SphereGeometry(0.145, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.58).scale(0.96, 1.08, 0.98), 0, 1.43, 0),
+  ]);
+  return {
+    coat, pants, head, hair,
+    seated: { coat: seatedCoat, pants: seatedPants, head: seatedHead, hair: seatedHair },
+  };
 }
 
 export 
@@ -1197,6 +1226,8 @@ export class World {
     const passengerHeads = [];
     const alightBodies = [];
     const alightHeads = [];
+    const seatedAgents = [];
+    const luggageSpots = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1403,14 +1434,40 @@ export class World {
         bench.position.copy(bpos);
         bench.quaternion.copy(basisQuaternion(this.route, bS, true));
         group.add(bench);
+        for (const dz of [-0.46, 0.46]) {
+          const sp = this.route.offsetAt(bS + dz, 6.75, 1.25, new THREE.Vector3());
+          const coat = coats[Math.floor(this.rand() * coats.length)];
+          seatedAgents.push({
+            position: sp,
+            phase: this.rand() * Math.PI * 2,
+            scale: 0.92 + this.rand() * 0.14,
+            coat,
+            trousers: trousers[Math.floor(this.rand() * trousers.length)],
+            skin: skins[Math.floor(this.rand() * skins.length)],
+            hair: hairs[Math.floor(this.rand() * hairs.length)],
+            buildX: 0.9 + this.rand() * 0.22,
+            buildZ: 0.9 + this.rand() * 0.16,
+          });
+        }
+      }
+
+      // 行李：小型拉杆箱与手提包
+      for (let k = 0; k < 3; k++) {
+        const ls = station.stopS - 18 - this.rand() * 70;
+        const lp = this.route.offsetAt(ls, 4.4 + this.rand() * 1.5, 1.25, new THREE.Vector3());
+        luggageSpots.push({
+          position: lp,
+          rotation: this.rand() * Math.PI * 2,
+          scale: 0.8 + this.rand() * 0.45,
+          color: [0x2b3038, 0x5a3a2e, 0x3b4b57, 0x6b5a3f, 0x343a36][Math.floor(this.rand() * 5)],
+        });
       }
 
       // 自动售货机与垃圾桶
       {
         const vs = station.stopS - 72;
         const vp = this.route.offsetAt(vs, 8.05, 1.25, new THREE.Vector3());
-        const machine = new THREE.Group();
-        const shell = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.72, 0.78), new THREE.MeshStandardMaterial({ color: 0xd9d7ce, roughness: 0.5, metalness: 0.18 }));
+        const machine = new THREE.Group();        const shell = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.72, 0.78), new THREE.MeshStandardMaterial({ color: 0xd9d7ce, roughness: 0.5, metalness: 0.18 }));
         shell.position.y = 0.86;
         shell.castShadow = true;
         machine.add(shell);
@@ -1671,12 +1728,12 @@ export class World {
 
     const humanMat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 });
     const color = new THREE.Color();
-    const makeHumanSet = (agents) => {
+    const makeHumanSet = (agents, parts = humanoid) => {
       const set = {
-        coat: new THREE.InstancedMesh(humanoid.coat, humanMat, agents.length),
-        pants: new THREE.InstancedMesh(humanoid.pants, humanMat, agents.length),
-        head: new THREE.InstancedMesh(humanoid.head, humanMat, agents.length),
-        hair: new THREE.InstancedMesh(humanoid.hair, humanMat, agents.length),
+        coat: new THREE.InstancedMesh(parts.coat, humanMat, agents.length),
+        pants: new THREE.InstancedMesh(parts.pants, humanMat, agents.length),
+        head: new THREE.InstancedMesh(parts.head, humanMat, agents.length),
+        hair: new THREE.InstancedMesh(parts.hair, humanMat, agents.length),
       };
       set.list = [set.coat, set.pants, set.head, set.hair];
       for (const mesh of set.list) {
@@ -1730,6 +1787,41 @@ export class World {
     this.alightHeadsMesh = alightCrowd.head;
     this.alightHumanMeshes = alightCrowd.list;
     this.alightAgents = alightBodies;
+
+    const seatedCrowd = makeHumanSet(seatedAgents, humanoid.seated);
+    seatedAgents.forEach((p, i) => {
+      dummy.position.copy(p.position);
+      dummy.rotation.set(0, p.phase, 0);
+      dummy.scale.set(p.scale * (p.buildX ?? 1), p.scale, p.scale * (p.buildZ ?? 1));
+      dummy.updateMatrix();
+      for (const mesh of seatedCrowd.list) mesh.setMatrixAt(i, dummy.matrix);
+    });
+    for (const mesh of seatedCrowd.list) mesh.instanceMatrix.needsUpdate = true;
+    this.seatedHumanMeshes = seatedCrowd.list;
+    this.seatedAgents = seatedAgents;
+
+    if (luggageSpots.length) {
+      const luggageGeo = new THREE.BoxGeometry(0.26, 0.34, 0.16);
+      const luggageMesh = new THREE.InstancedMesh(
+        luggageGeo,
+        new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.05 }),
+        luggageSpots.length
+      );
+      luggageMesh.castShadow = true;
+      luggageMesh.frustumCulled = false;
+      luggageSpots.forEach((p, i) => {
+        dummy.position.copy(p.position);
+        dummy.position.y += 0.17 * p.scale;
+        dummy.rotation.set(0, p.rotation, 0);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        luggageMesh.setMatrixAt(i, dummy.matrix);
+        luggageMesh.setColorAt(i, color.setHex(p.color));
+      });
+      if (luggageMesh.instanceColor) luggageMesh.instanceColor.needsUpdate = true;
+      this.luggageMesh = luggageMesh;
+      this.scene.add(luggageMesh);
+    }
   }
 
   #buildSignals() {
