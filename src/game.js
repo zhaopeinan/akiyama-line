@@ -296,6 +296,8 @@ export class Game {
     this.derateUntil = 0;
     this.tractionCutUntil = 0;
     this.doorCapacityPenalty = 0;
+    this.doorObstructionCooldown = 0;
+    this.doorObstructions = 0;
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.train.setRouteInfo(this.routeInfo());
@@ -401,6 +403,8 @@ export class Game {
     this.derateUntil = 0;
     this.tractionCutUntil = 0;
     this.doorCapacityPenalty = 0;
+    this.doorObstructionCooldown = 0;
+    this.doorObstructions = 0;
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.nextIncidentAt = 35 + Math.random() * 55;
@@ -1447,7 +1451,37 @@ export class Game {
       this.ui.toast(`请等待乘客上下车（还需 ${Math.ceil(this.doorsMinDwell - this.dwellTime)} 秒）`, 'warn', 2400);
       return;
     }
+    if (this.clockElapsed < (this.doorObstructionCooldown ?? 0)) {
+      this.ui.toast('车门障碍处理中 · 请稍候再关门', 'warn', 2200);
+      return;
+    }
     this.closeDoorsAndDepart();
+  }
+
+  checkDoorObstruction() {
+    if (window.__AKIYAMA_QA__) return false;
+    if (this.clockElapsed < (this.doorObstructionCooldown ?? 0)) return false;
+    const arrived = this.arrivedThisStop;
+    if (!arrived) return false;
+    const crowd = (arrived.boarding ?? 0) + (arrived.leftBehind ?? 0) + (arrived.alighting ?? 0) * 0.5;
+    const chance = clamp(0.02 + crowd * 0.0012 + (this.rainMode ? 0.02 : 0) + (arrived.alignFactor < 0.9 ? 0.03 : 0), 0.02, 0.16);
+    if (Math.random() >= chance) return false;
+    return this.triggerDoorObstruction();
+  }
+
+  triggerDoorObstruction() {
+    if (this.mode !== 'doors' || !this.train.state.doorsOpen) return false;
+    this.clockElapsed += 5;
+    this.dwellTime += 5;
+    this.doorObstructionCooldown = this.clockElapsed + 4;
+    this.doorObstructions = (this.doorObstructions ?? 0) + 1;
+    this.incidentPenalty = (this.incidentPenalty ?? 0) + 3;
+    this.incidentSatisfactionPenalty = (this.incidentSatisfactionPenalty ?? 0) + 4;
+    this.train.setDoors(true);
+    this.audio.alertBeep?.();
+    this.ui.toast('车门夹住乘客或障碍物 · 车门重新打开，需再次关门', 'bad', 4200);
+    this.showDoorsPanel();
+    return true;
   }
 
   showDoorsPanel() {
@@ -1483,6 +1517,7 @@ export class Game {
   }
 
   dwellNote() {
+    if (this.clockElapsed < (this.doorObstructionCooldown ?? 0)) return '车门障碍 · 正在处理，请稍候再关门';
     const align = this.arrivedThisStop?.alignFactor;
     if (!this.train.state.doorsOpen) {
       const limited = align !== undefined && align < 0.9 ? ` · 乘降受限（${Math.round(align * 100)}%）` : '';
@@ -1509,6 +1544,7 @@ export class Game {
   closeDoorsAndDepart() {
     const arrived = this.arrivedThisStop;
     if (!arrived) return;
+    if (this.checkDoorObstruction()) return;
     const overstay = Math.max(0, this.dwellTime - this.doorsMinDwell - 15);
     if (overstay > 0) {
       const penalty = Math.min(8, Math.ceil(overstay / 5));
@@ -1947,6 +1983,8 @@ export class Game {
       derateUntil: this.derateUntil,
       tractionCutUntil: this.tractionCutUntil,
       doorCapacityPenalty: this.doorCapacityPenalty,
+      doorObstructionCooldown: this.doorObstructionCooldown,
+      doorObstructions: this.doorObstructions,
       incidentSpeedLimit: this.incidentSpeedLimit,
       incidentLimitUntil: this.incidentLimitUntil,
       arrivedThisStop: this.arrivedThisStop,
@@ -2050,6 +2088,8 @@ export class Game {
     this.derateUntil = Number(save.derateUntil) || 0;
     this.tractionCutUntil = Number(save.tractionCutUntil) || 0;
     this.doorCapacityPenalty = Number(save.doorCapacityPenalty) || 0;
+    this.doorObstructionCooldown = Number(save.doorObstructionCooldown) || 0;
+    this.doorObstructions = Number(save.doorObstructions) || 0;
     this.incidentSpeedLimit = Number(save.incidentSpeedLimit) || 0;
     this.incidentLimitUntil = Number(save.incidentLimitUntil) || 0;
     this.nextIncidentAt = Infinity;
@@ -2419,6 +2459,7 @@ export class Game {
       clock: formatClock(this.clockBase + this.clockElapsed),
       targetArrival: this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : null,
       doorCapacityPenalty: this.doorCapacityPenalty ?? 0,
+      doorObstructions: this.doorObstructions ?? 0,
     };
   }
 }

@@ -230,6 +230,16 @@ def main():
             check("P1: passenger demand/dynamic dwell", p1["mode"] == "doors" and (p1["boarding"] or 0) > 0 and (p1["minDwell"] or 0) > 6 and 0 <= (p1["satisfaction"] or -1) <= 100 and p1["schedule"] == 6, str(p1))
             p1mass = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const t=g.train; return {passengers:g.onboardPassengers, loadKg:t.passengerMassKg, massKg:t.massKg, baseKg:t.massKg-t.passengerMassKg}; }""")
             check("P1: passenger load changes train mass", p1mass["passengers"] > 0 and p1mass["loadKg"] > 0 and p1mass["massKg"] > p1mass["baseKg"], str(p1mass))
+            obstruction = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              if (!g.train.state.doorsOpen) g.toggleDoors();
+              const before = g.clockElapsed;
+              const ok = g.triggerDoorObstruction();
+              const delay = g.clockElapsed - before;
+              g.toggleDoors();
+              return {ok, delay, doors:g.train.state.doorsOpen, count:g.doorObstructions, mode:g.mode, cooldown:g.doorObstructionCooldown > g.clockElapsed, penalty:g.incidentPenalty};
+            }""")
+            check("P1: door obstruction reopens and penalizes", obstruction["ok"] and obstruction["delay"] == 5 and obstruction["doors"] and obstruction["count"] == 1 and obstruction["mode"] == "doors" and obstruction["cooldown"] and obstruction["penalty"] >= 3, str(obstruction))
             alight = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {mesh:!!w.alightBodiesMesh, count:w.alightBodiesMesh?.count ?? 0, agents:w.alightAgents?.length ?? 0}; }""")
             alight_api = page.evaluate("() => typeof window.__TRAIN_DEV__.world.setAlightingDemand === 'function'")
             check("P1: alighting flow is demand-driven", alight["mesh"] and alight["count"] >= 50 and alight["agents"] >= 50 and alight_api, str(alight))
