@@ -2,6 +2,8 @@
 *.log
 node_modules/
 tmp/
+__pycache__/
+*.pyc
 assets/models/source/**/2.zip
 assets/models/source/**/extracted/
 assets/models/source/**/*.zip

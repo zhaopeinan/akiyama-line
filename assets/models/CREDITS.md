@@ -26,7 +26,7 @@ Attribution required if this asset or a derivative is distributed:
 - **Extracted**: `source/transperth_a_series/extracted/` (ignored by Git)
 - **Shipped game asset**: `game/transperth_2car.glb` (14 MB)
 - **Geometry**: 132,956 triangles, 6 materials, 12 textures, 1 animation (`Doors`)
-- **Use**: two 2-car sets are placed end-to-end to make the game's four-car train; the two inner cab ends are covered by a custom gangway cover. The model's door clip is scrubbed by the game's door state. Doors were not re-authored; wheels remain static.
+- **Use**: two 2-car sets are placed end-to-end to make the game's four-car train; the two inner cab ends are covered by a custom gangway cover. The model's door clip is scrubbed by the game's door state. The exterior is re-liveried at runtime (cream body, red/blue waistlines, Akiyama side plaques), and 16 wheel groups rotate with train speed; the cab interior remains the game's procedural dashboard.
 
 Attribution required if this asset or a derivative is distributed:
 

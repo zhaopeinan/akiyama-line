@@ -13,11 +13,10 @@
 
 ## 环境音乐
 
-- `akiyama_menu.mp3`：主菜单；`akiyama_ambient.mp3`：白天/雾/雨；`akiyama_night.mp3`：深夜回送；`akiyama_shunt.mp3`：松谷调车；`akiyama_rain.mp3`：降雨；`akiyama_fog.mp3`：浓雾。均为 28 秒无缝循环，48 kHz 源转 160 kbps MP3。
+- `akiyama_menu.mp3`：主菜单；`akiyama_ambient.mp3`：白天（默认）；`akiyama_night.mp3`：深夜回送；`akiyama_shunt.mp3`：松谷调车；`akiyama_rain.mp3`：降雨；`akiyama_fog.mp3`：浓雾。均为 28 秒无缝循环，48 kHz 源转 160 kbps MP3。
 - 由 magicart-music-gen 生成（30 秒、72 BPM、A minor、seed 20261214），再以 2 秒余弦交叉淡化折叠成循环。
-- 六个循环源 WAV：`source/akiyama_{menu,dusk_theme,night,shunt,rain,fog}_raw.wav`；结算成功/失败 sting 源 WAV：`source/akiyama_result_{success,fail}_raw.wav`；会话/提示词见 `MANIFEST.md`。
+- 六个循环源 WAV（不随仓库分发，见 `.gitignore`）：`source/akiyama_{menu,dusk_theme,night,shunt,rain,fog}_raw.wav`；结算成功/失败 sting 源 WAV：`source/akiyama_result_{success,fail}_raw.wav`；会话/提示词见 `MANIFEST.md`。
 - 结算页播放 8 秒成功/失败提示音，播放时环境音乐自动 ducking。
-- 原程序化 64 秒版本保留为 `source/akiyama_ambient_procedural.mp3`。
 - 车站广播播放时，音乐总线会自动压低到 28%，广播结束后恢复。
 
 

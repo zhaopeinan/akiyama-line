@@ -251,7 +251,10 @@ async function boot() {
     if (!cinematicEnabled && introCamera) finishIntroCamera();
   };
 
-  ui.setRouteSummary(route.length / 1000, route.stations.length, '1.0–1.6');
+  const stopS = route.stations.map((station) => station.stopS);
+  const gaps = stopS.map((s, i) => (stopS[(i + 1) % stopS.length] - s + route.length) % route.length);
+  const spacingLabel = `${(Math.min(...gaps) / 1000).toFixed(1)}–${(Math.max(...gaps) / 1000).toFixed(1)}`;
+  ui.setRouteSummary(route.length / 1000, route.stations.length, spacingLabel);
   game.setMutedFromStorage();
   mutedFromStorage = !!game.muted;
   ui.setQualityLabel(qualityName);
@@ -766,9 +769,6 @@ function animate(now) {
     game.cameraPosition = camera.position;
     if (composer) composer.render();
     else renderer.render(scene, camera);
-    if (game.mode !== 'menu') {
-      // 菜单中音频不启动
-    }
   }
   requestAnimationFrame(animate);
 }
