@@ -314,6 +314,8 @@ export class Game {
     this.clearSave();
     this.carryLeftBehind = 0;
     this.serviceContract = null;
+    this.specialService = false;
+    this.specialDemandFactor = 1;
     this.ui.hideIncident?.();
     this.ui.hideCustom?.();
     this.ui.hideCareerBriefing?.();
@@ -742,6 +744,9 @@ export class Game {
     this.serviceContract = baseContract && (this.career.bestContractStreak ?? 0) >= 3
       ? { ...baseContract, label: `金牌 · ${baseContract.label}`, bonus: baseContract.bonus + 80, penalty: baseContract.penalty + 40 }
       : baseContract;
+    this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
+    this.specialDemandFactor = this.specialService ? 1.4 : 1;
+    if (this.specialService) this.ui.toast('金牌加班 · 收官班次客流 +40%，请守住服务合约', 'warn', 4600);
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 4200);
     this.ui.hideCareerBriefing?.();
     this.ui.setCareerButton?.(this.careerUiData());
@@ -764,6 +769,9 @@ export class Game {
     this.serviceContract = baseContract && (this.career.bestContractStreak ?? 0) >= 3
       ? { ...baseContract, label: `金牌 · ${baseContract.label}`, bonus: baseContract.bonus + 80, penalty: baseContract.penalty + 40 }
       : baseContract;
+    this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
+    this.specialDemandFactor = this.specialService ? 1.4 : 1;
+    if (this.specialService) this.ui.toast('金牌加班 · 收官班次客流 +40%，请守住服务合约', 'warn', 4600);
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 3800);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`下一班 · ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 3800);
@@ -1415,7 +1423,7 @@ export class Game {
     const baseDemand = STATION_BASE_DEMAND[station.key] ?? 50;
     const weatherFactor = this.rainMode ? 0.9 : 1;
     const carry = this.stopCursor === 0 ? (this.carryLeftBehind ?? 0) : 0;
-    const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (0.78 + Math.random() * 0.44)) + carry);
+    const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (this.specialDemandFactor ?? 1) * (0.78 + Math.random() * 0.44)) + carry);
     const alighting = Math.min(this.onboardPassengers, Math.round(this.onboardPassengers * (0.26 + Math.random() * 0.34)));
     const space = Math.max(0, TRAIN_CAPACITY - (this.onboardPassengers - alighting));
     const alignFactor = absErr <= 2.5 ? 1 : absErr <= 6 ? 0.9 : absErr <= 12 ? 0.7 : absErr <= 20 ? 0.45 : 0.2;
