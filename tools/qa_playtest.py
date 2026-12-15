@@ -326,6 +326,10 @@ def main():
             check("crowd: some passengers carry backpacks", backpack["count"] >= 20, str(backpack))
             accessories = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {hats:w.hatMesh?.count ?? 0, phones:w.phoneMesh?.count ?? 0}; }""")
             check("crowd: hats and phones add passenger variety", accessories["hats"] >= 20 and accessories["phones"] >= 20, str(accessories))
+            lighting = page.evaluate("""() => ({cones:window.__TRAIN_DEV__.world.stationLightCones?.length ?? 0})""")
+            check("station: canopy lamps add soft light cones", lighting["cones"] >= 30, str(lighting))
+            puddles = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; w.setWeather(true); const result={count:w.puddleMesh?.count ?? 0, visible:!!w.puddleMesh?.visible}; w.setWeather(false); return result; }""")
+            check("station: rain adds reflective puddles", puddles["count"] >= 15 and puddles["visible"], str(puddles))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;

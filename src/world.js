@@ -1275,6 +1275,7 @@ export class World {
     const tactileSpots = [];
     const seamSpots = [];
     const drainSpots = [];
+    const puddleSpots = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1351,6 +1352,16 @@ export class World {
         const p = this.route.offsetAt(sStart + ds, 2.58, 1.257, new THREE.Vector3());
         drainSpots.push({ position: p, quaternion: basisQuaternion(this.route, sStart + ds, true) });
       }
+      // 雨天积水
+      for (let k = 0; k < 3; k++) {
+        const ps = sStart + 10 + this.rand() * Math.max(1, sEnd - sStart - 20);
+        const pp = this.route.offsetAt(ps, 4.4 + this.rand() * 3.4, 1.256, new THREE.Vector3());
+        puddleSpots.push({
+          position: pp,
+          scale: 0.55 + this.rand() * 0.9,
+          rotation: this.rand() * Math.PI * 2,
+        });
+      }
 
       // 雨棚
       this.#buildSwept(
@@ -1412,6 +1423,17 @@ export class World {
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x4c5555, roughness: 0.5, metalness: 0.4 });
       const lampGeo = new THREE.SphereGeometry(0.14, 8, 6);
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xffdfa2 });
+      const lightConeGeo = new THREE.ConeGeometry(1.45, 3.0, 10, 1, true);
+      const lightConeMat = new THREE.MeshBasicMaterial({
+        color: 0xffd8a0,
+        transparent: true,
+        opacity: 0.032,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      });
+      this.stationLightCones ??= [];
       let postIndex = 0;
       for (let s = sStart + 20; s < sEnd - 8; s += 17) {
         const p = this.route.offsetAt(s, 6.7, 0, new THREE.Vector3());
@@ -1421,6 +1443,11 @@ export class World {
         const lamp = new THREE.Mesh(lampGeo, lampMat);
         lamp.position.set(p.x, p.y + 1.25 + 3.18, p.z);
         group.add(lamp);
+        const cone = new THREE.Mesh(lightConeGeo, lightConeMat);
+        cone.position.set(p.x, p.y + 1.25 + 3.18 - 1.5, p.z);
+        cone.renderOrder = 2;
+        group.add(cone);
+        this.stationLightCones.push(cone);
         if (postIndex === 1) {
           const light = new THREE.PointLight(0xffd8a0, 12, 16, 2);
           light.position.set(p.x, p.y + 3.8, p.z);
@@ -1846,6 +1873,34 @@ export class World {
       });
       this.drainGratesMesh = drains;
       this.scene.add(drains);
+    }
+
+    if (puddleSpots.length) {
+      const puddleGeo = new THREE.CircleGeometry(0.7, 14);
+      puddleGeo.rotateX(-Math.PI / 2);
+      const puddles = new THREE.InstancedMesh(
+        puddleGeo,
+        new THREE.MeshStandardMaterial({
+          color: 0x8ea6ad,
+          roughness: 0.08,
+          metalness: 0.85,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+        }),
+        puddleSpots.length
+      );
+      puddles.frustumCulled = false;
+      puddles.visible = false;
+      puddleSpots.forEach((p, i) => {
+        dummy.position.copy(p.position);
+        dummy.rotation.set(0, p.rotation, 0);
+        dummy.scale.set(p.scale, 1, p.scale * 0.7);
+        dummy.updateMatrix();
+        puddles.setMatrixAt(i, dummy.matrix);
+      });
+      this.puddleMesh = puddles;
+      this.scene.add(puddles);
     }
 
     const humanMat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 });
@@ -3102,6 +3157,7 @@ export class World {
 
   setWeather(raining) {
     this.raining = !!raining;
+    if (this.puddleMesh) this.puddleMesh.visible = this.raining;
     if (!this.raining) this.clearLightning();
     else this.nextLightning = Math.min(this.nextLightning, 4 + this.rand() * 5);
     this.baseHemi = this.raining ? 0.6 : 0.7;
