@@ -854,6 +854,26 @@ export class UI {
         $('resultCareer').textContent = '';
       }
     }
+    const inc = $('resultIncidents');
+    if (inc) {
+      inc.innerHTML = '';
+      const events = Array.isArray(data.incidents) ? data.incidents : [];
+      if (events.length) {
+        const title = document.createElement('h4');
+        title.textContent = `本班事件 · ${events.length} 次`;
+        inc.appendChild(title);
+        for (const event of events) {
+          const row = document.createElement('div');
+          row.className = 'result-incident-row';
+          const extras = `${event.delay ? ` · +${Math.round(event.delay)} s` : ''}${event.penalty ? ` · -${Math.round(event.penalty)} 分` : ''}`;
+          row.innerHTML = `<b>${event.title}</b><span>${event.choice}${extras}</span>`;
+          inc.appendChild(row);
+        }
+        inc.classList.remove('hidden');
+      } else {
+        inc.classList.add('hidden');
+      }
+    }
     const log = $('resultShiftLog');
     if (log) {
       log.innerHTML = '';

@@ -286,6 +286,7 @@ export class Game {
     this.targetArrival = null;
     this.arrivalDelta = null;
     this.stationResults = [];
+    this.incidentHistory = [];
     this.totalScore = 0;
     this.overspeedActive = false;
     this.overspeedEpisode = false;
@@ -1469,8 +1470,8 @@ export class Game {
     this.ui.showResults({
       grade,
       sub,
-      stop: `${s.couplingSpeed.toFixed(2)} m/s`,
-      punc: `${Math.round(elapsed)} s`,
+      incidents: [],
+      stop: `${s.couplingSpeed.toFixed(2)} m/s`,      punc: `${Math.round(elapsed)} s`,
       speed: `${s.overspeedEvents} 次超速`,
       comfort: s.brakeHold >= 3 ? '通过' : '未完成',
       passenger: '—',
@@ -1541,6 +1542,7 @@ export class Game {
     this.targetStation = this.route.stations[1];
     this.targetArrival = null;
     this.stationResults = [];
+    this.incidentHistory = [];
     this.totalScore = 0;
     this.ui.setBestScore(this.bestScore());
     this.ui.setCareerButton?.(this.careerUiData());
@@ -2107,6 +2109,7 @@ export class Game {
     this.ui.showResults({
       grade,
       sub,
+      incidents: this.incidentHistory ?? [],
       stop: `${Math.round(stopAvg)} 分`,
       punc: `${Math.round(puncAvg)} 分`,
       speed: `${Math.round(speedScore)} 分`,
@@ -2185,6 +2188,14 @@ export class Game {
       this.networkCollision = false;
     }
     this.ui.toast(option.result ?? '调度指令已确认。', option.danger ? 'warn' : 'good', 3600);
+    this.incidentHistory.push({
+      key: incident.key,
+      title: incident.title,
+      choice: option.label,
+      result: option.result ?? '',
+      delay: option.delay ?? 0,
+      penalty: option.penalty ?? 0,
+    });
     if (this.mode === 'doors') this.showDoorsPanel();
     this.updateHud(this.signalStates());
   }

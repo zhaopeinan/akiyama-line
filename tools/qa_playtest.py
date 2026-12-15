@@ -402,8 +402,9 @@ def main():
             check("P2: dispatch incident opens", incident["ok"] and incident["mode"] == "incident" and incident["options"] == 2, str(incident))
             page.click("#incidentModal .incident-option")
             page.wait_for_timeout(350)
-            incident2 = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, modal:!document.getElementById('incidentModal').classList.contains('hidden'), clock:g.clockElapsed, penalty:g.incidentPenalty}; }""")
+            incident2 = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, modal:!document.getElementById('incidentModal').classList.contains('hidden'), clock:g.clockElapsed, penalty:g.incidentPenalty, history:g.incidentHistory?.length ?? 0}; }""")
             check("P2: choice applies delay/consequence", incident2["mode"] in ("running", "doors") and not incident2["modal"] and incident2["clock"] > incident["before"], str(incident2))
+            check("P2: incident history records choice", incident2["history"] >= 1, str(incident2))
 
             # P2 choices must change train state, not only text
             p2fx = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.incidentUsed=false; g.triggerIncident('traction'); g.resolveIncident(0); const derate=g.derateUntil > g.clockElapsed && g.train.tractionFactor < 1; g.incidentUsed=false; g.triggerIncident('signal'); g.resolveIncident(1); return {derate, limit:g.effectiveLimit(), until:g.incidentLimitUntil}; }""")

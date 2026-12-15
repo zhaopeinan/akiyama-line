@@ -1279,6 +1279,12 @@ button { font-family: inherit; }
 .result-shift-row { display: grid; grid-template-columns: 1fr 24px 64px; gap: 8px; align-items: baseline; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 10px; color: var(--muted); }
 .result-shift-row b { color: var(--amber-soft); font-family: var(--mono); text-align: center; }
 .result-shift-row em { color: var(--ink-soft); font-family: var(--mono); font-style: normal; text-align: right; }
+.result-incidents { margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); text-align: left; }
+.result-incidents.hidden { display: none; }
+.result-incidents h4 { margin: 7px 0 3px; color: var(--amber-soft); font-size: 9px; letter-spacing: 0.08em; font-weight: 600; }
+.result-incident-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; align-items: baseline; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 9.5px; color: var(--muted); }
+.result-incident-row b { color: var(--ink-soft); font-weight: 600; }
+.result-incident-row span { text-align: right; }
 
 /* 停车引导：预计制动距离 */
 .guide-brake { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 9.5px; color: var(--faint); }
