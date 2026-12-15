@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 98 checks](https://img.shields.io/badge/QA-98%2F98-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 99 checks](https://img.shields.io/badge/QA-99%2F99-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -48,7 +48,7 @@ the right place.
 | **The train** | A 235 t four-car EMU: 190 kN starting tractive effort, 2.6 MW constant-power region, Davis resistance, seven-notch air brake and emergency brake. |
 | **The stop** | Every station scores 100 points: 55% stop accuracy, 45% punctuality. A perfect stop is within 0.5 m. |
 | **The passengers** | Demand-driven boarding and alighting, dynamic dwell, door alignment, door obstruction, assisted boarding, left-behind passengers and comfort penalties. Passenger mass affects acceleration and braking. |
-| **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, vehicle wear and repairs, maintenance costs, shunting with brake-hose/cargo-damage/freight contracts, and elite storm/fog specials. |
+| **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, vehicle wear and repairs, maintenance costs, shunting with a coupled 35 t wagon, brake-hose/cargo-damage/freight contracts, and elite storm/fog specials. |
 | **The network** | AI trains that stop at stations, block occupancy, platform assignment, dispatch choices with AI next-stop/ETA, red signals and automatic red-light protection. |
 | **The challenges** | Date- and week-seeded services, saved custom-run presets, a local top-five leaderboard for every mode, and same-device driver + dispatcher play. |
 | **The weather** | Dusk, night, rain, dense fog and thunderstorms with lightning, wet-rail adhesion, wipers and headlight beams. |
@@ -127,7 +127,7 @@ src/
 
 ## Quality
 
-The project ships with **98 headless regression checks** covering boot, the five base scenarios,
+The project ships with **99 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

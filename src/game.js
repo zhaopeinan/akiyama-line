@@ -1305,6 +1305,7 @@ export class Game {
         s.impactPenalty = tr.v > 0.7 ? 18 : tr.v > 0.45 ? 8 : 0;
         if (tr.v > 0.9) s.cargoDamage += 15;
         else if (tr.v > 0.55) s.cargoDamage += 6;
+        this.train.attachedMassKg = 35000;
         s.phase = 'hose';
         s.phaseStarted = this.clockElapsed;
         this.audio.chime();
@@ -1380,6 +1381,7 @@ export class Game {
     const s = this.shuntState;
     if (!s || s.phase !== 'uncouple') return false;
     s.completed = true;
+    this.train.attachedMassKg = 0;
     this.finishShunt();
     return true;
   }
@@ -1387,6 +1389,7 @@ export class Game {
   finishShunt() {
     const s = this.shuntState;
     if (!s) return;
+    this.train.attachedMassKg = 0;
     const elapsed = this.clockElapsed - s.startTime;
     const score = clamp(100 - s.impactPenalty - s.overspeedEvents * 14 - s.overspeedTime * 2 - Math.round((s.cargoDamage ?? 0) * 0.35 + (s.collisions ?? 0) * 10) - Math.max(0, elapsed - 240) * 0.18, 0, 100);
     let grade = 'D';

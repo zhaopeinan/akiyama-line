@@ -482,6 +482,18 @@ def main():
               return {phase1, connected, phase2:s.phase, hoseConnected:s.hoseConnected};
             }""")
             check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
+            mass = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game, tr = d.train;
+              g.selectScenario('shunt'); g.startGame();
+              const base = tr.massKg;
+              tr.state.s = g.shuntState.couplingS - 0.2; tr.state.v = 0;
+              g.updateShunt(0.1);
+              const coupled = tr.massKg, attached = tr.attachedMassKg;
+              g.shuntState.phase = 'uncouple';
+              g.uncoupleShunt();
+              return {base, coupled, attached, released:tr.massKg};
+            }""")
+            check("P3: coupled wagon adds mass", mass["coupled"] > mass["base"] and mass["attached"] == 35000 and mass["released"] == mass["base"], str(mass))
             freight = page.evaluate("""() => {
               const d = window.__TRAIN_DEV__, g = d.game;
               g.selectScenario('shunt'); g.startGame();

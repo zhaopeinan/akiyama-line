@@ -233,6 +233,7 @@ export class Train {
     this.upgradeSet = new Set();
     this.tractionFactor = 1;
     this.passengerMassKg = 0;
+    this.attachedMassKg = 0;
     this.doorLeaves = [];
     this.doorProgress = 0;
     this.lastHud = 0;
@@ -291,6 +292,7 @@ export class Train {
     this.state.reverser = 1;
     this.state.direction = 1;
     this.state.tunnelFactor = 0;
+    this.attachedMassKg = 0;
     this.prevAccel = 0;
     this.prevJoint = Math.floor(this.state.s / 25);
     this.totalS = 0;
@@ -455,7 +457,7 @@ export class Train {
   }
 
   get massKg() {
-    return TRAIN.massKg + this.passengerMassKg;
+    return TRAIN.massKg + this.passengerMassKg + this.attachedMassKg;
   }
 
   setViewDistance(distance) {
