@@ -482,6 +482,21 @@ def main():
               return {phase1, connected, phase2:s.phase, hoseConnected:s.hoseConnected};
             }""")
             check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
+            freight = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game;
+              g.selectScenario('shunt'); g.startGame();
+              let s = g.shuntState;
+              s.cargoDamage = 0; s.collisions = 0; s.startTime = g.clockElapsed - 60; s.phase = 'uncouple';
+              g.uncoupleShunt();
+              const met = document.getElementById('resultCareer').textContent;
+              g.selectScenario('shunt'); g.startGame();
+              s = g.shuntState;
+              s.cargoDamage = 50; s.collisions = 1; s.startTime = g.clockElapsed - 60; s.phase = 'uncouple';
+              g.uncoupleShunt();
+              const fail = document.getElementById('resultCareer').textContent;
+              return {met, fail};
+            }""")
+            check("P3: freight contract rewards undamaged delivery", "货运合同" in freight["met"] and "达成" in freight["met"] and "未达成" in freight["fail"], str(freight))
 
             # P4 AI network and dispatch
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")

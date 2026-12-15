@@ -771,6 +771,7 @@ export class UI {
           ? `服务未完成 · 班次中止 · 本班无收入 · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}`
           : `${career.freight ? '调车结算' : '本班收入'} ¥${career.payout} · +${career.xp} XP · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}${career.rankBonus > 1 ? ` · 职级加成 +${Math.round((career.rankBonus - 1) * 100)}%` : ''}${career.maintenance ? ` · 维修 ¥${career.maintenance}` : ''}`;
         if (career.contractLabel) text += ` · 合约「${career.contractLabel}」${career.contractMet ? '达成' : '未达成'}${career.contractBonus ? ` ${career.contractBonus > 0 ? '+' : ''}¥${career.contractBonus}` : ''} · 连胜 ${career.contractStreak ?? 0}${career.streakBonus ? ` (+¥${career.streakBonus})` : ''} · ${career.serviceTitle ?? ''}`;
+        if (career.freightContract) text += ` · 货运合同「${career.freightContract.label}」${career.freightContract.met ? '达成' : '未达成'}${career.freightContract.bonus ? (career.freightContract.bonus > 0 ? ` +¥${career.freightContract.bonus}` : ` -¥${Math.abs(career.freightContract.bonus)}`) : ''}`;
         if (career.specialBonus) text += ` · 专列奖励 +¥${career.specialBonus}`;
         if (career.newBadge) text += ` · 新徽章「${career.newBadge.name}」`;
         if (!career.failed && career.shift?.completed) text += ` · 班次完成，总收入 ¥${career.shift.credits}`;

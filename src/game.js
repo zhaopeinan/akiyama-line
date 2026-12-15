@@ -1151,6 +1151,7 @@ export class Game {
       collisions: 0,
       collisionRecorded: false,
       hoseConnected: false,
+      freightContract: { label: '完好送达：货损 ≤ 10% 且用时 ≤ 240 秒', bonus: 120, penalty: 40 },
       impactPenalty: 0,
       coupled: false,
       brakeHold: 0,
@@ -1306,6 +1307,13 @@ export class Game {
     else if (score >= 70) { grade = 'B'; sub = '完成任务，挂车和推送还可以更柔和。'; }
     else if (score >= 55) { grade = 'C'; sub = '完成调车，注意限速与车钩冲击。'; }
     if ((s.cargoDamage ?? 0) > 0) sub += ` 货物受损 ${Math.round(s.cargoDamage)}%。`;
+    const cargoCondition = Math.max(0, 100 - Math.round((s.cargoDamage ?? 0) + (s.collisions ?? 0) * 15));
+    const contract = s.freightContract ?? { label: '完好送达', bonus: 120, penalty: 40 };
+    const contractMet = cargoCondition >= 90 && elapsed <= 240;
+    const contractBonus = contractMet ? contract.bonus : -contract.penalty;
+    sub += contractMet
+      ? ` 货运合同达成 +¥${contractBonus}。`
+      : ` 货运合同未达成（货损 ${100 - cargoCondition}%，用时 ${Math.round(elapsed)} s）· ¥${Math.abs(contractBonus)}。`;
     const boardKey = this.specialTier ? `special-${this.specialTier}` : 'shunt';
     this.recordLeaderboard({ key: boardKey, score, max: 100, grade, label: LEADERBOARD_LABELS[boardKey] ?? '松谷调车' });
     this.unlockAchievement('shunter');
@@ -1314,7 +1322,7 @@ export class Game {
     const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
     const rankBefore = this.rankInfo();
     const rankBonus = 1 + Math.max(0, rankBefore.level - 1) * 0.05;
-    const payout = Math.max(0, Math.round((160 + score * 2.4) * rankBonus));
+    const payout = Math.max(0, Math.round((160 + score * 2.4) * rankBonus) + contractBonus);
     const xp = Math.round(25 + score * 0.8);
     this.career.credits += payout;
     this.career.xp += xp;
@@ -1331,6 +1339,7 @@ export class Game {
       rankBonus,
       failed: false,
       freight: true,
+      freightContract: { met: contractMet, bonus: contractBonus, label: contract.label, condition: cargoCondition },
       shift: null,
     };
     this.audio.playCue?.(grade === 'D' || grade === 'C' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');

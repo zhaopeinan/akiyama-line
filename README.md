@@ -48,7 +48,7 @@ the right place.
 | **The train** | A 235 t four-car EMU: 190 kN starting tractive effort, 2.6 MW constant-power region, Davis resistance, seven-notch air brake and emergency brake. |
 | **The stop** | Every station scores 100 points: 55% stop accuracy, 45% punctuality. A perfect stop is within 0.5 m. |
 | **The passengers** | Demand-driven boarding and alighting, dynamic dwell, door alignment, door obstruction, assisted boarding, left-behind passengers and comfort penalties. Passenger mass affects acceleration and braking. |
-| **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, maintenance costs and elite storm/fog specials. |
+| **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, maintenance costs, shunting with brake-hose/cargo-damage/freight contracts, and elite storm/fog specials. |
 | **The network** | AI trains that stop at stations, block occupancy, platform assignment, dispatch choices, red signals and automatic red-light protection. |
 | **The challenges** | Date- and week-seeded services, a local top-five leaderboard for every mode, and same-device driver + dispatcher play. |
 | **The weather** | Dusk, night, rain, dense fog and thunderstorms with lightning, wet-rail adhesion, wipers and headlight beams. |
