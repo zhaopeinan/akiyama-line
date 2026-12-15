@@ -2044,6 +2044,45 @@ export class World {
         this.routeMapPosters = (this.routeMapPosters ?? 0) + 1;
       }
 
+      // 站台编号牌
+      {
+        const numberCanvas = document.createElement('canvas');
+        numberCanvas.width = 256;
+        numberCanvas.height = 256;
+        const nctx = numberCanvas.getContext('2d');
+        nctx.fillStyle = '#172326';
+        nctx.fillRect(0, 0, 256, 256);
+        nctx.strokeStyle = '#d7a93f';
+        nctx.lineWidth = 8;
+        nctx.strokeRect(12, 12, 232, 232);
+        nctx.fillStyle = '#f1e6ce';
+        nctx.font = 'bold 132px sans-serif';
+        nctx.textAlign = 'center';
+        nctx.fillText('1', 128, 168);
+        nctx.font = 'bold 20px sans-serif';
+        nctx.fillStyle = '#9fb0b0';
+        nctx.fillText('PLATFORM', 128, 214);
+        const numberTex = new THREE.CanvasTexture(numberCanvas);
+        numberTex.colorSpace = THREE.SRGBColorSpace;
+        const numberGroup = new THREE.Group();
+        const numberS = station.stopS - 42;
+        const numberP = this.route.offsetAt(numberS, 6.35, 3.0, new THREE.Vector3());
+        numberGroup.position.copy(numberP);
+        numberGroup.quaternion.copy(basisQuaternion(this.route, numberS, false));
+        const numberFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.86, 0.06), new THREE.MeshStandardMaterial({ color: 0x293234, roughness: 0.55, metalness: 0.4 }));
+        numberGroup.add(numberFrame);
+        const numberFace = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.74), new THREE.MeshBasicMaterial({ map: numberTex, toneMapped: false }));
+        numberFace.position.z = 0.035;
+        numberGroup.add(numberFace);
+        for (const x of [-0.32, 0.32]) {
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 5), new THREE.MeshStandardMaterial({ color: 0x3b4445, metalness: 0.4, roughness: 0.55 }));
+          rod.position.set(x, -0.75, 0);
+          numberGroup.add(rod);
+        }
+        group.add(numberGroup);
+        this.platformNumberSigns = (this.platformNumberSigns ?? 0) + 1;
+      }
+
       // 站台时钟
       {
         const clockCanvas = document.createElement('canvas');

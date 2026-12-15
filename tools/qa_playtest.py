@@ -365,6 +365,8 @@ def main():
             check("station: route-map posters have a soft backlight", map_glow["count"] >= 6, str(map_glow))
             clock_halos = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.clockHalos ?? 0})""")
             check("station: clocks have a soft halo", clock_halos["count"] >= 6, str(clock_halos))
+            platform_numbers = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.platformNumberSigns ?? 0})""")
+            check("station: hanging platform number boards", platform_numbers["count"] >= 6, str(platform_numbers))
             flare = page.evaluate("""() => ({exists:!!window.__TRAIN_DEV__.world.sunFlare, visible:!!window.__TRAIN_DEV__.world.sunFlare?.visible})""")
             check("world: sun flare adds cinematic depth", flare["exists"] and flare["visible"], str(flare))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
