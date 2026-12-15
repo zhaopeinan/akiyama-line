@@ -92,6 +92,24 @@ def main():
                 "() => ({cine: !document.getElementById('cinematic').classList.contains('hidden'), hud: !document.getElementById('hud').classList.contains('hidden')})"
             )
             check("intro: cinematic ended, HUD restored", not intro_state["cine"] and intro_state["hud"], str(intro_state))
+            page.wait_for_function("document.body.dataset.trainModel === 'transperth'", timeout=45000)
+            high_spec = page.evaluate("""() => {
+              const t = window.__TRAIN_DEV__.train;
+              const h = t.highSpec;
+              const set = h.sets[0];
+              const door = set.getObjectByName('door_back_left_b');
+              h.update(0, 0); set.updateMatrixWorld(true);
+              const p0 = door.matrixWorld.elements.slice(12, 15);
+              h.update(0, 1); set.updateMatrixWorld(true);
+              const p1 = door.matrixWorld.elements.slice(12, 15);
+              const dm = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+              const actions = h.doorActions.map((a) => a.time);
+              h.update(0, t.doorProgress);
+              return {model: document.body.dataset.trainModel, ready: h.ready, sets: h.sets.length,
+                children: h.group.children.length, doorMotion: dm, actions};
+            }""")
+            check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6, str(high_spec))
+            check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
             audio_state = page.evaluate("() => { const a=window.__TRAIN_DEV__.game.audio; return {music:!!a.musicSource, duration:a.musicSource?.buffer?.duration ?? 0, duck:a.musicDuck}; }")
             check("Audio: generated ambient music loaded", audio_state["music"] and audio_state["duration"] > 20, str(audio_state))
             page.evaluate("() => window.__TRAIN_DEV__.game.audio.setMusicTrack('night')")

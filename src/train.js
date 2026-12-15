@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { TRAIN, TUNING } from './tuning.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
+import { HighSpecTrain } from './highSpecTrain.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _f = new THREE.Vector3();
@@ -242,6 +243,19 @@ export class Train {
     this.#buildHeadlight();
     this.#place(0);
     this.#updateCab(0, true);
+
+    this.highSpecReady = false;
+    this.highSpec = new HighSpecTrain(this.root, {
+      onReady: () => {
+        this.highSpecReady = true;
+        this.exterior.visible = false;
+        this.highSpec.setCabView(!!this.cabViewMode);
+        document.body.dataset.trainModel = 'transperth';
+      },
+      onError: () => {
+        document.body.dataset.trainModel = 'procedural';
+      },
+    });
   }
 
   update(dt) {
@@ -361,6 +375,7 @@ export class Train {
     if (this.frontDetails) this.frontDetails.visible = !cab;
     if (this.headlightGlow) this.headlightGlow.visible = !cab;
     if (this.headlightBeam) this.headlightBeam.visible = !cab;
+    this.highSpec?.setCabView(cab);
   }
 
   setDoors(open) {
@@ -1301,6 +1316,7 @@ export class Train {
       door.leaf.position.z = z;
       door.glass.position.z = z;
     }
+    this.highSpec?.update(dt, this.doorProgress);
     if (this.sparkSprite) {
       this.sparkTimer -= dt;
       if (this.sparkTimer <= 0 && this.speedKmh > 4) {

@@ -15,3 +15,20 @@
 Attribution required if this asset or a derivative is distributed:
 
 > “ЭП2Д ДМЦ” by FunnyLamp9704, licensed under CC BY 4.0.
+
+## Transperth A-series 90s EMU
+
+- **Author**: Mtafan (Ogfmh), with credit to JoTrain / JoTrain The Aussie
+- **Source**: https://sketchfab.com/3d-models/transperth-a-series-90s-emu-742f4a075a4d4cb5803ef5dda5ec818e
+- **License**: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+- **Downloaded**: 2026-12-15
+- **Original archive**: `source/transperth_a_series/transperth-a-series-90s-emu.zip` (ignored by Git)
+- **Extracted**: `source/transperth_a_series/extracted/` (ignored by Git)
+- **Shipped game asset**: `game/transperth_2car.glb` (14 MB)
+- **Geometry**: 132,956 triangles, 6 materials, 12 textures, 1 animation (`Doors`)
+- **Use**: two 2-car sets are placed end-to-end to make the game's four-car train; the two inner cab ends are covered by a custom gangway cover. The model's door clip is scrubbed by the game's door state. Doors were not re-authored; wheels remain static.
+
+Attribution required if this asset or a derivative is distributed:
+
+> “Transperth_a-series_90s_emu” by Mtafan, based on work by JoTrain, licensed under CC BY 4.0.
+
