@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 112 checks](https://img.shields.io/badge/QA-112%2F112-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 113 checks](https://img.shields.io/badge/QA-113%2F113-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -104,7 +104,7 @@ stores the assets as ordinary files so the game can be served directly by GitHub
 | Drag | Look around the cab or saloon / orbit the exterior view |
 | Wheel | Exterior zoom |
 
-Touch controls are available on the bottom of the screen.
+Touch controls are available on the bottom of the screen. The HUD switch strip also exposes headlights, wipers, cab lighting and pantograph as clickable buttons.
 
 ## How it is built
 
@@ -132,7 +132,7 @@ src/
 
 ## Quality
 
-The project ships with **112 headless regression checks** covering boot, the five base scenarios,
+The project ships with **113 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

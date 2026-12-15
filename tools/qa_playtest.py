@@ -237,6 +237,14 @@ def main():
               return {a, b, visible, c:t.pantographOn};
             }""")
             check("cab: pantograph raises and lowers", panto["a"] and not panto["b"] and panto["visible"] is False and panto["c"], str(panto))
+            switch_test = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; const btn=document.querySelector('[data-cab-switch="headlights"]');
+              const before = t.headlightsOn;
+              btn.click();
+              const off = t.headlightsOn, offActive = btn.classList.contains('active');
+              btn.click();
+              return {before, off, offActive, on:t.headlightsOn, active:btn.classList.contains('active')};
+            }""")
+            check("cab: switch strip toggles headlights", switch_test["before"] and not switch_test["off"] and not switch_test["offActive"] and switch_test["on"] and switch_test["active"], str(switch_test))
 
             reverser = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const before=g.train.state.reverser; const after=g.cycleReverser(); return {before, after}; }""")
             check("P3: reverser locked in passenger service", reverser["before"] == 1 and reverser["after"] == 1, str(reverser))

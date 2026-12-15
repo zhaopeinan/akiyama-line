@@ -352,6 +352,7 @@ export class Game {
       onWeekly: () => this.selectWeekly(),
       onAIDispatch: (action) => this.setAIDispatch(action),
       onPlatform: (platform) => this.setPlatform(platform),
+      onCabSwitch: (action) => this.handleCabSwitch(action),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
       onRepairTrain: () => this.repairTrain(),
@@ -1413,6 +1414,24 @@ export class Game {
     const on = this.train.setWipers(!this.train.wipersOn);
     this.ui.toast(`雨刷${on ? '开' : '关'}${!this.rainMode ? ' · 当前无雨' : ''}`, 'info', 2200);
     return on;
+  }
+
+  cabSwitchState() {
+    return {
+      headlights: this.train.headlightsOn,
+      wipers: this.train.wipersOn,
+      cabLight: (this.train.cabLightLevel ?? 2) > 0,
+      pantograph: this.train.pantographOn !== false,
+    };
+  }
+
+  handleCabSwitch(action) {
+    if (action === 'headlights') this.toggleHeadlights();
+    else if (action === 'wipers') this.toggleWipers();
+    else if (action === 'cabLight') this.cycleCabLight();
+    else if (action === 'pantograph') this.togglePantograph();
+    this.ui.setCabSwitches?.(this.cabSwitchState());
+    return this.cabSwitchState();
   }
 
   togglePantograph() {
@@ -2855,8 +2874,7 @@ export class Game {
       overspeed: this.overspeedActive,
     });
     this.train.setRouteInfo({
-      nextStation: this.targetStation?.name,
-      nextDistance: targetDistance,
+      nextStation: this.targetStation?.name,      nextDistance: targetDistance,
       limit,
       signal: signal.aspect,
       signalLabel: signal.aspect === 'red' ? '红灯' : signal.aspect === 'yellow' ? '黄灯' : '绿灯',
@@ -2869,6 +2887,7 @@ export class Game {
       })),
       trainFraction: this.route.wrapS(this.train.state.s) / this.route.length,
     });
+    this.ui.setCabSwitches?.(this.cabSwitchState());
   }
 
   snapshot() {

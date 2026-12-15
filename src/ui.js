@@ -111,6 +111,9 @@ export class UI {
     document.querySelectorAll('[data-platform]').forEach((button) => {
       button.addEventListener('click', () => callbacks.onPlatform?.(button.dataset.platform));
     });
+    document.querySelectorAll('[data-cab-switch]').forEach((button) => {
+      button.addEventListener('click', () => callbacks.onCabSwitch?.(button.dataset.cabSwitch));
+    });
     $('dispatchCloseBtn')?.addEventListener('click', () => callbacks.onDispatchClose?.());
     document.querySelectorAll('.scenario-chip').forEach((chip) => {
       chip.addEventListener('click', () => callbacks.onScenario?.(chip.dataset.scenario));
@@ -494,6 +497,14 @@ export class UI {
   setDispatchPlatform(platform) {
     for (const button of document.querySelectorAll('[data-platform]')) {
       button.classList.toggle('active', button.dataset.platform === String(platform));
+    }
+  }
+
+  setCabSwitches(state = {}) {
+    for (const button of document.querySelectorAll('[data-cab-switch]')) {
+      const on = !!state[button.dataset.cabSwitch];
+      button.classList.toggle('active', on);
+      button.setAttribute('aria-pressed', String(on));
     }
   }
 
