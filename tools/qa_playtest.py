@@ -429,6 +429,22 @@ def main():
             check("P2: catenary cuts traction", p2new["cut"] and p2new["cutFactor"] == 0, str(p2new))
             check("P2: wheel slip costs speed", p2new["vAfter"] < 20 - 10 / 3.6, str(p2new))
             check("P2: door isolation reduces capacity", p2new["cap"] == 40, str(p2new))
+            recover = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.incidentUsed = false; g.incident = null; g.mode = 'running';
+              g.triggerIncident('catenary'); g.resolveIncident(0);
+              const cut = g.tractionCutUntil > g.clockElapsed;
+              const tractionOk = g.recoverFault();
+              const tractionAfter = g.tractionCutUntil;
+              g.incidentUsed = false; g.incident = null; g.mode = 'doors'; g.train.setDoors(true);
+              g.triggerIncident('door'); g.resolveIncident(1);
+              const cap = g.doorCapacityPenalty;
+              const doorOk = g.recoverFault();
+              const doorAfter = g.doorCapacityPenalty;
+              g.mode = 'running';
+              return {cut, tractionOk, tractionAfter, factor:g.train.tractionFactor, cap, doorOk, doorAfter};
+            }""")
+            check("P2: fault recovery clears traction and door faults", recover["cut"] and recover["tractionOk"] and recover["tractionAfter"] == 0 and recover["factor"] == 1 and recover["cap"] == 40 and recover["doorOk"] and recover["doorAfter"] == 0, str(recover))
             narrative = page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               g.incidentUsed = false;

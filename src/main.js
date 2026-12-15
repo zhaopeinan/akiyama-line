@@ -567,6 +567,8 @@ function installInput() {
       if (!event.repeat) game.cycleReverser();
     } else if (key === 'u') {
       if (!event.repeat) game.shuntAction();
+    } else if (key === 'f') {
+      if (!event.repeat) game.recoverFault();
     } else if (key === 'g') {
       if (!event.repeat) game.openDispatchConsole();
     }

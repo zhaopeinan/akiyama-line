@@ -1396,6 +1396,31 @@ export class Game {
     return true;
   }
 
+  recoverFault() {
+    if (this.mode !== 'running' && this.mode !== 'doors') return false;
+    const now = this.clockElapsed;
+    if (now < (this.tractionCutUntil ?? 0) || now < (this.derateUntil ?? 0)) {
+      this.tractionCutUntil = 0;
+      this.derateUntil = 0;
+      this.train.tractionFactor = 1;
+      this.audio?.chime?.();
+      this.ui.toast('牵引故障复位 · 受电弓与变流器恢复正常', 'good', 3200);
+      this.updateHud(this.signalStates());
+      return true;
+    }
+    if ((this.doorCapacityPenalty ?? 0) > 0 && this.mode === 'doors') {
+      this.clockElapsed += 8;
+      this.dwellTime += 8;
+      this.doorCapacityPenalty = 0;
+      this.audio?.chime?.();
+      this.ui.toast('车门隔离复位 · 载客上限恢复（+8 s）', 'good', 3400);
+      this.showDoorsPanel();
+      return true;
+    }
+    this.ui.toast('当前没有可复位的故障', 'info', 2200);
+    return false;
+  }
+
   shuntAction() {
     const s = this.shuntState;
     if (!s) return false;
