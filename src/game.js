@@ -315,6 +315,7 @@ export class Game {
     this.carryLeftBehind = 0;
     this.serviceContract = null;
     this.specialService = false;
+    this.specialWeather = false;
     this.specialDemandFactor = 1;
     this.ui.hideIncident?.();
     this.ui.hideCustom?.();
@@ -746,7 +747,16 @@ export class Game {
       : baseContract;
     this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
     this.specialDemandFactor = this.specialService ? 1.4 : 1;
-    if (this.specialService) this.ui.toast('金牌加班 · 收官班次客流 +40%，请守住服务合约', 'warn', 4600);
+    if (this.specialService) {
+      this.specialWeather = true;
+      this.rainMode = true;
+      this.world.setWeather(true);
+      this.audio.setRain(1);
+      this.audio.setMusicTrack('rain');
+      this.train.setRainMode(true);
+      this.ui.setWeatherLabel('rain');
+      this.ui.toast('金牌雷雨加班 · 客流 +40% · 湿轨注意制动', 'warn', 5200);
+    }
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 4200);
     this.ui.hideCareerBriefing?.();
     this.ui.setCareerButton?.(this.careerUiData());
@@ -771,7 +781,16 @@ export class Game {
       : baseContract;
     this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
     this.specialDemandFactor = this.specialService ? 1.4 : 1;
-    if (this.specialService) this.ui.toast('金牌加班 · 收官班次客流 +40%，请守住服务合约', 'warn', 4600);
+    if (this.specialService) {
+      this.specialWeather = true;
+      this.rainMode = true;
+      this.world.setWeather(true);
+      this.audio.setRain(1);
+      this.audio.setMusicTrack('rain');
+      this.train.setRainMode(true);
+      this.ui.setWeatherLabel('rain');
+      this.ui.toast('金牌雷雨加班 · 客流 +40% · 湿轨注意制动', 'warn', 5200);
+    }
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 3800);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`下一班 · ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 3800);
