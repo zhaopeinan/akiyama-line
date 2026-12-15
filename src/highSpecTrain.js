@@ -159,10 +159,9 @@ export class HighSpecTrain {
       template.traverse((child) => {
         if (!child.isMesh) return;
         const materials = Array.isArray(child.material) ? child.material : (child.material ? [child.material] : []);
-        // Only the painted shell and running gear need to cast shadows.
-        // Interior, glass and emissive surfaces do not contribute a useful
-        // silhouette and were doubling the shadow-pass cost.
-        child.castShadow = materials.some((mat) => /exterior/i.test(mat?.name || ''));
+        // The detailed meshes never enter the shadow pass; a single
+        // invisible box proxy supplies the train silhouette instead.
+        child.castShadow = false;
         child.receiveShadow = true;
         child.frustumCulled = true;
         for (const mat of materials) {
@@ -190,6 +189,7 @@ export class HighSpecTrain {
 
       const centreZ = frontStart + setLen / 2 + gapBetweenSets / 2;
       this.#buildGangway(centreZ, baseY);
+      this.#buildShadowProxy(setLen, gapBetweenSets, baseY);
       this.#buildFrontSign();
       this.group.visible = !this.cabView;
       this.ready = true;
@@ -326,6 +326,20 @@ export class HighSpecTrain {
         }
       }
     });
+  }
+
+  #buildShadowProxy(setLen, gap, baseY) {
+    const proxy = new THREE.Mesh(
+      new THREE.BoxGeometry(3.0, 3.7, setLen * 2 + gap),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+    );
+    proxy.name = 'shadow-proxy';
+    proxy.position.set(0, baseY + 2.0, setLen + gap / 2);
+    proxy.castShadow = true;
+    proxy.receiveShadow = false;
+    proxy.frustumCulled = false;
+    this.shadowProxy = proxy;
+    this.group.add(proxy);
   }
 
   #buildGangway(z, baseY) {
