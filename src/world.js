@@ -1052,6 +1052,8 @@ export class World {
     const baseGeo = new THREE.BoxGeometry(0.62, 0.36, 0.62);
     const bases = new THREE.InstancedMesh(baseGeo, new THREE.MeshStandardMaterial({ color: 0x7f7c73, roughness: 0.95 }), count);
     let placed = 0;
+    const insulatorSpots = [];
+    const weightSpots = [];
     for (let i = 0; i < count; i++) {
       const s = i * poleSpacing;
       if (this.route.isInTunnel(s) || this.route.tunnelFactor(s) > 0.05) continue;
@@ -1077,6 +1079,9 @@ export class World {
       dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       bases.setMatrixAt(placed, dummy.matrix);
+      insulatorSpots.push(polePos.clone().addScaledVector(inward, 4.65).setY(polePos.y + 6.4));
+      insulatorSpots.push(polePos.clone().addScaledVector(inward, 0.45).setY(polePos.y + 6.4));
+      weightSpots.push(polePos.clone().addScaledVector(inward, 0.35).setY(polePos.y + 3.75));
       placed++;
     }
     poles.count = placed;
@@ -1087,6 +1092,45 @@ export class World {
     for (const m of [poles, arms, bases]) {
       m.frustumCulled = false;
       this.scene.add(m);
+    }
+
+    if (insulatorSpots.length) {
+      const insulatorGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.24, 6);
+      const insulators = new THREE.InstancedMesh(
+        insulatorGeo,
+        new THREE.MeshStandardMaterial({ color: 0xded8c8, roughness: 0.48, metalness: 0.05 }),
+        insulatorSpots.length
+      );
+      insulators.frustumCulled = false;
+      insulatorSpots.forEach((p, i) => {
+        dummy.position.copy(p);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        insulators.setMatrixAt(i, dummy.matrix);
+      });
+      this.catenaryInsulatorsMesh = insulators;
+      this.scene.add(insulators);
+    }
+
+    if (weightSpots.length) {
+      const weightGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.72, 8);
+      const weights = new THREE.InstancedMesh(
+        weightGeo,
+        new THREE.MeshStandardMaterial({ color: 0x3c4343, roughness: 0.55, metalness: 0.55 }),
+        weightSpots.length
+      );
+      weights.castShadow = true;
+      weights.frustumCulled = false;
+      weightSpots.forEach((p, i) => {
+        dummy.position.copy(p);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        weights.setMatrixAt(i, dummy.matrix);
+      });
+      this.catenaryWeightsMesh = weights;
+      this.scene.add(weights);
     }
 
     // 接触线、承力索与吊弦

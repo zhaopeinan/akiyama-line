@@ -324,6 +324,8 @@ def main():
             check("station: paving seams and drain grates exist", surface_detail["seams"] >= 100 and surface_detail["drains"] >= 20, str(surface_detail))
             backpack = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {count:w.backpackMesh?.count ?? 0}; }""")
             check("crowd: some passengers carry backpacks", backpack["count"] >= 20, str(backpack))
+            catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
+            check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;
