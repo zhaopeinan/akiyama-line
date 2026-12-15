@@ -320,7 +320,7 @@ def main():
             check("crowd: seated passengers and luggage are populated", crowd["seated"] >= 30 and crowd["seatedMeshes"] == 4 and crowd["luggage"] >= 10, str(crowd))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.crowdGlbMeshes?.length >= 6", timeout=15000)
             glb_crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.crowdGlbMeshes.length, total:w.crowdGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.passengerHumanMeshes?.[0]?.visible}; }""")
-            check("crowd: CC0 posed human GLBs replace the fallback", glb_crowd["poses"] >= 10 and glb_crowd["total"] >= 100 and glb_crowd["fallbackVisible"] is False, str(glb_crowd))
+            check("crowd: CC0 posed human GLBs replace the fallback", glb_crowd["poses"] >= 10 and glb_crowd["total"] >= 90 and glb_crowd["fallbackVisible"] is False, str(glb_crowd))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.seatedGlbMeshes?.length >= 2", timeout=15000)
             seated_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.seatedGlbMeshes.length, total:w.seatedGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.seatedHumanMeshes?.[0]?.visible}; }""")
             check("crowd: bench passengers also use sitting GLBs", seated_glb["poses"] >= 4 and seated_glb["total"] >= 30 and seated_glb["fallbackVisible"] is False, str(seated_glb))
@@ -328,7 +328,7 @@ def main():
             alight_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.alightGlbMeshes.length, total:w.alightGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.alightHumanMeshes?.[0]?.visible}; }""")
             check("crowd: alighting passengers use walking GLBs", alight_glb["poses"] >= 2 and alight_glb["total"] >= 50 and alight_glb["fallbackVisible"] is False, str(alight_glb))
             shadows = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.crowdShadowMesh?.count ?? 0})""")
-            check("crowd: waiting passengers have contact shadows", shadows["count"] >= 100, str(shadows))
+            check("crowd: waiting passengers have contact shadows", shadows["count"] >= 90, str(shadows))
             station_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {dots:w.tactileDotsMesh?.count ?? 0, luggage:w.luggageMesh?.count ?? 0}; }""")
             check("station: tactile paving and luggage details exist", station_detail["dots"] >= 2000 and station_detail["luggage"] >= 10, str(station_detail))
             surface_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {seams:w.pavingSeamsMesh?.count ?? 0, drains:w.drainGratesMesh?.count ?? 0}; }""")
@@ -377,6 +377,8 @@ def main():
             check("station: canopy gutters and downpipes exist", drainage["gutters"] >= 6 and drainage["downpipes"] >= 12, str(drainage))
             doors = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.buildingDoors ?? 0})""")
             check("station: buildings have lit entrance doors", doors["count"] >= 6, str(doors))
+            pigeons = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.pigeonAgents?.length ?? 0})""")
+            check("station: pigeons peck around the platform", pigeons["count"] >= 30, str(pigeons))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

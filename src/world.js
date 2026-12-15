@@ -1388,6 +1388,7 @@ export class World {
     const drainSpots = [];
     const puddleSpots = [];
     const leafSpots = [];
+    const pigeonSpots = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1472,6 +1473,18 @@ export class World {
           position: pp,
           scale: 0.55 + this.rand() * 0.9,
           rotation: this.rand() * Math.PI * 2,
+        });
+      }
+      // 站台鸽子
+      for (let k = 0; k < 7; k++) {
+        const ps = sStart + 14 + this.rand() * Math.max(1, sEnd - sStart - 28);
+        pigeonSpots.push({
+          s: ps,
+          lateral: 5.0 + this.rand() * 2.2,
+          phase: this.rand() * Math.PI * 2,
+          speed: 0.25 + this.rand() * 0.35,
+          scale: 0.7 + this.rand() * 0.3,
+          color: [0x6f7370, 0x5a5e5c, 0x8b8d88, 0x4c5150][Math.floor(this.rand() * 4)],
         });
       }
       // 秋风落叶
@@ -2277,6 +2290,31 @@ export class World {
       this.scene.add(drains);
     }
 
+    if (pigeonSpots.length) {
+      const body = new THREE.SphereGeometry(0.105, 8, 6).scale(1.2, 0.9, 1.5);
+      body.translate(0, 0.12, 0);
+      const head = new THREE.SphereGeometry(0.062, 7, 5);
+      head.translate(0, 0.2, -0.13);
+      const tail = new THREE.BoxGeometry(0.1, 0.035, 0.2);
+      tail.translate(0, 0.12, 0.17);
+      const pigeonGeo = mergeGeometries([body, head, tail]);
+      const pigeons = new THREE.InstancedMesh(
+        pigeonGeo,
+        new THREE.MeshStandardMaterial({ roughness: 0.82 }),
+        pigeonSpots.length
+      );
+      pigeons.frustumCulled = false;
+      pigeons.castShadow = true;
+      const pigeonColor = new THREE.Color();
+      pigeonSpots.forEach((p, i) => {
+        pigeons.setColorAt(i, pigeonColor.setHex(p.color));
+      });
+      if (pigeons.instanceColor) pigeons.instanceColor.needsUpdate = true;
+      this.pigeonAgents = pigeonSpots;
+      this.pigeonsMesh = pigeons;
+      this.scene.add(pigeons);
+    }
+
     if (leafSpots.length) {
       const leafGeo = new THREE.PlaneGeometry(0.12, 0.07).rotateX(-Math.PI / 2);
       const leaves = new THREE.InstancedMesh(
@@ -2730,6 +2768,24 @@ export class World {
     if (!meshes.length) return;
     this.alightGlbMeshes = meshes;
     for (const mesh of this.alightHumanMeshes ?? []) mesh.visible = false;
+  }
+
+  #updatePigeons(dt) {
+    if (!this.pigeonsMesh || !this.pigeonAgents) return;
+    const dummy = this._pigeonDummy ??= new THREE.Object3D();
+    for (let i = 0; i < this.pigeonAgents.length; i++) {
+      const bird = this.pigeonAgents[i];
+      bird.s += Math.sin(this.time * 0.23 + bird.phase) * dt * bird.speed * 0.2;
+      const lateral = bird.lateral + Math.cos(this.time * 0.31 + bird.phase) * 0.35;
+      const p = this.route.offsetAt(bird.s, lateral, 1.25, new THREE.Vector3());
+      const peck = Math.max(0, Math.sin(this.time * 2.4 + bird.phase)) * 0.035;
+      dummy.position.set(p.x, p.y + 0.02 - peck, p.z);
+      dummy.rotation.set(0, bird.phase + Math.sin(this.time * 0.5 + bird.phase) * 0.4, 0);
+      dummy.scale.setScalar(bird.scale);
+      dummy.updateMatrix();
+      this.pigeonsMesh.setMatrixAt(i, dummy.matrix);
+    }
+    this.pigeonsMesh.instanceMatrix.needsUpdate = true;
   }
 
   #buildSignals() {
@@ -4118,6 +4174,7 @@ export class World {
       if (this.sunDirection) this.waterUniforms.uSunDir.value.copy(this.sunDirection);
     }
     this.#updateBirds(dt);
+    this.#updatePigeons(dt);
 
     for (let i = 0; i < this.clouds.length; i++) {
       const cloud = this.clouds[i];
