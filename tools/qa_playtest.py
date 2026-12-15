@@ -55,6 +55,8 @@ def main():
               return { count: chips.length, overflow: p.scrollWidth > p.clientWidth + 1, lastRight: last.right, right: pr.right };
             }""")
             check("menu: all 5 scenario cards visible", picker["count"] == 5 and not picker["overflow"] and picker["lastRight"] <= picker["right"] + 1, str(picker))
+            special_menu = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const c=g.career; const old=c.bestContractStreak; c.bestContractStreak=3; g.ui.setCareerButton(g.careerUiData()); const shown=!document.getElementById('specialBtn').classList.contains('hidden'); c.bestContractStreak=old; g.ui.setCareerButton(g.careerUiData()); return {shown}; }""")
+            check("menu: elite special service unlocks at 3 streak", special_menu["shown"], str(special_menu))
 
             # Achievements gallery
             page.click("#achievementsBtn")

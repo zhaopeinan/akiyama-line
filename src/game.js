@@ -291,6 +291,7 @@ export class Game {
       onAIDispatch: (action) => this.setAIDispatch(action),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
+      onSpecial: () => this.startSpecialService(),
       onAchievements: () => this.openAchievements(),
       onBuyUpgrade: (id) => this.purchaseUpgrade(id),
       onContinue: () => this.restoreGame(),
@@ -718,6 +719,48 @@ export class Game {
       contractStreak: this.career.contractStreak ?? 0,
       serviceTitle: this.careerTitle(),
     });
+    return true;
+  }
+
+  startSpecialService() {
+    if (this.career.shift) {
+      this.ui.toast('请先完成或放弃当前职业班次', 'warn', 3000);
+      return false;
+    }
+    if ((this.career.bestContractStreak ?? 0) < 3) return false;
+    this.selectScenario('loop');
+    this.startGame();
+    this.specialService = true;
+    this.specialWeather = true;
+    this.specialDemandFactor = 1.5;
+    this.rainMode = true;
+    this.world.setWeather(true);
+    this.audio.setRain(1);
+    this.audio.setMusicTrack('rain');
+    this.train.setRainMode(true);
+    this.ui.setWeatherLabel('rain');
+    const elite = (this.career.bestContractStreak ?? 0) >= 6;
+    if (elite) {
+      this.specialNight = true;
+      this.specialFog = true;
+      this.fogMode = true;
+      this.clockBase = 23 * 3600 + 10 * 60;
+      this.world.setClock(this.clockBase / 3600);
+      this.world.setNightMode(true);
+      this.world.setFogMode(true);
+      this.train.setNightMode(true);
+      this.train.setFogMode(true);
+      this.audio.setMusicTrack('fog');
+      this.ui.setWeatherLabel('fog');
+    }
+    this.serviceContract = {
+      label: elite ? '金牌浓雾专列 · 滞留 ≤ 6 人' : '金牌雷雨专列 · 滞留 ≤ 6 人',
+      bonus: 180,
+      penalty: 90,
+      check: (r) => r.leftBehindTotal <= 6,
+    };
+    this.ui.toast(elite ? '金牌专列 · 深夜浓雾救援 · 客流 +50%' : '金牌专列 · 雷雨高峰 · 客流 +50%', 'warn', 5200);
+    this.ui.setCareerButton?.(this.careerUiData());
     return true;
   }
 

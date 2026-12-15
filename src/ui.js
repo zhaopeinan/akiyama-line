@@ -63,6 +63,7 @@ export class UI {
     });
     $('dailyBtn')?.addEventListener('click', () => callbacks.onDaily?.());
     $('garageBtn')?.addEventListener('click', () => callbacks.onGarage?.());
+    $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('customStartBtn')?.addEventListener('click', () => {
       const settings = {
@@ -423,6 +424,7 @@ export class UI {
     }
     if ($('careerBtnMeta')) $('careerBtnMeta').textContent = `Lv${data.level} · ¥${data.credits}`;
     if ($('careerBtn')) $('careerBtn').title = `资金 ¥${data.credits} · ${data.rank} · 已完成 ${data.services} 班服务`;
+    if ($('specialBtn')) $('specialBtn').classList.toggle('hidden', (data.bestContractStreak ?? 0) < 3);
   }
 
   setAchievementCount(count, total) {
