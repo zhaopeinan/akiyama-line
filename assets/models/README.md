@@ -31,3 +31,20 @@ Not integrated. This is a display/portfolio model, not a game-ready vehicle:
 License attribution required if any derivative is distributed:
 
 > “ЭП2Д ДМЦ” by FunnyLamp9704, licensed under CC BY 4.0.
+
+## Transperth A-series 90s EMU — selected and integrated
+
+- **Source**: https://sketchfab.com/3d-models/transperth-a-series-90s-emu-742f4a075a4d4cb5803ef5dda5ec818e
+- **Author**: Mtafan (Ogfmh), credit to JoTrain
+- **License**: CC BY 4.0
+- **Shipped asset**: `game/transperth_2car.glb`
+- **Geometry**: 132,956 triangles, 6 materials, 12 textures, one `Doors` animation
+- **Dimensions**: 49.22 m × 3.02 m × 3.9 m body (pantograph reaches ~6.18 m)
+- **Transform**: model length is X; runtime rotates each two-car set ±90° so the train runs along Z. Two sets form a four-car, ~99 m train.
+- **Doors**: `Doors` clip is paused and scrubbed from 0 (closed) to 1.52 s (open) by the train's existing `doorProgress`.
+- **Fallback**: if the GLB fails to load, the procedural train exterior remains visible.
+
+Attribution required if this asset or a derivative is distributed:
+
+> “Transperth_a-series_90s_emu” by Mtafan, based on work by JoTrain, licensed under CC BY 4.0.
+
