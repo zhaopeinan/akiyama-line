@@ -1389,6 +1389,9 @@ export class World {
     const puddleSpots = [];
     const leafSpots = [];
     const pigeonSpots = [];
+    const lightConeSpots = [];
+    const lightConeGeo = new THREE.ConeGeometry(1.45, 3.0, 10, 1, true);
+    const lightConeMat = new THREE.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.032, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1592,17 +1595,6 @@ export class World {
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x4c5555, roughness: 0.5, metalness: 0.4 });
       const lampGeo = new THREE.SphereGeometry(0.14, 8, 6);
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xffdfa2 });
-      const lightConeGeo = new THREE.ConeGeometry(1.45, 3.0, 10, 1, true);
-      const lightConeMat = new THREE.MeshBasicMaterial({
-        color: 0xffd8a0,
-        transparent: true,
-        opacity: 0.032,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      });
-      this.stationLightCones ??= [];
       let postIndex = 0;
       for (let s = sStart + 20; s < sEnd - 8; s += 17) {
         const p = this.route.offsetAt(s, 6.7, 0, new THREE.Vector3());
@@ -1612,11 +1604,7 @@ export class World {
         const lamp = new THREE.Mesh(lampGeo, lampMat);
         lamp.position.set(p.x, p.y + 1.25 + 3.18, p.z);
         group.add(lamp);
-        const cone = new THREE.Mesh(lightConeGeo, lightConeMat);
-        cone.position.set(p.x, p.y + 1.25 + 3.18 - 1.5, p.z);
-        cone.renderOrder = 2;
-        group.add(cone);
-        this.stationLightCones.push(cone);
+        lightConeSpots.push(new THREE.Vector3(p.x, p.y + 1.25 + 3.18 - 1.5, p.z));
         if (postIndex === 1) {
           const light = new THREE.PointLight(0xffd8a0, 12, 16, 2);
           light.position.set(p.x, p.y + 3.8, p.z);
@@ -2288,6 +2276,22 @@ export class World {
       });
       this.drainGratesMesh = drains;
       this.scene.add(drains);
+    }
+
+    if (lightConeSpots.length) {
+      const cones = new THREE.InstancedMesh(lightConeGeo, lightConeMat, lightConeSpots.length);
+      cones.frustumCulled = false;
+      cones.renderOrder = 2;
+      lightConeSpots.forEach((p, i) => {
+        dummy.position.copy(p);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        cones.setMatrixAt(i, dummy.matrix);
+      });
+      this.stationLightConeMesh = cones;
+      this.stationLightCones = lightConeSpots;
+      this.scene.add(cones);
     }
 
     if (pigeonSpots.length) {
