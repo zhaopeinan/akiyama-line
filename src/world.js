@@ -1787,21 +1787,40 @@ export class World {
       roof.castShadow = true;
       building.add(roof);
       const winMat = new THREE.MeshBasicMaterial({ color: 0xffd78f });
+      const coolWinMat = new THREE.MeshBasicMaterial({ color: 0xd8e8ff });
+      const winFrameMat = new THREE.MeshBasicMaterial({ color: 0x252b29 });
+      this.buildingWindows = this.buildingWindows ?? 0;
       for (let k = -3; k <= 3; k++) {
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), winMat);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), k % 3 === 0 ? coolWinMat : winMat);
         win.position.set(k * 1.9, 3.0, 3.77);
+        const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.68), winFrameMat);
+        frame.position.copy(win.position);
+        frame.translateZ(-0.012);
+        building.add(frame);
         building.add(win);
         const win2 = win.clone();
         win2.rotation.y = Math.PI;
         win2.position.z = -3.77;
+        const frame2 = frame.clone();
+        frame2.rotation.y = Math.PI;
+        frame2.position.z = -3.77;
+        frame2.translateZ(-0.012);
+        building.add(frame2);
         building.add(win2);
+        this.buildingWindows += 2;
       }
       for (const side of [-1, 1]) {
         for (let k = -1; k <= 1; k++) {
-          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), winMat);
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), k === 1 ? coolWinMat : winMat);
           win.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
           win.position.set(side * 7.52, 3.0, k * 2.2);
+          const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.58), winFrameMat);
+          frame.rotation.copy(win.rotation);
+          frame.position.copy(win.position);
+          frame.translateZ(-0.012);
+          building.add(frame);
           building.add(win);
+          this.buildingWindows++;
         }
       }
       building.position.copy(buildingP);
