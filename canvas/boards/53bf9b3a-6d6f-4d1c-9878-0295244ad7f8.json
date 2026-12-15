@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "nodes": [
+    {
+      "id": "document-efebc0af",
+      "type": "document",
+      "position": {
+        "x": 96,
+        "y": 96
+      },
+      "title": "秋山线 · 设计文档",
+      "data": {
+        "documentId": "d885161e-2dd4-4681-9c82-4f92e726b73a"
+      }
+    }
+  ],
+  "edges": [],
+  "id": "53bf9b3a-6d6f-4d1c-9878-0295244ad7f8"
+}
