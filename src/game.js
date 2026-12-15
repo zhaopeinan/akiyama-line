@@ -38,6 +38,7 @@ const CAREER_UPGRADES = {
   eco: { name: '节能运行包', cost: 400, desc: '每班耗电成本 -30%，提高净收入' },
   brakes: { name: '强化制动片', cost: 650, desc: '常用制动建立快 18%，制动力 +6%' },
   traction: { name: '牵引优化', cost: 800, desc: '最大牵引力 +6%，坡道起步更从容' },
+  suspension: { name: '舒适悬挂', cost: 700, desc: '乘客舒适惩罚 -35%，不良操纵更宽容' },
 };
 
 const INCIDENT_DEFS = {
@@ -632,10 +633,12 @@ export class Game {
           upgrades: Array.isArray(raw.upgrades) ? raw.upgrades.filter((id) => id in CAREER_UPGRADES) : [],
           shift: raw.shift && Array.isArray(raw.shift.scenarios) ? raw.shift : null,
           carryLeftBehind: Math.max(0, Math.min(40, Math.round(raw.carryLeftBehind || 0))),
+          contractStreak: Math.max(0, Math.round(raw.contractStreak || 0)),
+          bestContractStreak: Math.max(0, Math.round(raw.bestContractStreak || 0)),
         };
       }
     } catch { /* ignore */ }
-    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null };
+    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0 };
   }
 
   saveCareer() {
@@ -664,6 +667,8 @@ export class Game {
       credits: this.career.credits,
       xp: this.career.xp,
       services: this.career.services,
+      contractStreak: this.career.contractStreak ?? 0,
+      bestContractStreak: this.career.bestContractStreak ?? 0,
       ...rank,
       nextTitle: rank.nextTitle,
       nextXp: rank.nextXp,
@@ -695,6 +700,7 @@ export class Game {
       options,
       wallet: this.career.credits,
       rank: this.rankInfo(),
+      contractStreak: this.career.contractStreak ?? 0,
     });
     return true;
   }
@@ -754,9 +760,11 @@ export class Game {
     const base = CAREER_PAY[this.scenarioId] ?? 220;
     const currentRank = this.rankInfo();
     const rankBonus = 1 + Math.max(0, currentRank.level - 1) * 0.05;
+    const measuredStreak = contractLabel ? (contractMet ? (this.career.contractStreak ?? 0) + 1 : 0) : (this.career.contractStreak ?? 0);
+    const streakBonus = contractMet ? Math.min(200, measuredStreak * 20) : 0;
     const payout = failed ? 0 : Math.max(0, Math.round(
       (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost) * rankBonus
-    ) + (contractBonus ?? 0));
+    ) + (contractBonus ?? 0) + streakBonus);
     const xp = failed ? 0 : Math.round(30 + avg * 1.15 + (passengerAvg ?? 100) * 0.35);
     const beforeRank = this.rankInfo();
     this.career.credits += payout;
@@ -799,6 +807,8 @@ export class Game {
       }
     }
     this.career.carryLeftBehind = failed ? 0 : Math.min(40, Math.round((leftBehindTotal ?? 0) * 0.6 + (dwellOverruns ?? 0) * 2));
+    this.career.contractStreak = measuredStreak;
+    this.career.bestContractStreak = Math.max(this.career.bestContractStreak ?? 0, measuredStreak);
     this.saveCareer();
     this.ui.setCareerButton?.(this.careerUiData());
     if (failed) this.ui.toast('服务未完成 · 本班收入取消', 'bad', 4200);
@@ -810,9 +820,13 @@ export class Game {
       contractMet,
       contractLabel,
       contractBonus,
+      contractStreak: measuredStreak,
+      streakBonus,
       xp,
       credits: this.career.credits,
       services: this.career.services,
+      contractStreak: this.career.contractStreak ?? 0,
+      bestContractStreak: this.career.bestContractStreak ?? 0,
       level: afterRank.level,
       rank: afterRank.title,
       nextRank: afterRank.nextTitle,
@@ -1390,7 +1404,8 @@ export class Game {
     const leftBehind = waiting - boarding;
     const onboardAfter = this.onboardPassengers - alighting + boarding;
     const segmentJerk = this.train.state.maxJerk ?? 0;
-    const comfortPenalty = clamp(Math.round(Math.max(0, segmentJerk - 2.0) * 2.2), 0, 15);
+    const comfortFactor = this.career.upgrades?.includes('suspension') ? 0.65 : 1;
+    const comfortPenalty = clamp(Math.round(Math.max(0, segmentJerk - 2.0) * 2.2 * comfortFactor), 0, 15);
     this.comfortPenaltySum = (this.comfortPenaltySum ?? 0) + comfortPenalty;
     const satisfaction = clamp(Math.round(
       100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0) - comfortPenalty

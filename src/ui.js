@@ -315,7 +315,7 @@ export class UI {
       if (select) select.value = plan[i] ?? 'loop';
     }
     if ($('careerBriefingMeta')) {
-      $('careerBriefingMeta').textContent = `资金 ¥${data?.wallet ?? 0} · ${data?.rank?.title ?? '见习司机'} Lv${data?.rank?.level ?? 1} · 经验 ${data?.xp ?? 0}/${data?.rank?.nextXp ?? 'MAX'} · 秋雨/夜间/急行收入更高，风险也更高`;
+      $('careerBriefingMeta').textContent = `资金 ¥${data?.wallet ?? 0} · ${data?.rank?.title ?? '见习司机'} Lv${data?.rank?.level ?? 1} · 经验 ${data?.xp ?? 0}/${data?.rank?.nextXp ?? 'MAX'} · 合约连胜 ${data?.contractStreak ?? 0} · 秋雨/夜间/急行收入更高，风险也更高`;
     }
     this.show($('careerModal'));
     this.#guardPanel('.career-panel');
@@ -731,7 +731,7 @@ export class UI {
         let text = career.failed
           ? `服务未完成 · 班次中止 · 本班无收入 · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}`
           : `${career.freight ? '调车结算' : '本班收入'} ¥${career.payout} · +${career.xp} XP · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}${career.rankBonus > 1 ? ` · 职级加成 +${Math.round((career.rankBonus - 1) * 100)}%` : ''}`;
-        if (career.contractLabel) text += ` · 合约「${career.contractLabel}」${career.contractMet ? '达成' : '未达成'}${career.contractBonus ? ` ${career.contractBonus > 0 ? '+' : ''}¥${career.contractBonus}` : ''}`;
+        if (career.contractLabel) text += ` · 合约「${career.contractLabel}」${career.contractMet ? '达成' : '未达成'}${career.contractBonus ? ` ${career.contractBonus > 0 ? '+' : ''}¥${career.contractBonus}` : ''} · 连胜 ${career.contractStreak ?? 0}${career.streakBonus ? ` (+¥${career.streakBonus})` : ''}`;
         if (!career.failed && career.shift?.completed) text += ` · 班次完成，总收入 ¥${career.shift.credits}`;
         else if (!career.failed && career.shift?.hasNext) text += ` · 班次 ${career.shift.index}/${career.shift.total}`;
         $('resultCareer').textContent = text;
