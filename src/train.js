@@ -229,6 +229,9 @@ export class Train {
     this.wheels = [];
     this.wipers = [];
     this.wiperPhase = 0;
+    this.wipersOn = false;
+    this.headlightsOn = true;
+    this.headlightMaterial = null;
     this.rainMode = false;
     this.upgradeSet = new Set();
     this.tractionFactor = 1;
@@ -365,6 +368,18 @@ export class Train {
 
   setRainMode(on) {
     this.rainMode = !!on;
+    if (on) this.wipersOn = true;
+  }
+
+  setHeadlights(on) {
+    this.headlightsOn = !!on;
+    if (this.headlightMaterial) this.headlightMaterial.color.setHex(on ? 0xfff2cf : 0x5b5142);
+    return this.headlightsOn;
+  }
+
+  setWipers(on) {
+    this.wipersOn = !!on;
+    return this.wipersOn;
   }
 
   setNightMode(on) {
@@ -657,6 +672,7 @@ export class Train {
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.8, metalness: 0.2 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1c1d1e, roughness: 0.85, metalness: 0.2 });
     const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfff2cf, toneMapped: false });
+    this.headlightMaterial = headlightMat;
     const taillightMat = new THREE.MeshBasicMaterial({ color: 0xff4a38, toneMapped: false });
 
     this.exterior = new THREE.Group();
@@ -1424,9 +1440,10 @@ export class Train {
     this.#updateCab(dt, false);
     this.shake *= Math.exp(-dt * 7);
     const tunnel = this.state.tunnelFactor;
-    this.headlight.intensity = THREE.MathUtils.lerp(16, 85, tunnel) + (this.rainMode ? 32 : 0) + (this.nightMode ? 62 : 0) + (this.fogMode ? 42 : 0);
-    this.headlightGlow.material.opacity = THREE.MathUtils.lerp(0.25, 0.8, tunnel) + (this.rainMode ? 0.15 : 0) + (this.nightMode ? 0.2 : 0) + (this.fogMode ? 0.18 : 0);
-    this.headlightBeam.material.opacity = tunnel * 0.09 + (this.rainMode ? 0.035 : 0) + (this.nightMode ? 0.045 : 0) + (this.fogMode ? 0.03 : 0);
+    const lightScale = this.headlightsOn ? 1 : 0;
+    this.headlight.intensity = (THREE.MathUtils.lerp(16, 85, tunnel) + (this.rainMode ? 32 : 0) + (this.nightMode ? 62 : 0) + (this.fogMode ? 42 : 0)) * lightScale;
+    this.headlightGlow.material.opacity = (THREE.MathUtils.lerp(0.25, 0.8, tunnel) + (this.rainMode ? 0.15 : 0) + (this.nightMode ? 0.2 : 0) + (this.fogMode ? 0.18 : 0)) * lightScale;
+    this.headlightBeam.material.opacity = (tunnel * 0.09 + (this.rainMode ? 0.035 : 0) + (this.nightMode ? 0.045 : 0) + (this.fogMode ? 0.03 : 0)) * lightScale;
     const rainOpacity = this.rainMode ? 0.34 : 0;
     if (this.rainGlass) {
       this.rainGlass.material.opacity += (rainOpacity - this.rainGlass.material.opacity) * (1 - Math.exp(-dt * 4));
@@ -1472,9 +1489,9 @@ export class Train {
         this.sparkSprite.material.opacity = 0;
       }
     }
-    this.wiperPhase += dt * (this.rainMode ? 4.2 : 0);
+    this.wiperPhase += dt * (this.rainMode && this.wipersOn ? 4.2 : 0);
     for (const wiper of this.wipers) {
-      const sweep = this.rainMode ? Math.sin(this.wiperPhase + (wiper.side > 0 ? 0 : Math.PI)) * 0.68 : 0;
+      const sweep = this.rainMode && this.wipersOn ? Math.sin(this.wiperPhase + (wiper.side > 0 ? 0 : Math.PI)) * 0.68 : 0;
       const target = wiper.base + sweep;
       wiper.pivot.rotation.z += (target - wiper.pivot.rotation.z) * (1 - Math.exp(-dt * 12));
     }

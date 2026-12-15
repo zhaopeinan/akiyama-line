@@ -569,6 +569,10 @@ function installInput() {
       if (!event.repeat) game.shuntAction();
     } else if (key === 'f') {
       if (!event.repeat) game.recoverFault();
+    } else if (key === 'l') {
+      if (!event.repeat) game.toggleHeadlights();
+    } else if (key === 'k') {
+      if (!event.repeat) game.toggleWipers();
     } else if (key === 'g') {
       if (!event.repeat) game.openDispatchConsole();
     }

@@ -216,6 +216,17 @@ def main():
               physical: document.getElementById('hud').classList.contains('cab-view'),
             })""")
             check("cab HUD: dashboard unobstructed", cab_hud["physical"] and cab_hud["left"] == "none" and cab_hud["right"] == "none" and cab_hud["doors"] == "none", str(cab_hud))
+            lights = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game, t=g.train;
+              const a = t.headlightsOn;
+              const b = g.toggleHeadlights();
+              t.updateVisual(0);
+              const intensity = t.headlight.intensity;
+              const c = g.toggleWipers();
+              const wipers = t.wipersOn;
+              g.toggleHeadlights(); g.toggleWipers();
+              return {a, b, intensity, c, wipers};
+            }""")
+            check("cab: headlights and wipers are operable", lights["a"] and not lights["b"] and lights["intensity"] == 0 and lights["c"] and lights["wipers"], str(lights))
 
             reverser = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const before=g.train.state.reverser; const after=g.cycleReverser(); return {before, after}; }""")
             check("P3: reverser locked in passenger service", reverser["before"] == 1 and reverser["after"] == 1, str(reverser))

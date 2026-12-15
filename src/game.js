@@ -1406,6 +1406,18 @@ export class Game {
     return true;
   }
 
+  toggleWipers() {
+    const on = this.train.setWipers(!this.train.wipersOn);
+    this.ui.toast(`雨刷${on ? '开' : '关'}${!this.rainMode ? ' · 当前无雨' : ''}`, 'info', 2200);
+    return on;
+  }
+
+  toggleHeadlights() {
+    const on = this.train.setHeadlights(!this.train.headlightsOn);
+    this.ui.toast(`头灯${on ? '开' : '关'}`, 'info', 1800);
+    return on;
+  }
+
   recoverFault() {
     if (this.mode !== 'running' && this.mode !== 'doors') return false;
     const now = this.clockElapsed;
