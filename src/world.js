@@ -398,6 +398,7 @@ export class World {
     this.#buildLights();
     this.#buildTerrain();
     this.#buildWater();
+    this.#buildBirds();
     this.#buildTrack();
     this.#buildSiding();
     this.#buildCatenary();
@@ -790,6 +791,58 @@ export class World {
     this.water.position.y = 0;
     this.water.receiveShadow = false;
     this.scene.add(this.water);
+  }
+
+  #buildBirds() {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0.05, -0.95, 0.04, 0.32, 0, 0, -0.34,
+      0, 0, 0.05, 0, 0, -0.34, 0.95, 0.04, 0.32,
+    ], 3));
+    geometry.computeVertexNormals();
+    const material = new THREE.MeshBasicMaterial({ color: 0x2b2a27, side: THREE.DoubleSide, fog: true });
+    const count = 12;
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    const agents = [];
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      const agent = {
+        angle: this.rand() * Math.PI * 2,
+        radius: 210 + this.rand() * 230,
+        height: 32 + this.rand() * 38,
+        speed: 0.035 + this.rand() * 0.03,
+        phase: this.rand() * Math.PI * 2,
+        scale: 1.3 + this.rand() * 1.1,
+      };
+      agents.push(agent);
+      dummy.position.set(Math.cos(agent.angle) * agent.radius, agent.height, Math.sin(agent.angle) * agent.radius);
+      dummy.rotation.set(0, -agent.angle, 0);
+      dummy.scale.setScalar(agent.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.birdAgents = agents;
+    this.birdsMesh = mesh;
+    this.scene.add(mesh);
+  }
+
+  #updateBirds(dt) {
+    if (!this.birdsMesh || !this.birdAgents) return;
+    const dummy = this._birdDummy ??= new THREE.Object3D();
+    for (let i = 0; i < this.birdAgents.length; i++) {
+      const bird = this.birdAgents[i];
+      bird.angle += bird.speed * dt;
+      const y = bird.height + Math.sin(this.time * 0.7 + bird.phase) * 2.2;
+      dummy.position.set(Math.cos(bird.angle) * bird.radius, y, Math.sin(bird.angle) * bird.radius);
+      dummy.rotation.set(0, -bird.angle, Math.sin(this.time * 1.4 + bird.phase) * 0.12);
+      dummy.scale.setScalar(bird.scale);
+      dummy.updateMatrix();
+      this.birdsMesh.setMatrixAt(i, dummy.matrix);
+    }
+    this.birdsMesh.instanceMatrix.needsUpdate = true;
   }
 
   #buildSwept(profile, sStart, sEnd, { step = 4, closed = false, material, flat = false, receiveShadow = true, castShadow = false, uvScale = null } = {}) {
@@ -3693,6 +3746,7 @@ export class World {
       this.waterUniforms.uTime.value = this.time;
       if (this.sunDirection) this.waterUniforms.uSunDir.value.copy(this.sunDirection);
     }
+    this.#updateBirds(dt);
 
     for (let i = 0; i < this.clouds.length; i++) {
       const cloud = this.clouds[i];
