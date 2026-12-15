@@ -84,7 +84,7 @@ export class HighSpecTrain {
     let quality = 'balanced';
     try { quality = localStorage.getItem('akiyama-quality') || 'balanced'; } catch { /* storage unavailable */ }
     this.quality = quality;
-    this.textureSize = quality === 'low' ? 512 : 1024;
+    this.textureSize = quality === 'low' ? 512 : (quality === 'balanced' ? 768 : 1024);
     this.onReady = onReady;
     this.onError = onError;
     this.group = new THREE.Group();
@@ -145,7 +145,7 @@ export class HighSpecTrain {
         }
       });
 
-      if (this.quality === 'low') this.#downscaleTextures(template, this.textureSize);
+      if (this.quality !== 'high') this.#downscaleTextures(template, this.textureSize);
 
       const bounds = new THREE.Box3().setFromObject(template);
       const baseY = -bounds.min.y;
@@ -342,33 +342,87 @@ export class HighSpecTrain {
     this.group.add(proxy);
   }
 
+  #makeBellowsTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#20282b';
+    ctx.fillRect(0, 0, 512, 256);
+    for (let x = 0; x < 512; x += 32) {
+      const grad = ctx.createLinearGradient(x, 0, x + 32, 0);
+      grad.addColorStop(0, '#151b1d');
+      grad.addColorStop(0.42, '#39454a');
+      grad.addColorStop(0.72, '#2a3438');
+      grad.addColorStop(1, '#111719');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, 0, 32, 256);
+      ctx.strokeStyle = 'rgba(120, 137, 142, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 14, 0);
+      ctx.lineTo(x + 14, 256);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#4c5a5e';
+    ctx.fillRect(0, 0, 512, 7);
+    ctx.fillRect(0, 249, 512, 7);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1.4, 1);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
   #buildGangway(z, baseY) {
     const mat = new THREE.MeshStandardMaterial({
-      color: 0x121619,
-      roughness: 0.95,
-      metalness: 0.12,
+      color: 0xd5dcda,
+      map: this.#makeBellowsTexture(),
+      roughness: 0.94,
+      metalness: 0.1,
     });
     const bellows = new THREE.Mesh(new THREE.BoxGeometry(2.9, 2.9, 1.45), mat);
     bellows.name = 'gangway-bellows';
     bellows.position.set(0, baseY + 2.35, z);
-    bellows.castShadow = true;
+    bellows.castShadow = false;
     bellows.receiveShadow = true;
     this.group.add(bellows);
 
-    const ribMat = new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: 0.78, metalness: 0.34 });
-    for (let i = -2; i <= 2; i++) {
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x929c9c, roughness: 0.42, metalness: 0.58 });
+    for (const end of [-0.73, 0.73]) {
       for (const side of [-1, 1]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.8, 0.07), ribMat);
-        rib.position.set(side * 1.47, baseY + 2.35, z + i * 0.3);
-        this.group.add(rib);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.95, 0.1), frameMat);
+        post.position.set(side * 1.43, baseY + 2.35, z + end);
+        this.group.add(post);
       }
-      const topRib = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.07, 0.07), ribMat);
-      topRib.position.set(0, baseY + 3.78, z + i * 0.3);
-      this.group.add(topRib);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.1, 0.1), frameMat);
+      top.position.set(0, baseY + 3.8, z + end);
+      this.group.add(top);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.1, 0.1), frameMat);
+      sill.position.set(0, baseY + 0.9, z + end);
+      this.group.add(sill);
+    }
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 1.55), frameMat);
+    roof.position.set(0, baseY + 3.86, z);
+    this.group.add(roof);
+
+    // Continue the red/blue waistlines across the flexible connection.
+    const red = new THREE.MeshBasicMaterial({ color: 0xa8352e, toneMapped: false });
+    const blue = new THREE.MeshBasicMaterial({ color: 0x2c6c9c, toneMapped: false });
+    for (const side of [-1, 1]) {
+      const redLine = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.14, 1.5), red);
+      redLine.position.set(side * 1.475, 1.72, z);
+      this.group.add(redLine);
+      const blueLine = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.07, 1.5), blue);
+      blueLine.position.set(side * 1.477, 1.82, z);
+      this.group.add(blueLine);
     }
 
     // A dark connection box under the bellows hides the two inner couplers.
-    const coupler = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 1.75), mat);
+    const coupler = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 1.75), new THREE.MeshStandardMaterial({ color: 0x151b1d, roughness: 0.92 }));
     coupler.position.set(0, baseY + 0.95, z);
     this.group.add(coupler);
   }
