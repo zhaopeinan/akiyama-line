@@ -475,6 +475,17 @@ def main():
               ai:!!d.world.aiTrain?.visible, aiS:g.aiTrain?.s, platform:document.getElementById('nextStationLabel').textContent,
               event:g.networkEventUsed }; }""")
             check("P4: AI train and platform assignment", p4a["ai"] and "1站台" in p4a["platform"], str(p4a))
+            ai_stop = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game;
+              const st = d.route.stations[2];
+              g.aiTrain.s = d.route.wrapS(st.stopS - 0.5);
+              g.aiTrain.speed = 12; g.aiTrain.dwell = 0;
+              g.updateNetwork(0.02);
+              const dwell = g.aiTrain.dwell, speed = g.aiTrain.speed, next = g.aiTrain.nextStopIndex;
+              g.updateNetwork(14.1);
+              return {dwell, speed, next, afterSpeed:g.aiTrain.speed, afterS:g.aiTrain.s};
+            }""")
+            check("P4: AI train stops at stations", ai_stop["dwell"] > 0 and ai_stop["speed"] == 0 and ai_stop["next"] == 2 and ai_stop["afterSpeed"] == 12, str(ai_stop))
             page.evaluate("() => window.__TRAIN_DEV__.game.triggerNetworkDispatch(400)")
             page.wait_for_timeout(300)
             p4b = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, options:document.querySelectorAll('#incidentModal .incident-option').length})")

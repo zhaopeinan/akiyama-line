@@ -436,6 +436,9 @@ export class Game {
     this.aiTrain = {
       s: this.route.wrapS(startS + 640),
       speed: 12,
+      baseSpeed: 12,
+      dwell: 0,
+      nextStopIndex: null,
       active: true,
     };
     this.world.setAITrain?.(true, this.aiTrain.s);
@@ -445,7 +448,21 @@ export class Game {
   updateNetwork(dt) {
     const ai = this.aiTrain;
     if (!ai || !ai.active) return;
-    ai.s = this.route.wrapS(ai.s + ai.speed * dt);
+    if (ai.dwell > 0) {
+      ai.dwell = Math.max(0, ai.dwell - dt);
+      if (ai.dwell === 0) {
+        ai.s = this.route.wrapS(ai.s + 6);
+        ai.speed = ai.baseSpeed;
+      }
+    } else {
+      ai.s = this.route.wrapS(ai.s + ai.speed * dt);
+      const ahead = this.route.stationAhead(ai.s, false);
+      if (ahead && ahead.distance < 2.5) {
+        ai.speed = 0;
+        ai.dwell = 14;
+        ai.nextStopIndex = ahead.station.index;
+      }
+    }
     this.world.setAITrain?.(true, ai.s);
     if (this.mode !== 'running') return;
     const distance = this.route.ahead(this.train.state.s, ai.s);
@@ -1934,7 +1951,8 @@ export class Game {
     if (incident.network && this.aiTrain) {
       if (option.aiAction === 'pass') {
         this.aiTrain.s = this.route.wrapS(this.train.state.s + 1100);
-        this.aiTrain.speed = 14;
+        this.aiTrain.speed = this.aiTrain.baseSpeed ?? 12;
+        this.aiTrain.dwell = 0;
       } else {
         this.aiTrain.speed = 10;
       }
