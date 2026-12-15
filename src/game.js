@@ -737,6 +737,7 @@ export class Game {
     this.specialWeather = true;
     this.specialDemandFactor = 1.5;
     this.specialTier = (this.career.bestContractStreak ?? 0) >= 6 ? 'night-fog' : 'storm';
+    this.ui.setBestScore?.(this.bestScore());
     this.rainMode = true;
     this.world.setWeather(true);
     this.audio.setRain(1);
@@ -797,6 +798,7 @@ export class Game {
     this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
     this.specialDemandFactor = this.specialService ? 1.4 : 1;
     this.specialTier = this.specialService ? ((this.career.bestContractStreak ?? 0) >= 6 ? 'night-fog' : 'storm') : null;
+    if (this.specialTier) this.ui.setBestScore?.(this.bestScore());
     if (this.specialService) {
       this.specialWeather = true;
       this.rainMode = true;
@@ -846,6 +848,7 @@ export class Game {
     this.specialService = (this.career.bestContractStreak ?? 0) >= 3 && shift.index >= shift.total - 1;
     this.specialDemandFactor = this.specialService ? 1.4 : 1;
     this.specialTier = this.specialService ? ((this.career.bestContractStreak ?? 0) >= 6 ? 'night-fog' : 'storm') : null;
+    if (this.specialTier) this.ui.setBestScore?.(this.bestScore());
     if (this.specialService) {
       this.specialWeather = true;
       this.rainMode = true;
