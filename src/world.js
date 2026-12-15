@@ -1355,6 +1355,7 @@ export class World {
     const seamSpots = [];
     const drainSpots = [];
     const puddleSpots = [];
+    const leafSpots = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1439,6 +1440,17 @@ export class World {
           position: pp,
           scale: 0.55 + this.rand() * 0.9,
           rotation: this.rand() * Math.PI * 2,
+        });
+      }
+      // 秋风落叶
+      for (let k = 0; k < 42; k++) {
+        const ls = sStart + 4 + this.rand() * Math.max(1, sEnd - sStart - 8);
+        const lp = this.route.offsetAt(ls, 2.45 + this.rand() * 6.0, 1.257, new THREE.Vector3());
+        leafSpots.push({
+          position: lp,
+          rotation: this.rand() * Math.PI * 2,
+          scale: 0.7 + this.rand() * 0.8,
+          color: [0xc46a2e, 0xd69a3e, 0x9b4b2c, 0xb58436, 0x7c6b33][Math.floor(this.rand() * 5)],
         });
       }
 
@@ -1990,6 +2002,28 @@ export class World {
       });
       this.drainGratesMesh = drains;
       this.scene.add(drains);
+    }
+
+    if (leafSpots.length) {
+      const leafGeo = new THREE.PlaneGeometry(0.12, 0.07).rotateX(-Math.PI / 2);
+      const leaves = new THREE.InstancedMesh(
+        leafGeo,
+        new THREE.MeshStandardMaterial({ roughness: 0.92, side: THREE.DoubleSide }),
+        leafSpots.length
+      );
+      leaves.frustumCulled = false;
+      const leafColor = new THREE.Color();
+      leafSpots.forEach((p, i) => {
+        dummy.position.copy(p.position);
+        dummy.rotation.set(0, p.rotation, 0);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        leaves.setMatrixAt(i, dummy.matrix);
+        leaves.setColorAt(i, leafColor.setHex(p.color));
+      });
+      if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+      this.leafMesh = leaves;
+      this.scene.add(leaves);
     }
 
     if (puddleSpots.length) {
