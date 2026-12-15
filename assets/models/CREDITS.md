@@ -32,3 +32,19 @@ Attribution required if this asset or a derivative is distributed:
 
 > “Transperth_a-series_90s_emu” by Mtafan, based on work by JoTrain, licensed under CC BY 4.0.
 
+
+
+## Background Posed Humans (station crowd)
+
+- **Author**: Quaternius
+- **Source**: https://quaternius.com/packs/backgroundposedhumans.html
+- **GLB conversions**: https://github.com/bstrauss23/quaternius-models
+- **License**: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+- **Shipped files**: `crowd/Male_Standing.glb`, `Male_Standing_Hips.glb`,
+  `Male_Walking.glb`, `Female_Standing.glb`, `Female_Standing_Hips.glb`,
+  `Female_Walking.glb`
+- **Use**: static posed standing/walking passengers, merged to vertex colours
+  and instanced at runtime. The procedural humanoid remains the fallback and
+  continues to serve seated and alighting passengers.
+
+Credit (optional under CC0): *Background characters by Quaternius (CC0).*

@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { ROUTE, SPEED_FEATURES, TUNING } from './tuning.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -12,6 +13,15 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _scale = new THREE.Vector3(1, 1, 1);
 const dummy = new THREE.Object3D();
+
+const CROWD_GLB_POSES = [
+  { file: 'Male_Standing.glb', shirt: 0x3b4a58 },
+  { file: 'Male_Standing_Hips.glb', shirt: 0x6b3f34 },
+  { file: 'Male_Walking.glb', shirt: 0x495247 },
+  { file: 'Female_Standing.glb', shirt: 0x7a6a50 },
+  { file: 'Female_Standing_Hips.glb', shirt: 0x5a5f66 },
+  { file: 'Female_Walking.glb', shirt: 0x8b5a46 },
+];
 
 // A fuller human silhouette than the old cylinder+sphere crowd: separate coat,
 // trousers, head and hair instanced meshes share one foot-at-origin transform.
@@ -2062,6 +2072,79 @@ export class World {
       this.luggageMesh = luggageMesh;
       this.scene.add(luggageMesh);
     }
+
+    passengerBodies.forEach((agent, index) => { agent.glbPose = index % CROWD_GLB_POSES.length; });
+    this.#loadCrowdGlb(passengerBodies);
+  }
+
+  async #loadCrowdGlb(agents) {
+    if (!agents.length) return;
+    const loader = new GLTFLoader();
+    const loaded = await Promise.all(CROWD_GLB_POSES.map((spec, index) => new Promise((resolve) => {
+      loader.load(
+        new URL(`../assets/models/crowd/${spec.file}`, import.meta.url).href,
+        (gltf) => resolve({ gltf, spec, index }),
+        undefined,
+        () => resolve(null)
+      );
+    })));
+    const meshes = [];
+    const dummy = new THREE.Object3D();
+    for (const entry of loaded) {
+      if (!entry) continue;
+      const { gltf, spec, index } = entry;
+      const parts = [];
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((object) => {
+        if (!object.isMesh || !object.geometry) return;
+        let geo = object.geometry.clone();
+        geo.applyMatrix4(object.matrixWorld);
+        if (geo.index) geo = geo.toNonIndexed();
+        for (const name of Object.keys(geo.attributes)) {
+          if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+        }
+        const count = geo.attributes.position.count;
+        const colors = new Float32Array(count * 3);
+        const material = Array.isArray(object.material) ? object.material[0] : object.material;
+        const source = material?.color ? material.color.clone() : new THREE.Color(0x8a8a8a);
+        if (material?.name === 'Shirt') source.setHex(spec.shirt);
+        for (let i = 0; i < count; i++) {
+          colors[i * 3] = source.r;
+          colors[i * 3 + 1] = source.g;
+          colors[i * 3 + 2] = source.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        parts.push(geo);
+      });
+      if (!parts.length) continue;
+      const geometry = mergeGeometries(parts);
+      if (!geometry) continue;
+      const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 });
+      const candidates = agents.filter((agent) => agent.glbPose === index);
+      if (!candidates.length) continue;
+      const mesh = new THREE.InstancedMesh(geometry, material, candidates.length);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      candidates.forEach((agent, slot) => {
+        agent.glbSlot = slot;
+        const p = this.route.offsetAt(agent.s, agent.lateral, 1.25, new THREE.Vector3());
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, agent.phase, 0);
+        dummy.scale.set(agent.scale * (agent.buildX ?? 1), agent.scale, agent.scale * (agent.buildZ ?? 1));
+        dummy.updateMatrix();
+        mesh.setMatrixAt(slot, dummy.matrix);
+      });
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceMatrix.needsUpdate = true;
+      this.scene.add(mesh);
+      meshes.push(mesh);
+    }
+    if (!meshes.length) return;
+    this.crowdGlbMeshes = meshes;
+    for (const mesh of this.passengerHumanMeshes ?? []) mesh.visible = false;
+    if (this.hatMesh) this.hatMesh.visible = false;
+    if (this.phoneMesh) this.phoneMesh.visible = false;
+    if (this.backpackMesh) this.backpackMesh.visible = false;
   }
 
   #buildSignals() {
@@ -3318,6 +3401,10 @@ export class World {
         dummy.scale.set(scale * (agent.buildX ?? 1), scale, scale * (agent.buildZ ?? 1));
         dummy.updateMatrix();
         for (const mesh of this.passengerHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
+        if (this.crowdGlbMeshes) {
+          const poseMesh = this.crowdGlbMeshes[agent.glbPose];
+          if (poseMesh && agent.glbSlot != null) poseMesh.setMatrixAt(agent.glbSlot, dummy.matrix);
+        }
         if (this.hatMesh) {
           if (agent.hat && scale > 0.2) this.hatMesh.setMatrixAt(i, dummy.matrix);
           else {
@@ -3360,6 +3447,7 @@ export class World {
         }
       }
       for (const mesh of this.passengerHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
+      for (const mesh of this.crowdGlbMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
       if (this.backpackMesh) this.backpackMesh.instanceMatrix.needsUpdate = true;
       if (this.hatMesh) this.hatMesh.instanceMatrix.needsUpdate = true;
       if (this.phoneMesh) this.phoneMesh.instanceMatrix.needsUpdate = true;

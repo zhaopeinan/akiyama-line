@@ -1,0 +1,4 @@
+Background Posed Humans Pack — Quaternius — CC0 1.0 Universal.
+Source: https://quaternius.com/packs/backgroundposedhumans.html
+GLB conversions: https://github.com/bstrauss23/quaternius-models
+Static posed meshes; no armature or animation clips.

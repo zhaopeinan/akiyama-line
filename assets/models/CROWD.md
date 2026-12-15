@@ -2,14 +2,24 @@
 
 The station crowd has two layers:
 
-1. **Current runtime crowd** — a procedural humanoid built from a coat mesh
-   (torso, shoulders, arms), a trousers mesh (hips, legs, shoes), a head mesh
-   (neck, head, ears) and a hair cap. The four parts are instanced separately
-   so each passenger can have an individual coat, trouser, skin and hair
-   colour without extra draw calls. Passengers also vary in height and build.
-2. **A future licensed GLB** — a downloaded character model can replace the
-   procedural silhouette once its licence and import settings are checked in.
-   The game does not yet auto-load a crowd GLB.
+1. **Current runtime crowd** — six static posed human GLBs from Quaternius
+   (CC0) are merged into one vertex-coloured mesh per pose and drawn as
+   instanced meshes: male/female standing, hips and walking poses. They
+   replace the standing procedural silhouettes. The procedural humanoid
+   remains the fallback and is still used for seated and alighting passengers,
+   plus umbrellas and accessories.
+2. **A future licensed GLB** — a downloaded Epic/Fab character can replace
+   the Quaternius pose set once its licence and import settings are checked in.
+
+## Shipped CC0 crowd
+
+- **Pack**: Background Posed Humans by Quaternius
+- **Source**: https://quaternius.com/packs/backgroundposedhumans.html
+- **GLB conversions**: https://github.com/bstrauss23/quaternius-models
+- **Licence**: CC0 1.0 Universal (public domain)
+- **Files**: `assets/models/crowd/*.glb` (six poses)
+- **Note**: static posed meshes, no armature or animation clips; standing
+  poses are scaled to 1.80 m by the converter.
 
 ## Epic-related sources (checked 2026-12-15)
 
