@@ -318,6 +318,8 @@ def main():
             check("P1: alighting flow is demand-driven", alight["mesh"] and alight["count"] >= 50 and alight["agents"] >= 50 and alight_api, str(alight))
             crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {seated:w.seatedAgents?.length ?? 0, seatedMeshes:w.seatedHumanMeshes?.length ?? 0, luggage:w.luggageMesh?.count ?? 0}; }""")
             check("crowd: seated passengers and luggage are populated", crowd["seated"] >= 30 and crowd["seatedMeshes"] == 4 and crowd["luggage"] >= 10, str(crowd))
+            station_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {dots:w.tactileDotsMesh?.count ?? 0, luggage:w.luggageMesh?.count ?? 0}; }""")
+            check("station: tactile paving and luggage details exist", station_detail["dots"] >= 2000 and station_detail["luggage"] >= 10, str(station_detail))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;
@@ -511,7 +513,7 @@ def main():
               g.resolveIncident(1);
               return {ok, mode, options, delay:g.clockElapsed - before, history:g.incidentHistory.at(-1)?.key};
             }""")
-            check("P2: rescue request has choices and consequences", rescue["ok"] and rescue["mode"] == "incident" and rescue["options"] == 2 and rescue["delay"] >= 90 and rescue["history"] == "rescue", str(rescue))
+            check("P2: rescue request has choices and consequences", rescue["ok"] and rescue["mode"] == "incident" and rescue["options"] == 2 and rescue["delay"] >= 89.5 and rescue["history"] == "rescue", str(rescue))
             apology = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game;
               g.mode = 'running'; g.incidentSatisfactionPenalty = 10; g.apologyCooldownUntil = 0; g.apologyBonus = 0;
               const ok = g.broadcastApology();

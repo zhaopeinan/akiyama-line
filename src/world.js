@@ -1228,6 +1228,7 @@ export class World {
     const alightHeads = [];
     const seatedAgents = [];
     const luggageSpots = [];
+    const tactileSpots = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
     const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
@@ -1289,6 +1290,12 @@ export class World {
         sEnd,
         { step: 4, material: new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.85 }) }
       );
+      // 盲道凸点：沿黄色盲道带布置，单次实例化
+      for (let ds = 6; ds < sEnd - sStart - 6; ds += 0.62) {
+        for (const lateral of [2.52, 2.69, 2.86]) {
+          tactileSpots.push(this.route.offsetAt(sStart + ds, lateral, 1.263, new THREE.Vector3()));
+        }
+      }
 
       // 雨棚
       this.#buildSwept(
@@ -1726,6 +1733,23 @@ export class World {
       }
     }
 
+    if (tactileSpots.length) {
+      const dotGeo = new THREE.CylinderGeometry(0.027, 0.031, 0.012, 6);
+      const dotMat = new THREE.MeshStandardMaterial({ color: 0xf0c14f, roughness: 0.78 });
+      const dots = new THREE.InstancedMesh(dotGeo, dotMat, tactileSpots.length);
+      dots.frustumCulled = false;
+      dots.castShadow = false;
+      tactileSpots.forEach((p, i) => {
+        dummy.position.copy(p);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        dots.setMatrixAt(i, dummy.matrix);
+      });
+      this.tactileDotsMesh = dots;
+      this.scene.add(dots);
+    }
+
     const humanMat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 });
     const color = new THREE.Color();
     const makeHumanSet = (agents, parts = humanoid) => {
@@ -1801,7 +1825,10 @@ export class World {
     this.seatedAgents = seatedAgents;
 
     if (luggageSpots.length) {
-      const luggageGeo = new THREE.BoxGeometry(0.26, 0.34, 0.16);
+      const caseBox = new THREE.BoxGeometry(0.26, 0.34, 0.16);
+      const handle = new THREE.BoxGeometry(0.16, 0.04, 0.04);
+      handle.translate(0, 0.2, 0);
+      const luggageGeo = mergeGeometries([caseBox, handle]);
       const luggageMesh = new THREE.InstancedMesh(
         luggageGeo,
         new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.05 }),
@@ -3067,14 +3094,19 @@ export class World {
           if (boardK > 0.9) scale = 0;
         }
         const p = this.route.offsetAt(s, lateral, 1.25, _p);
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(0, agent.phase + (boarding ? boardK * 1.2 : 0), 0);
+        const bob = Math.max(0, Math.sin(this.time * 2.1 + agent.phase)) * 0.008;
+        dummy.position.set(p.x, p.y + bob, p.z);
+        dummy.rotation.set(
+          Math.sin(this.time * 1.15 + agent.phase) * 0.008,
+          agent.phase + (boarding ? boardK * 1.2 : 0),
+          Math.cos(this.time * 0.9 + agent.phase) * 0.009
+        );
         dummy.scale.set(scale * (agent.buildX ?? 1), scale, scale * (agent.buildZ ?? 1));
         dummy.updateMatrix();
         for (const mesh of this.passengerHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
         if (this.passengerUmbrellasMesh) {
           const hasUmbrella = agent.umbrella && scale > 0.2;
-          dummy.position.set(p.x, p.y + 1.82, p.z);
+          dummy.position.set(p.x, p.y + 1.82 + bob, p.z);
           dummy.rotation.set(0, agent.phase + (boarding ? boardK * 0.4 : 0), 0);
           dummy.scale.setScalar(hasUmbrella ? agent.scale : 0);
           dummy.updateMatrix();
