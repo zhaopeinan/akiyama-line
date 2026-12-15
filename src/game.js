@@ -174,6 +174,7 @@ export class Game {
     this.onboardPassengers = 0;
     this.train?.setPassengerLoad?.(0);
     this.comfortPenaltySum = 0;
+    this.leftBehindTotal = 0;
     this.passengersServed = 0;
     this.scheduleArrivals = [];
     this.volumeLevels = { master: 0.7, music: 0.55, voice: 0.9 };
@@ -245,6 +246,7 @@ export class Game {
     this.onboardPassengers = 0;
     this.train?.setPassengerLoad?.(0);
     this.comfortPenaltySum = 0;
+    this.leftBehindTotal = 0;
     this.passengersServed = 0;
     this.passengerHistory = [];
     this.scheduleArrivals = [];
@@ -1429,8 +1431,12 @@ export class Game {
       absErr <= 2 && absPunc <= 20 ? 'good' : absErr <= 5 ? 'warn' : 'bad',
       4200
     );
+    this.leftBehindTotal = (this.leftBehindTotal ?? 0) + leftBehind;
     if (comfortPenalty > 0) {
       this.ui.toast(`车厢里传来小声抱怨：刚才的加减速有点猛 · 舒适度 −${comfortPenalty}`, 'warn', 2800);
+    }
+    if (leftBehind > 0) {
+      this.ui.toast(`站台仍有 ${leftBehind} 名乘客未能上车，将改乘下一班`, 'warn', 3200);
     }
     if (!final && !window.__AKIYAMA_QA__ && !this.incidentUsed && Math.random() < 0.5) {
       const story = ['connection', 'wheelchair', 'railfan'][Math.floor(Math.random() * 3)];
@@ -1545,7 +1551,7 @@ export class Game {
       punc: `${Math.round(puncAvg)} 分`,
       speed: `${Math.round(speedScore)} 分`,
       comfort: `${Math.round(comfort)} 分`,
-      passenger: `${Math.round(passengerAvg)} 分`,
+      passenger: `${Math.round(passengerAvg)} 分${this.leftBehindTotal ? ` · 滞留 ${this.leftBehindTotal} 人` : ''}`,
       score: `${Math.round(total)} / ${scoreMax}`,
       energy: `${energyUsed.toFixed(0)} kWh`,
       scenario: this.scenario.name,
