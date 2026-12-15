@@ -322,6 +322,8 @@ def main():
             check("station: tactile paving and luggage details exist", station_detail["dots"] >= 2000 and station_detail["luggage"] >= 10, str(station_detail))
             surface_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {seams:w.pavingSeamsMesh?.count ?? 0, drains:w.drainGratesMesh?.count ?? 0}; }""")
             check("station: paving seams and drain grates exist", surface_detail["seams"] >= 100 and surface_detail["drains"] >= 20, str(surface_detail))
+            backpack = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {count:w.backpackMesh?.count ?? 0}; }""")
+            check("crowd: some passengers carry backpacks", backpack["count"] >= 20, str(backpack))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

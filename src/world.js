@@ -1712,6 +1712,8 @@ export class World {
           boardEligible: this.rand() < 0.55,
           umbrella: this.rand() < 0.66,
           umbrellaColor: [0x1b2b36, 0x2f3540, 0x4b2e2b, 0x24363a, 0x4a4033][Math.floor(this.rand() * 5)],
+          backpack: this.rand() < 0.38,
+          backpackColor: [0x2c3b4a, 0x4b3c2d, 0x39453a, 0x5a3a35, 0x30343a][Math.floor(this.rand() * 5)],
         });
         passengerHeads.push({ position: headPos, scale, s, lateral, phase });
       }
@@ -1836,6 +1838,27 @@ export class World {
     this.passengerHeadsMesh = waitingCrowd.head;
     this.passengerHumanMeshes = waitingCrowd.list;
     this.passengerAgents = passengerBodies;
+
+    const packBox = new THREE.BoxGeometry(0.28, 0.38, 0.15);
+    const packFlap = new THREE.BoxGeometry(0.24, 0.11, 0.04);
+    packFlap.translate(0, 0.15, 0.075);
+    const backpackMesh = new THREE.InstancedMesh(
+      mergeGeometries([packBox, packFlap]),
+      new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.02 }),
+      passengerBodies.length
+    );
+    backpackMesh.frustumCulled = false;
+    backpackMesh.castShadow = true;
+    passengerBodies.forEach((p, i) => {
+      backpackMesh.setColorAt(i, color.setHex(p.backpackColor ?? 0x30343a));
+      dummy.position.set(0, -50, 0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      backpackMesh.setMatrixAt(i, dummy.matrix);
+    });
+    if (backpackMesh.instanceColor) backpackMesh.instanceColor.needsUpdate = true;
+    this.backpackMesh = backpackMesh;
+    this.scene.add(backpackMesh);
 
     // 雨天站台雨伞：单个 InstancedMesh，避免给每个乘客加 draw call。
     const umbrellaGeo = new THREE.ConeGeometry(0.62, 0.26, 8, 1, true);
@@ -3153,6 +3176,15 @@ export class World {
         dummy.scale.set(scale * (agent.buildX ?? 1), scale, scale * (agent.buildZ ?? 1));
         dummy.updateMatrix();
         for (const mesh of this.passengerHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
+        if (this.backpackMesh) {
+          const hasPack = agent.backpack && scale > 0.2;
+          const yaw = agent.phase + (boarding ? boardK * 1.2 : 0);
+          dummy.position.set(p.x - Math.sin(yaw) * 0.19 * scale, p.y + 1.02 + bob, p.z - Math.cos(yaw) * 0.19 * scale);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.setScalar(hasPack ? scale : 0);
+          dummy.updateMatrix();
+          this.backpackMesh.setMatrixAt(i, dummy.matrix);
+        }
         if (this.passengerUmbrellasMesh) {
           const hasUmbrella = agent.umbrella && scale > 0.2;
           dummy.position.set(p.x, p.y + 1.82 + bob, p.z);
@@ -3163,6 +3195,7 @@ export class World {
         }
       }
       for (const mesh of this.passengerHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
+      if (this.backpackMesh) this.backpackMesh.instanceMatrix.needsUpdate = true;
       if (this.passengerUmbrellasMesh) {
         this.passengerUmbrellasMesh.visible = this.raining;
         this.passengerUmbrellasMesh.instanceMatrix.needsUpdate = true;
