@@ -367,6 +367,26 @@ def main():
             # P2 choices must change train state, not only text
             p2fx = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.incidentUsed=false; g.triggerIncident('traction'); g.resolveIncident(0); const derate=g.derateUntil > g.clockElapsed && g.train.tractionFactor < 1; g.incidentUsed=false; g.triggerIncident('signal'); g.resolveIncident(1); return {derate, limit:g.effectiveLimit(), until:g.incidentLimitUntil}; }""")
             check("P2: incident choices change train state", p2fx["derate"] and p2fx["limit"] == 40 and p2fx["until"] > 0, str(p2fx))
+            p2new = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.incidentUsed = false; g.incident = null; g.mode = 'running';
+              g.triggerIncident('catenary'); g.resolveIncident(0);
+              const cut = g.tractionCutUntil > g.clockElapsed;
+              g.update(1 / 60);
+              const cutFactor = g.train.tractionFactor;
+              g.incidentUsed = false; g.incident = null; g.mode = 'running';
+              g.train.state.v = 20;
+              g.triggerIncident('slip'); g.resolveIncident(1);
+              const vAfter = g.train.state.v;
+              g.incidentUsed = false; g.incident = null; g.mode = 'doors';
+              g.triggerIncident('door'); g.resolveIncident(1);
+              const cap = g.doorCapacityPenalty;
+              g.mode = 'running';
+              return {cut, cutFactor, vAfter, cap};
+            }""")
+            check("P2: catenary cuts traction", p2new["cut"] and p2new["cutFactor"] == 0, str(p2new))
+            check("P2: wheel slip costs speed", p2new["vAfter"] < 20 - 10 / 3.6, str(p2new))
+            check("P2: door isolation reduces capacity", p2new["cap"] == 40, str(p2new))
             narrative = page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               g.incidentUsed = false;

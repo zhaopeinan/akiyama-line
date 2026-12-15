@@ -78,6 +78,30 @@ const INCIDENT_DEFS = {
       { label: '鸣笛并低速通过', detail: '延误 0 秒 · 安全罚款 15 分 · 乘客满意 -8', delay: 0, penalty: 15, satisfaction: -8, danger: true, result: '列车鸣笛低速通过道口，调度记录一次风险操作。' },
     ],
   },
+  catenary: {
+    title: '接触网跳闸',
+    body: '前方接触网失电，列车失去牵引。调度询问你的处置方式。',
+    options: [
+      { label: '降弓重启，惰行通过', detail: '牵引中断 25 秒 · 乘客满意 -2', delay: 0, penalty: 0, satisfaction: -2, tractionCutSec: 25, result: '受电弓重新升起，牵引中断约 25 秒。' },
+      { label: '等待救援供电', detail: '延误约 70 秒 · 乘客满意 +1', delay: 70, penalty: 0, satisfaction: 1, result: '救援供电恢复，列车晚点约 70 秒。' },
+    ],
+  },
+  door: {
+    title: '车门故障 · 无法关闭',
+    body: '关门时 2 号车厢车门卡滞，车门无法正常锁闭。',
+    options: [
+      { label: '手动复位并重新关门', detail: '延误约 15 秒 · 无罚款', delay: 15, penalty: 0, satisfaction: 0, result: '乘务员手动复位车门，重新关门后发车。' },
+      { label: '隔离车门继续运行', detail: '载客上限 -40 · 服务罚款 8 分 · 乘客满意 -6', delay: 0, penalty: 8, satisfaction: -6, capacityPenalty: 40, danger: true, result: '2 号车厢车门被隔离，列车降低载客上限继续运行。' },
+    ],
+  },
+  slip: {
+    title: '轮轨空转',
+    body: '湿轨起步时轮对空转，牵引力下降。',
+    options: [
+      { label: '撒砂并降低牵引档', detail: '牵引限制 8 秒 · 速度损失 6 km/h · 乘客满意 -1', delay: 0, penalty: 0, satisfaction: -1, speedLossKmh: 6, tractionCutSec: 8, result: '撒砂装置工作，列车恢复黏着后继续运行。' },
+      { label: '保持牵引硬撑', detail: '速度损失 15 km/h · 服务罚款 5 分 · 乘客满意 -3', delay: 0, penalty: 5, satisfaction: -3, speedLossKmh: 15, danger: true, result: '轮对持续空转，列车损失速度并触发一次维护记录。' },
+    ],
+  },
   connection: {
     title: '换乘接驳 · 值班员请求',
     body: '站台上有 8 名换乘乘客正在赶来，值班员询问本务是否可以稍等。',
@@ -270,6 +294,8 @@ export class Game {
     this.atpTimer = 0;
     this.atpBraking = false;
     this.derateUntil = 0;
+    this.tractionCutUntil = 0;
+    this.doorCapacityPenalty = 0;
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.train.setRouteInfo(this.routeInfo());
@@ -373,6 +399,8 @@ export class Game {
     this.incidentPenalty = 0;
     this.incidentSatisfactionPenalty = 0;
     this.derateUntil = 0;
+    this.tractionCutUntil = 0;
+    this.doorCapacityPenalty = 0;
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.nextIncidentAt = 35 + Math.random() * 55;
@@ -1548,7 +1576,8 @@ export class Game {
     const carry = this.stopCursor === 0 ? (this.carryLeftBehind ?? 0) : 0;
     const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (this.specialDemandFactor ?? 1) * (0.78 + Math.random() * 0.44)) + carry);
     const alighting = Math.min(this.onboardPassengers, Math.round(this.onboardPassengers * (0.26 + Math.random() * 0.34)));
-    const space = Math.max(0, TRAIN_CAPACITY - (this.onboardPassengers - alighting));
+    const capacity = Math.max(0, TRAIN_CAPACITY - (this.doorCapacityPenalty ?? 0));
+    const space = Math.max(0, capacity - (this.onboardPassengers - alighting));
     const alignFactor = absErr <= 2.5 ? 1 : absErr <= 6 ? 0.9 : absErr <= 12 ? 0.7 : absErr <= 20 ? 0.45 : 0.2;
     const boarding = Math.min(waiting, Math.round(space * alignFactor));
     const leftBehind = waiting - boarding;
@@ -1627,7 +1656,9 @@ export class Game {
       this.ui.toast(`站台仍有 ${leftBehind} 名乘客未能上车，将改乘下一班`, 'warn', 3200);
     }
     if (!final && !window.__AKIYAMA_QA__ && !this.incidentUsed && Math.random() < 0.5) {
-      const story = ['connection', 'wheelchair', 'railfan'][Math.floor(Math.random() * 3)];
+      const stories = ['connection', 'wheelchair', 'railfan'];
+      if (this.doorCapacityPenalty === 0) stories.push('door');
+      const story = stories[Math.floor(Math.random() * stories.length)];
       this.triggerIncident(story);
     }
     if (carry > 0) {
@@ -1764,7 +1795,8 @@ export class Game {
   triggerIncident(type = null) {
     if (this.incidentUsed || this.incident) return false;
     if (this.mode !== 'running' && this.mode !== 'doors') return false;
-    const keys = Object.keys(INCIDENT_DEFS);
+    const keys = ['signal', 'traction', 'passenger', 'crossing', 'catenary'];
+    if (this.rainMode) keys.push('slip');
     const key = type && INCIDENT_DEFS[type] ? type : keys[Math.floor(Math.random() * keys.length)];
     const def = INCIDENT_DEFS[key];
     this.incidentUsed = true;
@@ -1790,6 +1822,16 @@ export class Game {
     if (option.derateSec) {
       this.derateUntil = this.clockElapsed + option.derateSec;
       this.train.tractionFactor = 0.65;
+    }
+    if (option.tractionCutSec) {
+      this.tractionCutUntil = Math.max(this.tractionCutUntil ?? 0, this.clockElapsed + option.tractionCutSec);
+      this.train.tractionFactor = 0;
+    }
+    if (option.speedLossKmh) {
+      this.train.state.v = Math.max(0, this.train.state.v - option.speedLossKmh / 3.6);
+    }
+    if (option.capacityPenalty) {
+      this.doorCapacityPenalty = Math.max(this.doorCapacityPenalty ?? 0, option.capacityPenalty);
     }
     if (option.limitKmh) {
       this.incidentSpeedLimit = option.limitKmh;
@@ -1903,6 +1945,8 @@ export class Game {
       incidentPenalty: this.incidentPenalty,
       incidentSatisfactionPenalty: this.incidentSatisfactionPenalty,
       derateUntil: this.derateUntil,
+      tractionCutUntil: this.tractionCutUntil,
+      doorCapacityPenalty: this.doorCapacityPenalty,
       incidentSpeedLimit: this.incidentSpeedLimit,
       incidentLimitUntil: this.incidentLimitUntil,
       arrivedThisStop: this.arrivedThisStop,
@@ -2004,6 +2048,8 @@ export class Game {
     this.incidentPenalty = Number(save.incidentPenalty) || 0;
     this.incidentSatisfactionPenalty = Number(save.incidentSatisfactionPenalty) || 0;
     this.derateUntil = Number(save.derateUntil) || 0;
+    this.tractionCutUntil = Number(save.tractionCutUntil) || 0;
+    this.doorCapacityPenalty = Number(save.doorCapacityPenalty) || 0;
     this.incidentSpeedLimit = Number(save.incidentSpeedLimit) || 0;
     this.incidentLimitUntil = Number(save.incidentLimitUntil) || 0;
     this.nextIncidentAt = Infinity;
@@ -2166,7 +2212,8 @@ export class Game {
   update(dt) {
     if (this.mode === 'running' || this.mode === 'doors') {
       this.clockElapsed += dt;
-      this.train.tractionFactor = this.clockElapsed < (this.derateUntil ?? 0) ? 0.65 : 1;
+      const tractionCut = this.clockElapsed < (this.tractionCutUntil ?? 0);
+      this.train.tractionFactor = tractionCut ? 0 : this.clockElapsed < (this.derateUntil ?? 0) ? 0.65 : 1;
       this.train.update(dt);
       const st = this.train.state;
       if (this.shuntState) this.updateShunt(dt);
@@ -2326,7 +2373,7 @@ export class Game {
       brakeNotch: st.brakeNotch,
       emergency: st.emergency,
       doorsOpen: st.doorsOpen,
-      safety: st.emergency ? '紧急制动' : this.clockElapsed < (this.derateUntil ?? 0) ? '功率受限' : this.atpBraking ? 'ATP 制动' : 'ATP 监控',
+      safety: st.emergency ? '紧急制动' : this.clockElapsed < (this.tractionCutUntil ?? 0) ? '接触网失电' : this.clockElapsed < (this.derateUntil ?? 0) ? '功率受限' : this.atpBraking ? 'ATP 制动' : 'ATP 监控',
       interlock: st.doorsOpen && st.tractionNotch > 0,
       brakePipe: st.brakePipe,
       brakeCylinder: st.brakeCylinder,
@@ -2371,6 +2418,7 @@ export class Game {
       score: Math.round(this.totalScore),
       clock: formatClock(this.clockBase + this.clockElapsed),
       targetArrival: this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : null,
+      doorCapacityPenalty: this.doorCapacityPenalty ?? 0,
     };
   }
 }
