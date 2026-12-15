@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 117 checks](https://img.shields.io/badge/QA-117%2F117-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 118 checks](https://img.shields.io/badge/QA-118%2F118-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -98,6 +98,7 @@ stores the assets as ordinary files so the game can be served directly by GitHub
 | `J` | Raise / lower the pantograph (traction interlock) |
 | `Y` | Request rescue from dispatch when stopped |
 | `B` | Broadcast a passenger apology |
+| `?` | Show a contextual driving tip |
 | `R` | Reverser (shunting only) |
 | `V` | Cycle views: cab → saloon → exterior → nose |
 | `C` | Photo mode |
@@ -106,7 +107,7 @@ stores the assets as ordinary files so the game can be served directly by GitHub
 | Drag | Look around the cab or saloon / orbit the exterior view |
 | Wheel | Exterior zoom |
 
-Touch controls are available on the bottom of the screen. The HUD switch strip exposes headlights, wipers, cab lighting and pantograph as clickable buttons; the traction/brake notch bars are clickable too, and a station on the route map shows its distance and scheduled arrival.
+Touch controls are available on the bottom of the screen. The HUD switch strip exposes headlights, wipers, cab lighting and pantograph as clickable buttons; the traction/brake notch bars are clickable too, a station on the route map shows its distance and scheduled arrival, and the Tip button offers state-aware driving advice.
 
 ## How it is built
 
@@ -134,7 +135,7 @@ src/
 
 ## Quality
 
-The project ships with **117 headless regression checks** covering boot, the five base scenarios,
+The project ships with **118 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

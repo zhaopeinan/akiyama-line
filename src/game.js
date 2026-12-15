@@ -1469,11 +1469,38 @@ export class Game {
     };
   }
 
+  contextTip() {
+    if (this.mode === 'doors') {
+      return this.train.state.doorsOpen
+        ? '乘客上下车中：停站时间满足后按 T 关门发车。'
+        : '车门已关闭：确认发车信号后按 W 牵引。';
+    }
+    if (this.mode !== 'running') return '开始运行后，提示按钮会根据车速、信号和下一站给出驾驶建议。';
+    const st = this.train.state;
+    if (st.emergency) return '紧急制动已施加：列车停稳后再次按空格缓解。';
+    if (st.v > this.route.limitAt(st.s) + 3) return '当前超速：降低牵引或增加制动，恢复限速。';
+    const target = this.targetStation;
+    if (target) {
+      const distance = this.route.ahead(st.s, target.stopS);
+      if (distance < 80) return `距${target.name}停车标 ${Math.max(0, Math.round(distance))} m：轻制动并对准停车标。`;
+      if (distance < 300) return `前方${target.name}：提前预判制动距离，注意停车标。`;
+    }
+    if (st.v < 0.2) return '列车停稳：按 W 增加牵引起步；到站后按 T 开门。';
+    return '保持限速运行，注意前方信号和线路限速变化。';
+  }
+
+  showTip() {
+    const tip = this.contextTip();
+    this.ui.toast(`提示 · ${tip}`, 'info', 3400);
+    return tip;
+  }
+
   handleCabSwitch(action) {
     if (action === 'headlights') this.toggleHeadlights();
     else if (action === 'wipers') this.toggleWipers();
     else if (action === 'cabLight') this.cycleCabLight();
     else if (action === 'pantograph') this.togglePantograph();
+    else if (action === 'tip') this.showTip();
     this.ui.setCabSwitches?.(this.cabSwitchState());
     return this.cabSwitchState();
   }

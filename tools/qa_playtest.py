@@ -256,6 +256,8 @@ def main():
               return out;
             }""")
             check("HUD: notch bars are clickable", notch["traction"] == 4 and notch["brake"] == 3, str(notch))
+            tip = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const text=g.contextTip(); document.querySelector('[data-cab-switch="tip"]').click(); return {text, toast:document.getElementById('toasts').textContent}; }""")
+            check("HUD: contextual driving tip", len(tip["text"]) >= 8 and "提示" in tip["toast"], str(tip))
 
             reverser = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const before=g.train.state.reverser; const after=g.cycleReverser(); return {before, after}; }""")
             check("P3: reverser locked in passenger service", reverser["before"] == 1 and reverser["after"] == 1, str(reverser))

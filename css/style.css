@@ -1245,6 +1245,7 @@ button { font-family: inherit; }
 .cab-switches { position: absolute; left: 18px; top: 132px; display: flex; flex-direction: column; gap: 5px; z-index: 22; }
 .cab-switches button { width: 76px; min-height: 26px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(7,13,17,0.68); color: var(--muted); font-size: 9.5px; letter-spacing: 0.05em; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .cab-switches button.active { border-color: rgba(242,182,75,0.6); background: rgba(242,182,75,0.12); color: var(--amber); }
+.cab-switches button.tip-switch { border-style: dashed; color: var(--amber-soft); }
 .cab-switches button:active { transform: translateY(1px); }
 @media (max-width: 860px) {
   .cab-switches { left: 10px; top: 108px; flex-direction: row; flex-wrap: wrap; width: 170px; }

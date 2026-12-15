@@ -581,6 +581,8 @@ function installInput() {
       if (!event.repeat) game.requestRescue();
     } else if (key === 'b') {
       if (!event.repeat) game.broadcastApology();
+    } else if (key === '?') {
+      if (!event.repeat) game.showTip();
     } else if (key === 'g') {
       if (!event.repeat) game.openDispatchConsole();
     }
