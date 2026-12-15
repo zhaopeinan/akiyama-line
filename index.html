@@ -359,6 +359,13 @@
             <option value="3">湖畔</option><option value="4">溪桥</option><option value="5">松谷</option>
           </select></label>
         </div>
+        <div class="custom-presets">
+          <input id="customPresetName" type="text" maxlength="24" placeholder="预设名称" aria-label="预设名称" />
+          <button id="customPresetSave" class="btn ghost small" type="button">保存预设</button>
+          <select id="customPresetSelect" aria-label="已保存预设"></select>
+          <button id="customPresetLoad" class="btn ghost small" type="button">载入</button>
+          <button id="customPresetDelete" class="btn ghost small" type="button">删除</button>
+        </div>
         <p class="custom-note">本地双人：司机驾驶，另一人按 G 打开调度台管理 AI 列车。</p>
         <div class="pause-actions">
           <button id="customStartBtn" class="btn primary" type="button">开始运行</button>

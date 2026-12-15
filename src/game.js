@@ -334,6 +334,9 @@ export class Game {
       onIncidentChoice: (index) => this.resolveIncident(index),
       onShuntAction: () => this.shuntAction(),
       onCustomStart: (settings) => this.selectCustom(settings),
+      onCustom: () => this.openCustom(),
+      onCustomSavePreset: (name, settings) => this.saveCustomPreset(name, settings),
+      onCustomDeletePreset: (name) => this.deleteCustomPreset(name),
       onDaily: () => this.selectDaily(),
       onWeekly: () => this.selectWeekly(),
       onAIDispatch: (action) => this.setAIDispatch(action),
@@ -555,6 +558,49 @@ export class Game {
       departStart: null,
       departFiles: {},
     };
+  }
+
+  openCustom() {
+    this.ui.showCustom?.(this.customPresets());
+    return true;
+  }
+
+  customPresets() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-custom-presets') || '[]');
+      return Array.isArray(raw) ? raw.filter((item) => item && typeof item.name === 'string' && item.settings) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  saveCustomPreset(name, settings = {}) {
+    const list = this.customPresets();
+    const label = (name || '').trim().slice(0, 24) || `预设 ${list.length + 1}`;
+    const normalized = {
+      base: settings.base ?? 'loop',
+      weather: settings.weather ?? 'clear',
+      time: settings.time ?? 'dusk',
+      difficulty: settings.difficulty ?? 'standard',
+      start: String(settings.start ?? '0'),
+    };
+    const existing = list.findIndex((item) => item.name === label);
+    const entry = { name: label, settings: normalized, at: Date.now() };
+    if (existing >= 0) list[existing] = entry;
+    else list.unshift(entry);
+    const next = list.slice(0, 8);
+    try { localStorage.setItem('akiyama-custom-presets', JSON.stringify(next)); } catch { /* ignore */ }
+    this.ui.updateCustomPresets?.(next);
+    this.ui.toast?.(`自定义预设已保存 · ${label}`, 'good', 2600);
+    return next;
+  }
+
+  deleteCustomPreset(name) {
+    const next = this.customPresets().filter((item) => item.name !== name);
+    try { localStorage.setItem('akiyama-custom-presets', JSON.stringify(next)); } catch { /* ignore */ }
+    this.ui.updateCustomPresets?.(next);
+    this.ui.toast?.(`自定义预设已删除 · ${name}`, 'info', 2400);
+    return next;
   }
 
   selectCustom(settings = {}) {

@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 94 checks](https://img.shields.io/badge/QA-94%2F94-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 96 checks](https://img.shields.io/badge/QA-96%2F96-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -50,7 +50,7 @@ the right place.
 | **The passengers** | Demand-driven boarding and alighting, dynamic dwell, door alignment, door obstruction, assisted boarding, left-behind passengers and comfort penalties. Passenger mass affects acceleration and braking. |
 | **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, maintenance costs, shunting with brake-hose/cargo-damage/freight contracts, and elite storm/fog specials. |
 | **The network** | AI trains that stop at stations, block occupancy, platform assignment, dispatch choices, red signals and automatic red-light protection. |
-| **The challenges** | Date- and week-seeded services, a local top-five leaderboard for every mode, and same-device driver + dispatcher play. |
+| **The challenges** | Date- and week-seeded services, saved custom-run presets, a local top-five leaderboard for every mode, and same-device driver + dispatcher play. |
 | **The weather** | Dusk, night, rain, dense fog and thunderstorms with lightning, wet-rail adhesion, wipers and headlight beams. |
 | **The presentation** | A CC-BY Transperth A-series exterior re-liveried for Akiyama Line, rotating wheels, animated doors, interior LOD, instanced meshes, a saloon camera and generated music/PA. |
 
@@ -127,7 +127,7 @@ src/
 
 ## Quality
 
-The project ships with **94 headless regression checks** covering boot, the five base scenarios,
+The project ships with **96 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

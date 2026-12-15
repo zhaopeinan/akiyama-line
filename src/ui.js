@@ -50,7 +50,23 @@ export class UI {
     $('doorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
     $('cabDoorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
     $('shuntActionBtn')?.addEventListener('click', () => callbacks.onShuntAction?.());
-    $('customRunBtn')?.addEventListener('click', () => this.showCustom());
+    $('customRunBtn')?.addEventListener('click', () => callbacks.onCustom?.());
+    $('customPresetSave')?.addEventListener('click', () => {
+      const name = $('customPresetName')?.value?.trim() ?? '';
+      callbacks.onCustomSavePreset?.(name, this.customFormSettings());
+    });
+    $('customPresetLoad')?.addEventListener('click', () => {
+      const name = $('customPresetSelect')?.value;
+      const preset = (this.customPresets ?? []).find((item) => item.name === name);
+      if (preset) {
+        this.applyCustomSettings(preset.settings ?? {});
+        if ($('customPresetName')) $('customPresetName').value = preset.name;
+      }
+    });
+    $('customPresetDelete')?.addEventListener('click', () => {
+      const name = $('customPresetSelect')?.value;
+      if (name) callbacks.onCustomDeletePreset?.(name);
+    });
     $('garageList')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-buy]');
       if (button) callbacks.onBuyUpgrade?.(button.dataset.buy);
@@ -68,14 +84,7 @@ export class UI {
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('customStartBtn')?.addEventListener('click', () => {
-      const settings = {
-        base: $('customBase')?.value ?? 'loop',
-        weather: $('customWeather')?.value ?? 'clear',
-        time: $('customTime')?.value ?? 'dusk',
-        difficulty: $('customDifficulty')?.value ?? 'standard',
-        start: $('customStart')?.value ?? '0',
-      };
-      callbacks.onCustomStart?.(settings);
+      callbacks.onCustomStart?.(this.customFormSettings());
     });
     document.querySelectorAll('[data-dispatch]').forEach((button) => {
       button.addEventListener('click', () => callbacks.onAIDispatch?.(button.dataset.dispatch));
@@ -354,19 +363,57 @@ export class UI {
 
   hideCareerBriefing() { this.hide($('careerModal')); }
 
-  showCustom() {
+  showCustom(presets = []) {
+    this.customPresets = Array.isArray(presets) ? presets : [];
     try {
       const saved = JSON.parse(localStorage.getItem('akiyama-custom') || 'null');
-      if (saved) {
-        if ($('customBase') && saved.base) $('customBase').value = saved.base;
-        if ($('customWeather') && saved.weather) $('customWeather').value = saved.weather;
-        if ($('customTime') && saved.time) $('customTime').value = saved.time;
-        if ($('customDifficulty') && saved.difficulty) $('customDifficulty').value = saved.difficulty;
-        if ($('customStart') && saved.start !== undefined) $('customStart').value = String(saved.start);
-      }
+      if (saved) this.applyCustomSettings(saved);
     } catch { /* ignore */ }
+    this.renderCustomPresets();
     this.show($('customModal'));
     this.#guardPanel('.custom-panel');
+  }
+
+  customFormSettings() {
+    return {
+      base: $('customBase')?.value ?? 'loop',
+      weather: $('customWeather')?.value ?? 'clear',
+      time: $('customTime')?.value ?? 'dusk',
+      difficulty: $('customDifficulty')?.value ?? 'standard',
+      start: $('customStart')?.value ?? '0',
+    };
+  }
+
+  applyCustomSettings(settings = {}) {
+    if ($('customBase') && settings.base) $('customBase').value = settings.base;
+    if ($('customWeather') && settings.weather) $('customWeather').value = settings.weather;
+    if ($('customTime') && settings.time) $('customTime').value = settings.time;
+    if ($('customDifficulty') && settings.difficulty) $('customDifficulty').value = settings.difficulty;
+    if ($('customStart') && settings.start !== undefined) $('customStart').value = String(settings.start);
+  }
+
+  renderCustomPresets() {
+    const select = $('customPresetSelect');
+    if (!select) return;
+    select.innerHTML = '';
+    if (!this.customPresets.length) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = '暂无预设';
+      select.appendChild(option);
+      return;
+    }
+    for (const preset of this.customPresets) {
+      const option = document.createElement('option');
+      option.value = preset.name;
+      option.textContent = preset.name;
+      select.appendChild(option);
+    }
+  }
+
+  updateCustomPresets(presets = []) {
+    this.customPresets = Array.isArray(presets) ? presets : [];
+    this.renderCustomPresets();
   }
 
   hideCustom() { this.hide($('customModal')); }
