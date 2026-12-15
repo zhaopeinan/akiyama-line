@@ -432,12 +432,12 @@ function togglePhotoMode() {
 function toggleCamera() {
   if (cameraMode === 'intro' || introCamera) return;
   if (game.mode !== 'running' && game.mode !== 'doors') return;
-  const order = ['cab', 'chase', 'nose'];
+  const order = ['cab', 'saloon', 'chase', 'nose'];
   cameraMode = order[(order.indexOf(cameraMode) + 1) % order.length];
   resetLook();
   ui.setCabView(cameraMode === 'cab');
   train.setCabViewMode(cameraMode === 'cab');
-  const labels = { cab: '驾驶室视角', chase: '车外视角', nose: '车头视角' };
+  const labels = { cab: '驾驶室视角', saloon: '车厢视角', chase: '车外视角', nose: '车头视角' };
   ui.toast(labels[cameraMode], 'info', 1200);
 }
 
@@ -592,7 +592,7 @@ function installInput() {
 
   canvas.addEventListener('pointerdown', (event) => {
     if (game.mode === 'menu' || game.mode === 'paused' || game.mode === 'results') return;
-    if (cameraMode !== 'cab' && cameraMode !== 'chase') return;
+    if (cameraMode !== 'cab' && cameraMode !== 'saloon' && cameraMode !== 'chase') return;
     dragging = true;
     dragStartX = event.clientX;
     dragStartY = event.clientY;
@@ -604,7 +604,7 @@ function installInput() {
     if (!dragging) return;
     const dx = event.clientX - dragStartX;
     const dy = event.clientY - dragStartY;
-    const sens = cameraMode === 'cab' ? TUNING.camera.lookSensitivity : 0.0032;
+    const sens = cameraMode === 'cab' ? TUNING.camera.lookSensitivity : 0.0026;
     look.yaw = THREE.MathUtils.clamp(dragStartLook.yaw - dx * sens, -TUNING.camera.maxYaw, TUNING.camera.maxYaw);
     look.pitch = THREE.MathUtils.clamp(dragStartLook.pitch - dy * sens, -TUNING.camera.maxPitch, TUNING.camera.maxPitch);
   });
@@ -715,6 +715,16 @@ function updateCamera(dt) {
     return;
   }
 
+  if (cameraMode === 'saloon') {
+    const pose = train.getSaloonPose(look);
+    camera.position.copy(pose.position);
+    camera.up.copy(UP);
+    camera.lookAt(pose.target);
+    camera.fov = pose.fov;
+    camera.updateProjectionMatrix();
+    return;
+  }
+
   if (cameraMode === 'chase') {
     const offset = new THREE.Vector3(0, 19.5, 0)
       .addScaledVector(f, -chaseDistance)
@@ -783,7 +793,7 @@ function installDebug() {
     },
     startAt(index = 1, speed = 0) { return game.debugStartAt(index, speed); },
     setView(mode) {
-      if (!['cab', 'chase', 'nose', 'menu'].includes(mode)) return;
+      if (!['cab', 'saloon', 'chase', 'nose', 'menu'].includes(mode)) return;
       cameraMode = mode;
       resetLook();
       if (typeof ui !== 'undefined' && ui) ui.setCabView(mode === 'cab');

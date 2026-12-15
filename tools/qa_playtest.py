@@ -306,6 +306,11 @@ def main():
             page.wait_for_timeout(400)
             photo2 = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, hud:!document.getElementById('hud').classList.contains('hidden')})")
             check("photo: exits to cab HUD", photo2["mode"] == "running" and photo2["hud"], str(photo2))
+            page.evaluate("window.__TRAIN_DEV__.setView('saloon')")
+            page.wait_for_timeout(250)
+            saloon = page.evaluate("""() => { const T=window.__TRAIN_DEV__; return {dist:T.camera.position.distanceTo(T.train.root.position), high:T.train.highSpec.group.visible, cab:document.getElementById('hud').classList.contains('cab-view')}; }""")
+            check("camera: saloon view sits inside the high-spec carriage", saloon["dist"] > 8 and saloon["dist"] < 30 and saloon["high"] and not saloon["cab"], str(saloon))
+            page.evaluate("window.__TRAIN_DEV__.setView('cab')")
 
             # P2 dispatch incident
             incident = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game; const before=g.clockElapsed;

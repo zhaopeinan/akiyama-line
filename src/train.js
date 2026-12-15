@@ -397,6 +397,22 @@ export class Train {
     this.highSpec.group.visible = !far && !this.cabViewMode;
   }
 
+  getSaloonPose(look = { yaw: 0, pitch: 0 }) {
+    const position = this.root.localToWorld(new THREE.Vector3(0, 2.25, 18));
+    const forward = this.forward?.clone().multiplyScalar(-1) ?? new THREE.Vector3(0, 0, 1);
+    const right = this.right?.clone() ?? new THREE.Vector3(1, 0, 0);
+    const yaw = look.yaw ?? 0;
+    const pitch = THREE.MathUtils.clamp(look.pitch ?? 0, -0.55, 0.5);
+    const direction = forward.multiplyScalar(Math.cos(yaw)).addScaledVector(right, Math.sin(yaw));
+    direction.y = Math.tan(pitch);
+    direction.normalize();
+    return {
+      position,
+      target: position.clone().addScaledVector(direction, 20),
+      fov: 64,
+    };
+  }
+
   setCabViewMode(cab) {
     this.cabViewMode = !!cab;
     if (this.frontDetails) this.frontDetails.visible = !cab;
