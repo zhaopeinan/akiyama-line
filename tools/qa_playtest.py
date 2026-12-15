@@ -371,6 +371,8 @@ def main():
             check("world: sun flare adds cinematic depth", flare["exists"] and flare["visible"], str(flare))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
+            wire_verts = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.catenaryWires?.geometry?.attributes?.position?.count ?? 0})""")
+            check("track: catenary droppers are dense enough for close-up", wire_verts["count"] >= 8000, str(wire_verts))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS+15,doorsOpen:false,speed:0}); tr.state.s=st.stopS+15;

@@ -1260,7 +1260,7 @@ export class World {
       points.push(contact[i].x, contact[i].y, contact[i].z, contact[i + 1].x, contact[i + 1].y, contact[i + 1].z);
       points.push(messenger[i].x, messenger[i].y, messenger[i].z, messenger[i + 1].x, messenger[i + 1].y, messenger[i + 1].z);
     }
-    for (let i = 0; i < n; i += 4) {
+    for (let i = 0; i < n; i += 2) {
       points.push(contact[i].x, contact[i].y, contact[i].z, messenger[i].x, messenger[i].y, messenger[i].z);
     }
     const lineGeo = new THREE.BufferGeometry();
@@ -1268,6 +1268,7 @@ export class World {
     const lineMat = new THREE.LineBasicMaterial({ color: 0x32383a, transparent: true, opacity: 0.62 });
     const wires = new THREE.LineSegments(lineGeo, lineMat);
     wires.frustumCulled = false;
+    this.catenaryWires = wires;
     this.scene.add(wires);
     function navLength(arr) { return arr.length; }
   }
