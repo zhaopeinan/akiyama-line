@@ -166,6 +166,7 @@ export class Game {
     this.initialDoors = true;
     this.doorsMinDwell = 0;
     this.dwellTime = 0;
+    this.doorReleaseAt = null;
     this.lastDoorUi = 0;
     this.hudTimer = 0;
     this.lastAlertTime = 0;
@@ -238,6 +239,7 @@ export class Game {
     this.initialDoors = true;
     this.doorsMinDwell = 0;
     this.dwellTime = 0;
+    this.doorReleaseAt = null;
     this.arrivedThisStop = null;
     this.doorsOpen = true;
     this.onboardPassengers = 0;
@@ -830,6 +832,7 @@ export class Game {
     this.targetArrival = null;
     this.doorsMinDwell = 0;
     this.dwellTime = 0;
+    this.doorReleaseAt = null;
     this.arrivedThisStop = null;
     this.world.setShuntWagon?.(true, wagonS);
     this.ui.hideDoors();
@@ -1216,8 +1219,12 @@ export class Game {
       return;
     }
     if (!this.train.state.doorsOpen) {
-      // 恢复异常状态下已关闭的车门：直接按发车处理
-      if (this.arrivedThisStop) this.closeDoorsAndDepart();
+      if (this.arrivedThisStop) {
+        this.train.setDoors(true);
+        this.doorReleaseAt = null;
+        this.audio.doorSound?.(true);
+        this.showDoorsPanel();
+      }
       return;
     }
     if (this.dwellTime < this.doorsMinDwell) {
@@ -1251,7 +1258,7 @@ export class Game {
       alignFactor: arrived.alignFactor ?? 1,
       onboard: this.onboardPassengers,
       minDwell: arrived.minDwell ?? this.doorsMinDwell,
-      doorsOpen: true,
+      doorsOpen: this.train.state.doorsOpen,
       canClose,
       remaining: Math.max(0, this.doorsMinDwell - this.dwellTime),
       note: this.dwellNote(),
@@ -1260,6 +1267,10 @@ export class Game {
 
   dwellNote() {
     const align = this.arrivedThisStop?.alignFactor;
+    if (!this.train.state.doorsOpen) {
+      const limited = align !== undefined && align < 0.9 ? ` · 乘降受限（${Math.round(align * 100)}%）` : '';
+      return `停稳 · 车门释放中，按 T 开门（1.6 秒后自动开启）${limited}`;
+    }
     if (align !== undefined && align < 0.9) {
       return `停车偏差较大 · 部分车门未对准站台，乘降受限（${Math.round(align * 100)}%）`;
     }
@@ -1280,6 +1291,7 @@ export class Game {
     const arrived = this.arrivedThisStop;
     if (!arrived) return;
     this.train.setDoors(false);
+    this.doorReleaseAt = null;
     this.audio.chime();
     this.ui.hideDoors();
     this.ui.showDepartHint(true);
@@ -1394,7 +1406,8 @@ export class Game {
     this.arrivedThisStop = result;
     this.dwellTime = 0;
     this.doorsMinDwell = minDwell;
-    this.train.setDoors(true);
+    this.train.setDoors(false);
+    this.doorReleaseAt = this.clockElapsed + 1.6;
     this.audio.chime();
     this.mode = 'doors';
     this.approachAnnounced = false;
@@ -1789,6 +1802,7 @@ export class Game {
         }
       : null;
     this.mode = save.mode === 'doors' && this.arrivedThisStop ? 'doors' : 'running';
+    this.doorReleaseAt = this.mode === 'doors' && !this.train.state.doorsOpen ? this.clockElapsed + 1.6 : null;
     this.approachAnnounced = false;
     this.lastGuide = null;
     this.lastSignalMap = new Map();
@@ -1991,7 +2005,13 @@ export class Game {
       }
 
       if (this.mode === 'doors') {
-        this.dwellTime += dt;
+        if (!this.train.state.doorsOpen && this.doorReleaseAt != null && this.clockElapsed >= this.doorReleaseAt) {
+          this.train.setDoors(true);
+          this.doorReleaseAt = null;
+          this.audio.doorSound?.(true);
+          this.showDoorsPanel();
+        }
+        if (this.train.state.doorsOpen) this.dwellTime += dt;
         const now = performance.now();
         if (now - this.lastDoorUi > 250) {
           this.lastDoorUi = now;

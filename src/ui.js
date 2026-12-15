@@ -667,7 +667,11 @@ export class UI {
     if ($('cabDoorFlow')) $('cabDoorFlow').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0} · ${data.onboard ?? 0}人`;
     $('doorNote').textContent = data.note;
     const button = $('doorBtn');
-    if (data.doorsOpen && data.canClose === false) {
+    if (!data.doorsOpen) {
+      button.innerHTML = `开启车门 <kbd>T</kbd>`;
+      button.disabled = false;
+      button.style.opacity = '1';
+    } else if (data.canClose === false) {
       button.innerHTML = `上下客中 ${Math.ceil(data.remaining ?? 0)}s`;
       button.disabled = true;
       button.style.opacity = '0.58';

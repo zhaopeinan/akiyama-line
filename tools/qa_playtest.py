@@ -240,6 +240,17 @@ def main():
               return {align:a.alignFactor, boarding:a.boarding, note};
             }""")
             check("P1: poor stop alignment limits boarding", align["align"] < 1 and align["boarding"] >= 0 and "受限" in align["note"], str(align))
+            release = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
+              g.restart();
+              const st=d.route.stations[1]; tr.reset({s:st.stopS,doorsOpen:false,speed:0}); tr.state.s=st.stopS;
+              g.arriveAtTarget();
+              const closed=!tr.state.doorsOpen; const note=document.getElementById('doorNote')?.textContent ?? '';
+              g.toggleDoors();
+              const opened=tr.state.doorsOpen;
+              g.restart();
+              return {closed, opened, note};
+            }""")
+            check("P1: door release is manual before auto-open", release["closed"] and release["opened"] and "车门释放" in release["note"], str(release))
             comfort = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS,doorsOpen:false,speed:0}); tr.state.s=st.stopS; tr.state.maxJerk=8;
