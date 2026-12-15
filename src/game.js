@@ -34,6 +34,10 @@ const CAREER_CONTRACTS = {
   night: { label: '乘客满意 ≥ 90%', bonus: 140, penalty: 70, check: (r) => r.passengerAvg >= 90 },
   fog: { label: '零超速', bonus: 130, penalty: 65, check: (r) => r.overspeedEvents === 0 },
 };
+const CAREER_BADGES = {
+  storm_runner: { name: '雷雨先锋', desc: '完成一次金牌雷雨专列' },
+  night_rescue: { name: '雾夜救援者', desc: '完成一次深夜浓雾救援专列' },
+};
 const CAREER_UPGRADES = {
   eco: { name: '节能运行包', cost: 400, desc: '每班耗电成本 -30%，提高净收入' },
   brakes: { name: '强化制动片', cost: 650, desc: '常用制动建立快 18%，制动力 +6%' },
@@ -644,10 +648,11 @@ export class Game {
           bestContractStreak: Math.max(0, Math.round(raw.bestContractStreak || 0)),
           specialRuns: Math.max(0, Math.round(raw.specialRuns || 0)),
           bestSpecial: Math.max(0, Math.round(raw.bestSpecial || 0)),
+          badges: Array.isArray(raw.badges) ? raw.badges.filter((id) => id in CAREER_BADGES) : [],
         };
       }
     } catch { /* ignore */ }
-    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0, specialRuns: 0, bestSpecial: 0 };
+    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0, specialRuns: 0, bestSpecial: 0, badges: [] };
   }
 
   saveCareer() {
@@ -688,6 +693,7 @@ export class Game {
       contractStreak: this.career.contractStreak ?? 0,
       serviceTitle: this.careerTitle(),
       bestContractStreak: this.career.bestContractStreak ?? 0,
+      badgeCount: this.career.badges?.length ?? 0,
       ...rank,
       nextTitle: rank.nextTitle,
       nextXp: rank.nextXp,
@@ -721,6 +727,7 @@ export class Game {
       rank: this.rankInfo(),
       contractStreak: this.career.contractStreak ?? 0,
       serviceTitle: this.careerTitle(),
+      badgeCount: this.career.badges?.length ?? 0,
     });
     return true;
   }
@@ -935,6 +942,15 @@ export class Game {
     this.career.carryLeftBehind = failed ? 0 : Math.min(40, Math.round((leftBehindTotal ?? 0) * 0.6 + (dwellOverruns ?? 0) * 2));
     this.career.contractStreak = measuredStreak;
     this.career.bestContractStreak = Math.max(this.career.bestContractStreak ?? 0, measuredStreak);
+    let newBadge = null;
+    if (specialTier && !failed) {
+      const badgeId = specialTier === 'night-fog' ? 'night_rescue' : 'storm_runner';
+      this.career.badges ??= [];
+      if (!this.career.badges.includes(badgeId)) {
+        this.career.badges.push(badgeId);
+        newBadge = CAREER_BADGES[badgeId];
+      }
+    }
     if (specialTier) {
       this.career.specialRuns = (this.career.specialRuns ?? 0) + 1;
       this.career.bestSpecial = Math.max(this.career.bestSpecial ?? 0, Math.round(total));
@@ -953,12 +969,14 @@ export class Game {
       contractStreak: measuredStreak,
       streakBonus,
       serviceTitle: this.careerTitle(),
+      specialBonus,
+      specialTier,
+      newBadge,
       xp,
       credits: this.career.credits,
       services: this.career.services,
-      contractStreak: this.career.contractStreak ?? 0,
-      serviceTitle: this.careerTitle(),
       bestContractStreak: this.career.bestContractStreak ?? 0,
+      badgeCount: this.career.badges?.length ?? 0,
       level: afterRank.level,
       rank: afterRank.title,
       nextRank: afterRank.nextTitle,
