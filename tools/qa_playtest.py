@@ -323,7 +323,7 @@ def main():
             check("crowd: CC0 posed human GLBs replace the fallback", glb_crowd["poses"] >= 10 and glb_crowd["total"] >= 100 and glb_crowd["fallbackVisible"] is False, str(glb_crowd))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.seatedGlbMeshes?.length >= 2", timeout=15000)
             seated_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.seatedGlbMeshes.length, total:w.seatedGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.seatedHumanMeshes?.[0]?.visible}; }""")
-            check("crowd: bench passengers also use sitting GLBs", seated_glb["poses"] >= 2 and seated_glb["total"] >= 30 and seated_glb["fallbackVisible"] is False, str(seated_glb))
+            check("crowd: bench passengers also use sitting GLBs", seated_glb["poses"] >= 4 and seated_glb["total"] >= 30 and seated_glb["fallbackVisible"] is False, str(seated_glb))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.alightGlbMeshes?.length >= 2", timeout=15000)
             alight_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.alightGlbMeshes.length, total:w.alightGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.alightHumanMeshes?.[0]?.visible}; }""")
             check("crowd: alighting passengers use walking GLBs", alight_glb["poses"] >= 2 and alight_glb["total"] >= 50 and alight_glb["fallbackVisible"] is False, str(alight_glb))

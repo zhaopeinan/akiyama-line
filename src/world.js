@@ -22,6 +22,8 @@ const CROWD_ALIGHT_POSES = [
 const CROWD_SITTING_POSES = [
   { file: 'Male_Sitting.glb', shirt: 0x4b5566 },
   { file: 'Female_Sitting.glb', shirt: 0x6b4a3a },
+  { file: 'Male_Sitting_Cheering.glb', shirt: 0x5a4a36 },
+  { file: 'Female_Sitting_Cheering.glb', shirt: 0x3f4f5a },
 ];
 
 const CROWD_GLB_POSES = [
