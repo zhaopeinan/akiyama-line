@@ -731,9 +731,39 @@ button { font-family: inherit; }
   .menu-main { max-width: 560px; }
   .title-cn { font-size: clamp(56px, 11vw, 92px); }
 }
+@media (max-width: 1000px) {
+  .menu-actions { flex-wrap: wrap; gap: 8px; }
+  .menu-actions #startBtn { flex: 1 1 100%; }
+  .menu-actions .btn { flex: 1 1 calc(50% - 4px); min-width: 0; }
+}
+@media (max-width: 900px) {
+  .campaign-panel { padding: 18px 20px 16px; }
+  .campaign-list { max-height: 34vh; overflow: auto; }
+  .campaign-level { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .campaign-level em { display: none; }
+}
+@media (max-height: 560px) {
+  .campaign-panel { max-height: 92vh; padding: 14px 18px 12px; }
+  .campaign-panel > h2 { font-size: 20px; }
+  .campaign-panel .modal-sub { margin: 4px 0; font-size: 9px; }
+  .campaign-list { flex: 0 0 64px; height: 64px; min-height: 0; max-height: 64px; overflow: auto; }
+  .campaign-detail { flex: none; margin-top: 7px; padding: 7px 10px; order: 2; }
+  .campaign-detail ul { gap: 1px; }
+  .campaign-detail ul li:nth-child(n+3) { display: none; }
+  .campaign-detail p:last-child { display: none; }
+  .campaign-start { min-height: 38px; margin-top: 7px; order: 1; }
+}
 @media (max-width: 720px) {
   .menu { padding-left: calc(20px + var(--safe-left)); padding-right: calc(20px + var(--safe-right)); }
   .menu-meta { display: none; }
+  .menu-actions { flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .menu-actions #startBtn { flex: 1 1 100%; width: 100%; min-height: 48px; order: -1; }
+  .menu-actions .btn { flex: 1 1 calc(33.333% - 6px); min-width: 0; min-height: 42px; padding: 0 8px; font-size: 11px; }
+  .menu-actions .campaign-btn, .menu-actions .career-btn { flex-direction: row; gap: 5px; }
+  .menu-actions .campaign-btn small, .menu-actions .career-btn small { display: none; }
+  .menu-hints { display: none; }
+  .scenario-actions { flex-wrap: wrap; gap: 6px; }
+  .scenario-actions .btn { flex: 1 1 calc(33.333% - 4px); min-height: 32px; padding: 0 6px; font-size: 9px; }
   .menu-facts { gap: 20px; }
   .fact:nth-child(2), .fact:nth-child(3) { display: none; }
   .line-card { width: 100%; }
@@ -1203,7 +1233,7 @@ button { font-family: inherit; }
 .campaign-btn { flex-direction: column; gap: 2px; padding-left: 16px; padding-right: 16px; }
 .campaign-btn small { font-size: 8px; color: var(--muted); letter-spacing: 0.06em; }
 .campaign-panel { width: min(620px, 94vw); padding: 24px 26px 22px; max-height: 88vh; overflow: auto; }
-.campaign-list { display: grid; gap: 7px; margin-top: 14px; }
+.campaign-list { display: grid; gap: 7px; margin-top: 14px; flex: 0 0 auto; }
 .campaign-level { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.035); color: var(--ink); text-align: left; cursor: pointer; }
 .campaign-level:hover:not(:disabled) { border-color: rgba(242,182,75,0.5); background: rgba(242,182,75,0.07); }
 .campaign-level.locked { opacity: 0.4; cursor: not-allowed; }
@@ -1220,7 +1250,7 @@ button { font-family: inherit; }
 .campaign-level.recommended { border-color: rgba(99,215,155,0.36); }
 .campaign-level.recommended em { color: var(--green); }
 .campaign-env { color: var(--amber-soft) !important; font-size: 9px !important; letter-spacing: 0.06em; }
-.campaign-detail { margin-top: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); }
+.campaign-detail { margin-top: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); flex: 0 0 auto; }
 .campaign-detail:empty { display: none; }
 .campaign-detail-head { display: flex; align-items: baseline; gap: 8px; }
 .campaign-detail-head span { color: var(--amber); font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
@@ -1314,6 +1344,11 @@ button { font-family: inherit; }
 @media (max-width: 860px) {
   .cab-switches { right: 10px; top: auto; bottom: 148px; transform: none; flex-direction: row; flex-wrap: wrap; width: 166px; }
   .cab-switches button { width: auto; padding: 0 7px; }
+}
+@media (max-width: 720px) {
+  .cab-switches { right: 10px; left: auto; top: 282px; bottom: auto; transform: none; flex-direction: row; flex-wrap: nowrap; width: auto; gap: 4px; }
+  .cab-switches button { width: auto; min-height: 30px; padding: 0 6px; font-size: 9px; }
+  .mission-strip em { font-size: 9px; }
 }
 .mission-strip {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px;

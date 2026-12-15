@@ -927,6 +927,11 @@ def main():
             check("campaign: failure feedback names a fixable cause", not failed_campaign["passed"] and len(failed_campaign["tips"]) > 0 and any("停车" in tip or "准点" in tip for tip in failed_campaign["tips"]), str(failed_campaign))
             celebration = page.evaluate("""() => { const ui=window.__TRAIN_DEV__.game.ui; ui.celebrate({title:'测试关卡', stars:2}); const root=document.getElementById('celebration'); const result={pieces:root.querySelectorAll('.confetti').length, text:root.textContent, visible:!root.classList.contains('hidden')}; root.classList.add('hidden'); return result; }""")
             check("campaign: clear celebration shows stars and confetti", celebration["visible"] and celebration["pieces"] >= 20 and "★★" in celebration["text"], str(celebration))
+            page.set_viewport_size({"width": 844, "height": 390})
+            page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.ui.hideCampaign(); g.ui.hideCoach(); g.ui.showMenu(); }""")
+            page.wait_for_timeout(250)
+            menu_layout = page.evaluate("""() => { const r=s=>document.querySelector(s).getBoundingClientRect(); const a=r('#startBtn'), b=r('#campaignBtn'), c=r('#helpBtn'), d=r('#careerBtn'); return {startBottom:Math.round(a.bottom), campaignTop:Math.round(b.top), campaignRight:Math.round(b.right), helpLeft:Math.round(c.left), careerTop:Math.round(d.top), overlap:a.bottom > b.top + 1 || b.right > c.left + 1 || c.bottom > d.top + 1}; }""")
+            check("mobile: landscape menu actions stack without overlap", not menu_layout["overlap"] and menu_layout["startBottom"] <= menu_layout["campaignTop"] + 1 and menu_layout["campaignRight"] <= menu_layout["helpLeft"] + 1, str(menu_layout))
 
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))
             browser.close()
