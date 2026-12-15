@@ -1233,10 +1233,11 @@ button { font-family: inherit; }
 .campaign-btn { flex-direction: column; gap: 2px; padding-left: 16px; padding-right: 16px; }
 .campaign-btn small { font-size: 8px; color: var(--muted); letter-spacing: 0.06em; }
 .campaign-panel { width: min(620px, 94vw); padding: 24px 26px 22px; max-height: 88vh; overflow: auto; }
-.campaign-list { display: grid; gap: 7px; margin-top: 14px; flex: 0 0 auto; }
+#campaignModal, #campaignModal .campaign-panel { animation: none; }
+.campaign-list { display: grid; gap: 7px; margin-top: 14px; flex: 0 0 auto; max-height: clamp(200px, 32vh, 380px); overflow: auto; }
 .campaign-level { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.035); color: var(--ink); text-align: left; cursor: pointer; }
 .campaign-level:hover:not(:disabled) { border-color: rgba(242,182,75,0.5); background: rgba(242,182,75,0.07); }
-.campaign-level.locked { opacity: 0.4; cursor: not-allowed; }
+.campaign-level.locked { opacity: 0.4; cursor: pointer; }
 .campaign-level.complete { border-color: rgba(99,215,155,0.35); }
 .campaign-num { font-family: var(--mono); font-size: 12px; color: var(--amber-soft); }
 .campaign-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

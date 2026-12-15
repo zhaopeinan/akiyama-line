@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 130 checks](https://img.shields.io/badge/QA-130%2F130-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 131 checks](https://img.shields.io/badge/QA-131%2F131-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -61,6 +61,10 @@ the right place.
 | <img src="docs/media/cab.jpg" alt="Driver's cab with TCMS and timetable displays" width="100%"> | <img src="docs/media/saloon.jpg" alt="Passenger saloon with seats and interior lighting" width="100%"> |
 | **Main menu** | **Exterior view** |
 | <img src="docs/media/menu.jpg" alt="Akiyama Line main menu" width="100%"> | <img src="docs/media/chase.jpg" alt="Akiyama Line four-car train from outside" width="100%"> |
+
+<img src="docs/media/campaign.jpg" alt="Ten-level campaign screen with required goals, stars and a start button" width="100%">
+
+<sub>The ten-level campaign: one stage at a time, required goals to pass, optional goals for stars.</sub>
 
 ## Quick start
 
@@ -135,7 +139,7 @@ src/
 
 ## Quality
 
-The project ships with **130 headless regression checks** covering boot, the five base scenarios,
+The project ships with **131 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

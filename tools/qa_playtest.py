@@ -932,6 +932,8 @@ def main():
             page.wait_for_timeout(250)
             menu_layout = page.evaluate("""() => { const r=s=>document.querySelector(s).getBoundingClientRect(); const a=r('#startBtn'), b=r('#campaignBtn'), c=r('#helpBtn'), d=r('#careerBtn'); return {startBottom:Math.round(a.bottom), campaignTop:Math.round(b.top), campaignRight:Math.round(b.right), helpLeft:Math.round(c.left), careerTop:Math.round(d.top), overlap:a.bottom > b.top + 1 || b.right > c.left + 1 || c.bottom > d.top + 1}; }""")
             check("mobile: landscape menu actions stack without overlap", not menu_layout["overlap"] and menu_layout["startBottom"] <= menu_layout["campaignTop"] + 1 and menu_layout["campaignRight"] <= menu_layout["helpLeft"] + 1, str(menu_layout))
+            mobile_campaign = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.ui.showCampaign(g.campaignUiData()); const p=document.querySelector('.campaign-panel').getBoundingClientRect(), b=document.getElementById('campaignStartBtn').getBoundingClientRect(), l=document.getElementById('campaignList').getBoundingClientRect(); const result={startBottom:Math.round(b.bottom), panelBottom:Math.round(p.bottom), listH:Math.round(l.height)}; g.ui.hideCampaign(); return result; }""")
+            check("mobile: campaign start stays visible in short landscape", mobile_campaign["listH"] > 0 and mobile_campaign["startBottom"] <= mobile_campaign["panelBottom"] + 1, str(mobile_campaign))
 
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))
             browser.close()
