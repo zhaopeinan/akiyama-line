@@ -2023,6 +2023,18 @@ export class World {
         const mapFace = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 1.16), new THREE.MeshBasicMaterial({ map: mapTex, toneMapped: false }));
         mapFace.position.set(0, 2.55, 0.04);
         mapGroup.add(mapFace);
+        const mapGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          color: 0x8fd6cf,
+          transparent: true,
+          opacity: 0.1,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        }));
+        mapGlow.scale.set(3.2, 1.8, 1);
+        mapGlow.position.set(0, 2.55, -0.04);
+        mapGroup.add(mapGlow);
+        this.routeMapGlows = (this.routeMapGlows ?? 0) + 1;
         for (const x of [-1.1, 1.1]) {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0x3b4445, roughness: 0.55, metalness: 0.4 }));
           post.position.set(x, 1.3, 0);
