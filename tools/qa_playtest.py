@@ -465,6 +465,8 @@ def main():
             check("camera: saloon view sits inside the high-spec carriage", saloon["dist"] > 5 and saloon["dist"] < 30 and saloon["high"] and not saloon["cab"], str(saloon))
             saloon_people = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; t.setPassengerLoad(120); const r={occ:t.saloonOccupancy, group:t.saloonGroup?.visible, bodies:t.saloonBodies?.visible, heads:t.saloonHeads?.visible}; t.setPassengerLoad(0); return r; }""")
             check("camera: saloon seats show onboard passengers", saloon_people["occ"] > 0 and saloon_people["group"] and saloon_people["bodies"] and saloon_people["heads"], str(saloon_people))
+            saloon_detail = page.evaluate("""() => ({hairs:window.__TRAIN_DEV__.train.saloonHairs?.count ?? 0})""")
+            check("saloon: seated passengers include hair layers", saloon_detail["hairs"] >= 40, str(saloon_detail))
             page.evaluate("window.__TRAIN_DEV__.setView('cab')")
 
             # P2 dispatch incident

@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { TRAIN, TUNING } from './tuning.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { HighSpecTrain } from './highSpecTrain.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -421,18 +422,41 @@ export class Train {
 
   #buildSaloonPassengers() {
     const count = 40;
-    const bodyGeo = new THREE.CapsuleGeometry(0.155, 0.36, 3, 6);
-    const headGeo = new THREE.SphereGeometry(0.115, 8, 6);
+    const place = (geo, x, y, z, rx = 0, rz = 0) => {
+      if (rx) geo.rotateX(rx);
+      if (rz) geo.rotateZ(rz);
+      geo.translate(x, y, z);
+      return geo;
+    };
+    const coatGeo = mergeGeometries([
+      place(new THREE.CylinderGeometry(0.2, 0.17, 0.42, 8), 0, 0.28, 0),
+      place(new THREE.SphereGeometry(0.12, 8, 6), -0.15, 0.46, 0),
+      place(new THREE.SphereGeometry(0.12, 8, 6), 0.15, 0.46, 0),
+      place(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 6), -0.21, 0.28, 0.05, 0.2, 0.1),
+      place(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 6), 0.21, 0.28, 0.05, 0.2, -0.1),
+    ]);
+    const headGeo = mergeGeometries([
+      place(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6), 0, 0.55, 0),
+      place(new THREE.SphereGeometry(0.125, 10, 8).scale(0.92, 1.1, 0.95), 0, 0.69, 0),
+      place(new THREE.SphereGeometry(0.03, 6, 5), -0.115, 0.69, 0),
+      place(new THREE.SphereGeometry(0.03, 6, 5), 0.115, 0.69, 0),
+    ]);
+    const hairGeo = place(new THREE.SphereGeometry(0.13, 10, 5, 0, Math.PI * 2, 0, Math.PI * 0.58).scale(0.96, 1.08, 0.98), 0, 0.73, 0);
     const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02 });
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xc7a58a, roughness: 0.8 });
-    this.saloonBodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
+    const headMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+    const hairMat = new THREE.MeshStandardMaterial({ roughness: 0.92 });
+    this.saloonBodies = new THREE.InstancedMesh(coatGeo, bodyMat, count);
     this.saloonHeads = new THREE.InstancedMesh(headGeo, headMat, count);
-    this.saloonBodies.castShadow = false;
-    this.saloonHeads.castShadow = false;
-    this.saloonBodies.frustumCulled = false;
-    this.saloonHeads.frustumCulled = false;
+    this.saloonHairs = new THREE.InstancedMesh(hairGeo, hairMat, count);
+    this.saloonHumanMeshes = [this.saloonBodies, this.saloonHeads, this.saloonHairs];
+    for (const mesh of this.saloonHumanMeshes) {
+      mesh.castShadow = false;
+      mesh.frustumCulled = false;
+    }
     this.saloonSeats = [];
     const coats = [0x3b4a58, 0x6b3f34, 0x495247, 0x7a6a50, 0x32353b, 0x5a5f66, 0x8b5a46];
+    const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
+    const hairs = [0x1d1a17, 0x2f241c, 0x4a3526, 0x6b5641, 0x3a2e2a];
     const starts = [0, 24.6, 49.8, 74.4];
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
@@ -442,25 +466,24 @@ export class Train {
         for (const side of [-1, 1]) {
           const z = start + 4.2 + row * 3.55;
           const x = side * 0.82;
-          dummy.position.set(x, 1.55, z);
+          dummy.position.set(x, 1.32, z);
           dummy.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0);
           dummy.scale.setScalar(0);
           dummy.updateMatrix();
-          this.saloonBodies.setMatrixAt(i, dummy.matrix);
+          for (const mesh of this.saloonHumanMeshes) mesh.setMatrixAt(i, dummy.matrix);
           this.saloonBodies.setColorAt(i, color.setHex(coats[(i * 3) % coats.length]));
-          dummy.position.y = 1.95;
-          dummy.updateMatrix();
-          this.saloonHeads.setMatrixAt(i, dummy.matrix);
-          this.saloonSeats.push({ x, y: 1.55, z, side, baseRotation: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
+          this.saloonHeads.setColorAt(i, color.setHex(skins[(i * 2) % skins.length]));
+          this.saloonHairs.setColorAt(i, color.setHex(hairs[(i * 3 + 1) % hairs.length]));
+          this.saloonSeats.push({ x, y: 1.32, z, side, baseRotation: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
           i++;
         }
       }
     }
-    this.saloonBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.saloonHeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.saloonBodies.instanceColor.needsUpdate = true;
-    this.saloonGroup.add(this.saloonBodies);
-    this.saloonGroup.add(this.saloonHeads);
+    for (const mesh of this.saloonHumanMeshes) {
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      this.saloonGroup.add(mesh);
+    }
     this.saloonGroup.visible = false;
   }
 
@@ -475,13 +498,9 @@ export class Train {
       dummy.rotation.set(0, seat.baseRotation, 0);
       dummy.scale.setScalar(i < visible ? 1 : 0);
       dummy.updateMatrix();
-      this.saloonBodies.setMatrixAt(i, dummy.matrix);
-      dummy.position.y = 1.95;
-      dummy.updateMatrix();
-      this.saloonHeads.setMatrixAt(i, dummy.matrix);
+      for (const mesh of this.saloonHumanMeshes) mesh.setMatrixAt(i, dummy.matrix);
     }
-    this.saloonBodies.instanceMatrix.needsUpdate = true;
-    this.saloonHeads.instanceMatrix.needsUpdate = true;
+    for (const mesh of this.saloonHumanMeshes) mesh.instanceMatrix.needsUpdate = true;
     this.saloonGroup.visible = visible > 0;
   }
 
