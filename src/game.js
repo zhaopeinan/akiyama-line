@@ -299,6 +299,8 @@ export class Game {
     this.doorObstructionCooldown = 0;
     this.doorObstructions = 0;
     this.platformAssistExtra = 0;
+    this.redLightEvents = 0;
+    this.redLightPassed = new Set();
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.train.setRouteInfo(this.routeInfo());
@@ -407,6 +409,8 @@ export class Game {
     this.doorObstructionCooldown = 0;
     this.doorObstructions = 0;
     this.platformAssistExtra = 0;
+    this.redLightEvents = 0;
+    this.redLightPassed = new Set();
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
     this.nextIncidentAt = 35 + Math.random() * 55;
@@ -2056,6 +2060,8 @@ export class Game {
       doorCapacityPenalty: this.doorCapacityPenalty,
       doorObstructionCooldown: this.doorObstructionCooldown,
       doorObstructions: this.doorObstructions,
+      redLightEvents: this.redLightEvents,
+      redLightPassed: [...(this.redLightPassed ?? [])],
       incidentSpeedLimit: this.incidentSpeedLimit,
       incidentLimitUntil: this.incidentLimitUntil,
       arrivedThisStop: this.arrivedThisStop,
@@ -2161,6 +2167,8 @@ export class Game {
     this.doorCapacityPenalty = Number(save.doorCapacityPenalty) || 0;
     this.doorObstructionCooldown = Number(save.doorObstructionCooldown) || 0;
     this.doorObstructions = Number(save.doorObstructions) || 0;
+    this.redLightEvents = Number(save.redLightEvents) || 0;
+    this.redLightPassed = new Set(Array.isArray(save.redLightPassed) ? save.redLightPassed : []);
     this.incidentSpeedLimit = Number(save.incidentSpeedLimit) || 0;
     this.incidentLimitUntil = Number(save.incidentLimitUntil) || 0;
     this.nextIncidentAt = Infinity;
@@ -2250,11 +2258,47 @@ export class Game {
         if (target && sig.stationIndex === target.index && targetDistance < 900) states.set(sig.id, 'yellow');
         else states.set(sig.id, 'green');
       } else {
-        if (target && targetDistance < 600) states.set(sig.id, 'yellow');
-        else states.set(sig.id, 'green');
+        let aspect = 'green';
+        if (target && targetDistance < 600) aspect = 'yellow';
+        const ai = this.aiTrain;
+        if (ai) {
+          const aiAhead = this.route.ahead(this.train.state.s, ai.s);
+          const sigAhead = this.route.ahead(this.train.state.s, sig.s);
+          if (aiAhead > sigAhead && aiAhead - sigAhead < 400) aspect = 'red';
+        }
+        states.set(sig.id, aspect);
       }
     }
     return states;
+  }
+
+  checkRedLight(sBefore, states = this.signalStates()) {
+    if (!states || this.shuntState || this.train.state.v < 0.5) return;
+    const sAfter = this.train.state.s;
+    for (const sig of this.route.signals) {
+      if (states.get(sig.id) !== 'red') continue;
+      if (this.redLightPassed?.has(sig.id)) continue;
+      const before = this.route.signedDelta(sig.s, sBefore);
+      const after = this.route.signedDelta(sig.s, sAfter);
+      if (before > 0 && after <= 0 && before < 80) {
+        this.redLightPassed.add(sig.id);
+        this.applyRedLightPenalty(sig);
+      }
+    }
+  }
+
+  applyRedLightPenalty(sig = null) {
+    this.redLightEvents = (this.redLightEvents ?? 0) + 1;
+    this.incidentPenalty = (this.incidentPenalty ?? 0) + 30;
+    this.incidentSatisfactionPenalty = (this.incidentSatisfactionPenalty ?? 0) + 10;
+    if (!this.train.state.emergency) {
+      this.train.toggleEmergency();
+      this.emergencyCount += 1;
+      this.audio?.emergencyHiss?.();
+    }
+    this.audio?.alertBeep?.();
+    this.ui.toast(`闯红灯${sig ? ` · 信号 ${sig.id + 1}` : ''} · 自动防护紧急制动 · 安全罚款 30 分`, 'bad', 5000);
+    this.updateHud(this.signalStates());
   }
 
   nextSignalInfo(states) {
@@ -2325,8 +2369,11 @@ export class Game {
       this.clockElapsed += dt;
       const tractionCut = this.clockElapsed < (this.tractionCutUntil ?? 0);
       this.train.tractionFactor = tractionCut ? 0 : this.clockElapsed < (this.derateUntil ?? 0) ? 0.65 : 1;
+      const sBefore = this.train.state.s;
+      const signalBefore = this.signalStates();
       this.train.update(dt);
       const st = this.train.state;
+      if (this.mode === 'running' && !this.shuntState) this.checkRedLight(sBefore, signalBefore);
       if (this.shuntState) this.updateShunt(dt);
       else this.updateNetwork(dt);
       if (this.mode === 'running' && this.targetArrival == null && st.tractionNotch > 0 && this.targetStation) {
@@ -2531,6 +2578,7 @@ export class Game {
       targetArrival: this.targetArrival != null ? formatClock(this.clockBase + this.targetArrival) : null,
       doorCapacityPenalty: this.doorCapacityPenalty ?? 0,
       doorObstructions: this.doorObstructions ?? 0,
+      redLightEvents: this.redLightEvents ?? 0,
     };
   }
 }

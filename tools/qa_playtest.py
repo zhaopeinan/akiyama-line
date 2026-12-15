@@ -486,6 +486,32 @@ def main():
               return {dwell, speed, next, afterSpeed:g.aiTrain.speed, afterS:g.aiTrain.s};
             }""")
             check("P4: AI train stops at stations", ai_stop["dwell"] > 0 and ai_stop["speed"] == 0 and ai_stop["next"] == 2 and ai_stop["afterSpeed"] == 12, str(ai_stop))
+            signal_red = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game;
+              g.selectScenario('loop'); g.startGame();
+              const sig = d.route.signals.find((s) => s.type === 'block');
+              g.train.state.s = d.route.wrapS(sig.s - 100);
+              g.aiTrain = {s:d.route.wrapS(sig.s + 100), speed:0, baseSpeed:0, dwell:0, active:true};
+              return {aspect:g.signalStates().get(sig.id), id:sig.id};
+            }""")
+            check("P2: occupied block shows red", signal_red["aspect"] == "red", str(signal_red))
+            red_light = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game;
+              g.selectScenario('loop'); g.startGame();
+              const sig = d.route.signals.find((s) => s.type === 'block');
+              const before = d.route.wrapS(sig.s - 10);
+              const after = d.route.wrapS(sig.s + 10);
+              g.train.state.s = before;
+              g.aiTrain = {s:d.route.wrapS(sig.s + 100), speed:0, baseSpeed:0, dwell:0, active:true};
+              const states = g.signalStates();
+              g.train.state.s = after;
+              g.train.state.v = 5;
+              g.incidentPenalty = 0; g.redLightEvents = 0; g.redLightPassed = new Set();
+              g.train.state.emergency = false; g.emergencyCount = 0;
+              g.checkRedLight(before, states);
+              return {events:g.redLightEvents, penalty:g.incidentPenalty, emergency:g.train.state.emergency, count:g.emergencyCount, passed:[...g.redLightPassed]};
+            }""")
+            check("P2: passing red signal trips protection", red_light["events"] == 1 and red_light["penalty"] >= 30 and red_light["emergency"] and red_light["count"] >= 1, str(red_light))
             page.evaluate("() => window.__TRAIN_DEV__.game.triggerNetworkDispatch(400)")
             page.wait_for_timeout(300)
             p4b = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, options:document.querySelectorAll('#incidentModal .incident-option').length})")
