@@ -251,6 +251,18 @@ def main():
               return {closed, opened, note};
             }""")
             check("P1: door release is manual before auto-open", release["closed"] and release["opened"] and "车门释放" in release["note"], str(release))
+            overstay = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
+              g.restart();
+              const st=d.route.stations[1]; tr.reset({s:st.stopS,doorsOpen:false,speed:0}); tr.state.s=st.stopS;
+              g.arriveAtTarget();
+              g.dwellTime = g.doorsMinDwell + 20;
+              const before = g.incidentPenalty ?? 0;
+              g.closeDoorsAndDepart();
+              const penalty = (g.incidentPenalty ?? 0) - before;
+              g.restart();
+              return {penalty};
+            }""")
+            check("P1: prolonged door opening incurs a service penalty", overstay["penalty"] > 0, str(overstay))
             comfort = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
               g.restart();
               const st=d.route.stations[1]; tr.reset({s:st.stopS,doorsOpen:false,speed:0}); tr.state.s=st.stopS; tr.state.maxJerk=8;

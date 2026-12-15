@@ -1261,6 +1261,7 @@ export class Game {
       doorsOpen: this.train.state.doorsOpen,
       canClose,
       remaining: Math.max(0, this.doorsMinDwell - this.dwellTime),
+      overstay: Math.max(0, this.dwellTime - this.doorsMinDwell - 15),
       note: this.dwellNote(),
     });
   }
@@ -1281,6 +1282,8 @@ export class Game {
     }
     const arrived = this.arrivedThisStop;
     const flow = arrived ? `上车 ${arrived.boarding ?? 0} · 下车 ${arrived.alighting ?? 0}` : '';
+    const overstay = this.dwellTime - this.doorsMinDwell - 15;
+    if (overstay > 0) return `${flow} · 车门已开启过久，调度催促关门（+${Math.round(overstay)} s）`;
     if (this.dwellTime < this.doorsMinDwell) {
       return `${flow} · 还需 ${Math.ceil(this.doorsMinDwell - this.dwellTime)} 秒`;
     }
@@ -1290,6 +1293,13 @@ export class Game {
   closeDoorsAndDepart() {
     const arrived = this.arrivedThisStop;
     if (!arrived) return;
+    const overstay = Math.max(0, this.dwellTime - this.doorsMinDwell - 15);
+    if (overstay > 0) {
+      const penalty = Math.min(8, Math.ceil(overstay / 5));
+      this.incidentPenalty = (this.incidentPenalty ?? 0) + penalty;
+      this.dwellOverruns = (this.dwellOverruns ?? 0) + 1;
+      this.ui.toast(`车门开启过久 · 调度记录服务延误 · 罚款 ${penalty} 分`, 'warn', 3200);
+    }
     this.train.setDoors(false);
     this.doorReleaseAt = null;
     this.audio.chime();

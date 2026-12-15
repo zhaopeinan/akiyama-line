@@ -659,7 +659,7 @@ export class UI {
     badge.className = `badge ${data.badgeKind ?? 'good'}`;
     $('doorStopErr').textContent = `${signed(data.stopError, 1)} m`;
     $('doorPunc').textContent = `${data.punc >= 0 ? '+' : ''}${Math.round(data.punc)} s`;
-    $('doorDwell').textContent = `${Math.round(data.dwell)} s`;
+    $('doorDwell').textContent = `${Math.round(data.dwell)} s${data.overstay > 0 ? ` · 超时 ${Math.round(data.overstay)} s` : ''}`;
     if ($('doorBoarding')) {
       $('doorBoarding').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0} · 载客 ${data.onboard ?? 0}${data.leftBehind ? ` · 滞留 ${data.leftBehind}` : ''}`;
     }
