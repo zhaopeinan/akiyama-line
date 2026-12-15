@@ -497,7 +497,9 @@ export class Train {
 
   setDoors(open) {
     if (open && this.state.v > 0.2) return false;
+    const changed = this.state.doorsOpen !== open;
     this.state.doorsOpen = open;
+    if (changed) this.audio?.doorSound?.(open);
     return true;
   }
 

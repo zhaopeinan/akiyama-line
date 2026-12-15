@@ -760,6 +760,7 @@ function animate(now) {
     game.update(dt);
     updateCamera(dt);
     train.setViewDistance(camera.position.distanceTo(train.root.position));
+    audio.setCrowd?.(cameraMode === 'saloon' ? Math.min(1, (train.saloonOccupancy ?? 0) / 40) : 0);
     const flashEl = document.getElementById('lightningFlash');
     if (flashEl) flashEl.style.opacity = ((world?.lightningFlash ?? 0) * 0.26).toFixed(3);
     game.cameraPosition = camera.position;

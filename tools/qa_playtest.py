@@ -174,6 +174,8 @@ def main():
             check("high-spec: far LOD swaps to procedural shell", far_lod["far"]["lodFar"] and far_lod["far"]["exterior"] and not far_lod["far"]["high"] and not far_lod["near"]["lodFar"] and not far_lod["near"]["exterior"], str(far_lod))
             audio_state = page.evaluate("() => { const a=window.__TRAIN_DEV__.game.audio; return {music:!!a.musicSource, duration:a.musicSource?.buffer?.duration ?? 0, duck:a.musicDuck}; }")
             check("Audio: generated ambient music loaded", audio_state["music"] and audio_state["duration"] > 20, str(audio_state))
+            audio_layers = page.evaluate("""() => { const a=window.__TRAIN_DEV__.game.audio; return {crowd:!!a.crowdSource, crowdGain:!!a.crowdGain, door:typeof a.doorSound === 'function', setCrowd:typeof a.setCrowd === 'function'}; }""")
+            check("Audio: crowd ambience and door layers available", audio_layers["crowd"] and audio_layers["crowdGain"] and audio_layers["door"] and audio_layers["setCrowd"], str(audio_layers))
             page.evaluate("() => window.__TRAIN_DEV__.game.audio.setMusicTrack('night')")
             page.wait_for_timeout(500)
             track_night = page.evaluate("() => window.__TRAIN_DEV__.game.audio.musicTrack")

@@ -165,6 +165,21 @@ export class TrainAudio {
     this.rainGain.connect(this.master);
     this.rainSource.start();
 
+    // 车厢乘客环境声：只在车厢视角按载客量渐入。
+    this.crowdSource = ctx.createBufferSource();
+    this.crowdSource.buffer = this.noiseBuffer;
+    this.crowdSource.loop = true;
+    this.crowdFilter = ctx.createBiquadFilter();
+    this.crowdFilter.type = 'bandpass';
+    this.crowdFilter.frequency.value = 520;
+    this.crowdFilter.Q.value = 0.55;
+    this.crowdGain = ctx.createGain();
+    this.crowdGain.gain.value = 0;
+    this.crowdSource.connect(this.crowdFilter);
+    this.crowdFilter.connect(this.crowdGain);
+    this.crowdGain.connect(this.master);
+    this.crowdSource.start();
+
     // 制动风排/嘶声
     this.brakeSource = ctx.createBufferSource();
     this.brakeSource.buffer = this.noiseBuffer;
@@ -473,6 +488,44 @@ export class TrainAudio {
     crackGain.connect(this.master);
     crack.start(t);
     crack.stop(t + 0.6);
+  }
+
+  setCrowd(level) {
+    this.crowdLevel = level;
+    if (this.crowdGain && this.ctx) {
+      this.crowdGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.045, this.ctx.currentTime, 0.45);
+    }
+  }
+
+  doorSound(open) {
+    if (!this.ctx || !this.noiseBuffer || !this.master) return;
+    const t = this.ctx.currentTime;
+    const air = this.ctx.createBufferSource();
+    air.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = open ? 1450 : 520;
+    filter.Q.value = 0.7;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(open ? 0.06 : 0.045, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.42 : 0.3));
+    air.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    air.start(t);
+    air.stop(t + 0.5);
+    const thud = this.ctx.createOscillator();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(open ? 380 : 96, t);
+    thud.frequency.exponentialRampToValueAtTime(open ? 260 : 58, t + 0.22);
+    const thudGain = this.ctx.createGain();
+    thudGain.gain.setValueAtTime(open ? 0.025 : 0.055, t);
+    thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    thud.connect(thudGain);
+    thudGain.connect(this.master);
+    thud.start(t);
+    thud.stop(t + 0.3);
   }
 
   setVolume(v) {
