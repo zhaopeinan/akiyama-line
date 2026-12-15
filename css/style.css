@@ -1229,6 +1229,13 @@ button { font-family: inherit; }
 .campaign-detail li::before { content: "○ "; color: var(--faint); }
 .campaign-detail li.required::before { content: "◆ "; color: var(--amber); }
 .campaign-start { width: 100%; margin-top: 10px; }
+.coach-panel { width: min(520px, 92vw); padding: 24px 26px 20px; }
+.coach-steps { display: grid; gap: 9px; margin: 14px 0 12px; }
+.coach-steps > div { display: grid; grid-template-columns: 28px 1fr; gap: 9px; align-items: start; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.03); }
+.coach-steps b { color: var(--amber); font-family: var(--mono); font-size: 11px; }
+.coach-steps p { margin: 0; color: var(--ink-soft); font-size: 10.5px; line-height: 1.55; }
+.coach-steps strong { color: var(--ink); font-weight: 600; }
+.coach-note { margin: 0 0 13px; color: var(--muted); font-size: 9.5px; }
 .campaign-result-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 7px; }
 .campaign-result-head span { color: var(--amber); font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
 .campaign-result-head b { font-size: 14px; }

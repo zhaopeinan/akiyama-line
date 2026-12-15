@@ -38,7 +38,7 @@ def main():
                 ],
             )
             page = browser.new_page(viewport={"width": 1280, "height": 720})
-            page.add_init_script("localStorage.setItem('akiyama-quality','low'); window.__AKIYAMA_QA__ = true;")
+            page.add_init_script("localStorage.setItem('akiyama-quality','low'); localStorage.setItem('akiyama-coach-v1','1'); window.__AKIYAMA_QA__ = true;")
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.goto(BASE, wait_until="load")
@@ -907,6 +907,9 @@ def main():
             page.wait_for_timeout(500)
             abandon_state = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, shift:g.career.shift}; }")
             check("P0: abandoning shift starts single service", abandon_state["mode"] == "running" and abandon_state["shift"] is None, str(abandon_state))
+
+            coach = page.evaluate("""() => { const ui=window.__TRAIN_DEV__.game.ui; ui.showCoach({onStart:()=>{}, onSkip:()=>{}}); const result={visible:!document.getElementById('coachModal').classList.contains('hidden'), steps:document.querySelectorAll('.coach-steps > div').length, text:document.getElementById('coachModal').textContent}; ui.hideCoach(); return result; }""")
+            check("onboarding: coach explains starting, stopping and doors", coach["visible"] and coach["steps"] == 3 and "起步" in coach["text"] and "停车" in coach["text"] and "开门" in coach["text"], str(coach))
 
             select = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const data=g.campaignUiData(); g.ui.showCampaign(data); return {count:data.levels.length, unlocked:data.unlocked, first:data.levels[0].title, secondLocked:!data.levels[1].unlocked, modal:!document.getElementById('campaignModal').classList.contains('hidden')}; }""")
             check("campaign: ten ordered levels with locks", select["count"] == 10 and select["unlocked"] == 1 and select["first"] == "初次发车" and select["secondLocked"] and select["modal"], str(select))

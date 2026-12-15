@@ -44,6 +44,8 @@ export class UI {
       if (Number.isInteger(this.selectedCampaignIndex)) callbacks.onCampaignLevel?.(this.selectedCampaignIndex);
     });
     $('resultCampaignNextBtn')?.addEventListener('click', () => callbacks.onCampaignNext?.());
+    $('coachStartBtn')?.addEventListener('click', () => this.coachStart?.());
+    $('coachSkipBtn')?.addEventListener('click', () => this.coachSkip?.());
     $('continueBtn')?.addEventListener('click', () => callbacks.onContinue?.());
     $('helpBtn')?.addEventListener('click', () => callbacks.onHelp?.());
     $('careerBtn')?.addEventListener('click', () => callbacks.onCareer?.());
@@ -634,6 +636,14 @@ export class UI {
   }
 
   hideCampaign() { this.hide($('campaignModal')); }
+
+  showCoach({ onStart, onSkip } = {}) {
+    this.coachStart = onStart;
+    this.coachSkip = onSkip;
+    this.show($('coachModal'));
+  }
+
+  hideCoach() { this.hide($('coachModal')); }
 
   hideDispatchConsole() { this.hide($('dispatchModal')); }
 

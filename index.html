@@ -348,6 +348,24 @@
       </div>
     </div>
 
+    <!-- 新手引导 -->
+    <div id="coachModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+      <div class="modal-panel coach-panel">
+        <span class="modal-eyebrow">FIRST RUN · 新手引导</span>
+        <h2 id="coachTitle">三件事，先把车开起来</h2>
+        <div class="coach-steps">
+          <div><b>01</b><p><strong>起步</strong>按住 <kbd>W</kbd> 增加牵引，列车动起来后松开。</p></div>
+          <div><b>02</b><p><strong>停车</strong>接近车站时看左侧距离，按 <kbd>A</kbd> 制动，把车头停在停车标旁。</p></div>
+          <div><b>03</b><p><strong>开门</strong>停稳后按 <kbd>T</kbd> 开门；上下客完成后按 <kbd>T</kbd> 关门发车。</p></div>
+        </div>
+        <p class="coach-note">随时按 <kbd>?</kbd> 或右侧「提示」按钮获取当前建议。</p>
+        <div class="pause-actions">
+          <button id="coachSkipBtn" class="btn ghost" type="button">跳过引导</button>
+          <button id="coachStartBtn" class="btn primary" type="button">开始驾驶</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 暂停 -->
     <div id="pauseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
       <div class="modal-panel pause-panel">

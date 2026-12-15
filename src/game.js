@@ -334,7 +334,7 @@ export class Game {
 
   bindUi() {
     this.ui.bind({
-      onStart: () => this.startGame(),
+      onStart: () => this.startFromMenu(),
       onCampaign: () => this.openCampaign(),
       onCampaignLevel: (index) => this.selectCampaignLevel(index),
       onCampaignNext: () => this.nextCampaignLevel(),
@@ -643,6 +643,21 @@ export class Game {
     this.ui.updateCustomPresets?.(next);
     this.ui.toast?.(`自定义预设已删除 · ${name}`, 'info', 2400);
     return next;
+  }
+
+  startFromMenu() {
+    let seen = false;
+    try { seen = !!localStorage.getItem('akiyama-coach-v1'); } catch { /* ignore */ }
+    if (seen) {
+      this.startGame();
+      return;
+    }
+    const begin = () => {
+      try { localStorage.setItem('akiyama-coach-v1', '1'); } catch { /* ignore */ }
+      this.ui.hideCoach?.();
+      this.startGame();
+    };
+    this.ui.showCoach?.({ onStart: begin, onSkip: begin });
   }
 
   campaignProgress() {
