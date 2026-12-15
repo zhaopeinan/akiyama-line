@@ -748,6 +748,7 @@ function animate(now) {
     pollGamepad();
     game.update(dt);
     updateCamera(dt);
+    train.setViewDistance(camera.position.distanceTo(train.root.position));
     game.cameraPosition = camera.position;
     if (composer) composer.render();
     else renderer.render(scene, camera);
@@ -765,6 +766,7 @@ function installDebug() {
     game,
     world,
     camera,
+    renderer,
     setSpeed(kmh) { train.state.v = kmh / 3.6; },
     setNotch(traction, brake) {
       train.state.tractionNotch = Math.max(0, Math.min(8, traction));

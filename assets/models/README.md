@@ -45,6 +45,7 @@ License attribution required if any derivative is distributed:
 - **Livery**: base-color atlas is recolored at runtime to a cream body with red/blue waistlines; `秋山线 / AKIYAMA LINE` side plaques are generated on a canvas.
 - **Wheels**: 16 wheel groups are driven by the train's cumulative wheel rotation.
 - **Front**: canvas destination board「秋山环线」and an「秋」roundel are added at the cab front; paint is tinted cream.
+- **LOD/shadow**: interior meshes are hidden when the camera is more than 120 m away; interior/glass/emissive meshes do not cast shadows.
 - **Fallback**: if the GLB fails to load, the procedural train exterior remains visible.
 
 Attribution required if this asset or a derivative is distributed:

@@ -370,6 +370,10 @@ export class Train {
     this.upgradeSet = new Set(upgrades);
   }
 
+  setViewDistance(distance) {
+    this.highSpec?.setViewDistance(distance);
+  }
+
   setCabViewMode(cab) {
     this.cabViewMode = !!cab;
     if (this.frontDetails) this.frontDetails.visible = !cab;

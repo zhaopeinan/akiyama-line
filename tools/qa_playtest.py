@@ -120,6 +120,17 @@ def main():
             check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
             check("high-spec: wheel quaternions follow wheel rotation", high_spec["wheelDelta"] > 0.5, str(high_spec))
             check("high-spec: front branding and gangway present", high_spec["names"].get("front-destination", 0) == 1 and high_spec["names"].get("front-badge", 0) == 1 and high_spec["names"].get("akiyama-side-decal", 0) == 8 and high_spec["names"].get("gangway-bellows", 0) == 1, str(high_spec["names"]))
+            lod = page.evaluate("""() => {
+              const t = window.__TRAIN_DEV__.train;
+              const h = t.highSpec;
+              t.setViewDistance(300);
+              const far = h.interiorMeshes.every((m) => !m.visible);
+              t.setViewDistance(20);
+              const near = h.interiorMeshes.every((m) => m.visible);
+              t.setViewDistance(0);
+              return {count: h.interiorMeshes.length, far, near};
+            }""")
+            check("high-spec: LOD hides interior beyond 120 m", lod["count"] > 0 and lod["far"] and lod["near"], str(lod))
             audio_state = page.evaluate("() => { const a=window.__TRAIN_DEV__.game.audio; return {music:!!a.musicSource, duration:a.musicSource?.buffer?.duration ?? 0, duck:a.musicDuck}; }")
             check("Audio: generated ambient music loaded", audio_state["music"] and audio_state["duration"] > 20, str(audio_state))
             page.evaluate("() => window.__TRAIN_DEV__.game.audio.setMusicTrack('night')")

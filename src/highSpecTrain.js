@@ -91,12 +91,14 @@ export class HighSpecTrain {
     this.mixers = [];
     this.doorActions = [];
     this.wheels = [];
+    this.interiorMeshes = [];
     this.liveryTexture = null;
     this.decalMaterial = null;
     this.doorProgress = 0;
     this.cabView = false;
     this.ready = false;
     this.loading = false;
+    this.viewDistance = 0;
     this.#load();
   }
 
@@ -148,15 +150,16 @@ export class HighSpecTrain {
 
       template.traverse((child) => {
         if (!child.isMesh) return;
-        child.castShadow = true;
+        const materials = Array.isArray(child.material) ? child.material : (child.material ? [child.material] : []);
+        // Only the painted shell and running gear need to cast shadows.
+        // Interior, glass and emissive surfaces do not contribute a useful
+        // silhouette and were doubling the shadow-pass cost.
+        child.castShadow = materials.some((mat) => /exterior/i.test(mat?.name || ''));
         child.receiveShadow = true;
         child.frustumCulled = true;
-        if (child.material) {
-          const materials = Array.isArray(child.material) ? child.material : [child.material];
-          for (const mat of materials) {
-            if (mat.map) mat.map.anisotropy = 4;
-            if (mat.emissiveMap) mat.emissiveMap.anisotropy = 4;
-          }
+        for (const mat of materials) {
+          if (mat.map) mat.map.anisotropy = 4;
+          if (mat.emissiveMap) mat.emissiveMap.anisotropy = 4;
         }
       });
 
@@ -182,6 +185,7 @@ export class HighSpecTrain {
       this.group.visible = !this.cabView;
       this.ready = true;
       this.loading = false;
+      this.setViewDistance(this.viewDistance);
       this.onReady?.({ setLength: setLen });
     } catch (err) {
       this.loading = false;
@@ -195,6 +199,12 @@ export class HighSpecTrain {
     root.traverse((child) => {
       if (/^wheel/i.test(child.name) && child.children.length && !child.isMesh) {
         this.wheels.push({ object: child, base: child.quaternion.clone() });
+      }
+      if (child.isMesh) {
+        const mats = Array.isArray(child.material) ? child.material : (child.material ? [child.material] : []);
+        if (mats.some((mat) => /^interior/i.test(mat?.name || ''))) {
+          this.interiorMeshes.push(child);
+        }
       }
     });
     const mixer = new THREE.AnimationMixer(root);
@@ -365,6 +375,12 @@ export class HighSpecTrain {
     badge.rotation.y = Math.PI;
     badge.renderOrder = 4;
     this.group.add(badge);
+  }
+
+  setViewDistance(distance) {
+    this.viewDistance = distance;
+    const showInterior = distance < 120;
+    for (const mesh of this.interiorMeshes) mesh.visible = showInterior;
   }
 
   setCabView(cab) {
