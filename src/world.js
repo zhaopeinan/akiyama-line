@@ -1925,6 +1925,28 @@ export class World {
           this.buildingWindows++;
         }
       }
+      // 站台自行车架
+      {
+        const rackMat = new THREE.MeshStandardMaterial({ color: 0x596466, roughness: 0.5, metalness: 0.55 });
+        this.bikeRacks = this.bikeRacks ?? 0;
+        for (let k = 0; k < 3; k++) {
+          const rs = station.stopS - 34 - k * 5.2;
+          const rp = this.route.offsetAt(rs, 8.15, 1.25, new THREE.Vector3());
+          const rackGroup = new THREE.Group();
+          rackGroup.position.copy(rp);
+          rackGroup.quaternion.copy(basisQuaternion(this.route, rs, false));
+          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.028, 6, 14, Math.PI), rackMat);
+          hoop.position.y = 0.52;
+          hoop.rotation.z = Math.PI;
+          rackGroup.add(hoop);
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.05, 0.1), rackMat);
+          base.position.y = 0.06;
+          rackGroup.add(base);
+          group.add(rackGroup);
+          this.bikeRacks += 1;
+        }
+      }
+
       // 站台玻璃挡风屏
       {
         const glassMat = new THREE.MeshStandardMaterial({ color: 0xa9c7c5, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
