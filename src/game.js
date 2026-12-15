@@ -691,14 +691,30 @@ export class Game {
     return true;
   }
 
+  aiStatus() {
+    const ai = this.aiTrain;
+    if (!ai || !ai.active) return null;
+    const ahead = this.route.stationAhead(ai.s, false);
+    return {
+      nextStation: ahead?.station?.name ?? null,
+      nextDistance: ahead?.distance ?? null,
+      dwell: ai.dwell ?? 0,
+      speedKmh: (ai.speed ?? 0) * 3.6,
+    };
+  }
+
   openDispatchConsole() {
     if (!this.aiTrain || (this.mode !== 'running' && this.mode !== 'doors')) return false;
     this.dispatchPrevMode = this.mode;
     this.mode = 'dispatch';
+    const ai = this.aiStatus();
     this.ui.showDispatchConsole?.({
       distance: this.route.ahead(this.train.state.s, this.aiTrain.s),
       speed: this.aiTrain.speed * 3.6,
       platform: this.platformAssignment,
+      nextStation: ai?.nextStation,
+      nextDistance: ai?.nextDistance,
+      dwell: ai?.dwell ?? 0,
     });
     return true;
   }

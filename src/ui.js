@@ -419,7 +419,12 @@ export class UI {
   hideCustom() { this.hide($('customModal')); }
 
   showDispatchConsole(data) {
-    if ($('dispatchInfo')) $('dispatchInfo').textContent = `前方 AI 列车约 ${Math.max(0, Math.round(data.distance ?? 0))} m · ${Math.round(data.speed ?? 0)} km/h · 本务分配 ${data.platform ?? '1'} 站台`;
+    const next = data.nextStation
+      ? (data.dwell > 0
+        ? ` · 停靠 ${data.nextStation}（${Math.ceil(data.dwell)} s）`
+        : ` · 下一站 ${data.nextStation} 约 ${Math.max(0, Math.round(data.nextDistance ?? 0))} m`)
+      : '';
+    if ($('dispatchInfo')) $('dispatchInfo').textContent = `前方 AI 列车约 ${Math.max(0, Math.round(data.distance ?? 0))} m · ${Math.round(data.speed ?? 0)} km/h${next} · 本务分配 ${data.platform ?? '1'} 站台`;
     this.show($('dispatchModal'));
     this.#guardPanel('.dispatch-panel');
   }

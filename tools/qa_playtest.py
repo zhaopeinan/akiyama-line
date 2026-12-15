@@ -607,6 +607,8 @@ def main():
             page.wait_for_timeout(250)
             dispatch = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, modal:!document.getElementById('dispatchModal').classList.contains('hidden')})")
             check("P5: local dispatch console", dispatch["mode"] == "dispatch" and dispatch["modal"], str(dispatch))
+            dispatch_info = page.evaluate("() => document.getElementById('dispatchInfo')?.textContent ?? ''")
+            check("P4: dispatch console shows AI next stop", "下一站" in dispatch_info or "停靠" in dispatch_info, dispatch_info)
             page.click('[data-dispatch="hold"]')
             page.wait_for_timeout(300)
             dispatch2 = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, modal:!document.getElementById('dispatchModal').classList.contains('hidden')})")
