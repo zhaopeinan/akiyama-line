@@ -120,6 +120,17 @@ def main():
             check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6 and high_spec["wheels"] == 16 and high_spec["livery"] == "akiyama_livery" and high_spec["instancedGroups"] >= 4 and high_spec["instanceRecords"] >= 80 and high_spec["names"].get("shadow-proxy", 0) == 1, str(high_spec))
             quality_now = page.evaluate("""() => { const h = window.__TRAIN_DEV__.train.highSpec; return {quality: h.quality, textureSize: h.textureSize, map: h.liveryTexture?.image?.width}; }""")
             check("high-spec: low quality uses half-resolution textures", quality_now["quality"] == "low" and quality_now["textureSize"] == 512, str(quality_now))
+            storm = page.evaluate("""() => {
+              const T = window.__TRAIN_DEV__;
+              const w = T.world;
+              w.setWeather(true);
+              w.triggerLightning(T.camera.position);
+              const r = {flash: w.lightningFlash, bolt: w.lightningSprite?.visible, light: w.lightningLight?.intensity, textures: w.lightningTextures?.length};
+              w.clearLightning();
+              w.setWeather(false);
+              return r;
+            }""")
+            check("storm: lightning bolt, flash and local light", storm["flash"] > 0 and storm["bolt"] and storm["light"] > 0 and storm["textures"] >= 3, str(storm))
             check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
             check("high-spec: wheel quaternions follow wheel rotation", high_spec["wheelDelta"] > 0.5, str(high_spec))
             instanced_door = page.evaluate("""async () => {

@@ -290,6 +290,9 @@ export class World {
     this.signals = [];
     this.worldClock = 16 * 3600 + 20 * 60;
     this.raining = false;
+    this.nextLightning = 6 + this.rand() * 10;
+    this.lightningFlash = 0;
+    this.onLightning = null;
     this.baseHemi = 0.7;
     this.baseAmbient = 0.24;
     this.wetMaterials = [];
@@ -322,6 +325,7 @@ export class World {
     this.#buildHouses();
     this.#buildClouds();
     this.#buildRain();
+    this.#buildLightning();
   }
 
   #coarseRoutePoints(step) {
@@ -2503,8 +2507,115 @@ export class World {
     }
   }
 
+  #buildLightning() {
+    const variants = [];
+    for (let v = 0; v < 3; v++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 256, 512);
+      ctx.strokeStyle = '#eef7ff';
+      ctx.shadowColor = '#8dc8ff';
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let x = 128 + (this.rand() - 0.5) * 40;
+      let y = -10;
+      ctx.moveTo(x, y);
+      while (y < 520) {
+        y += 18 + this.rand() * 34;
+        x += (this.rand() - 0.5) * 34;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      for (let b = 0; b < 5; b++) {
+        const bx = 60 + this.rand() * 136;
+        const by = 100 + this.rand() * 300;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + (this.rand() - 0.5) * 60, by + 30 + this.rand() * 70);
+        ctx.lineTo(bx + (this.rand() - 0.5) * 90, by + 90 + this.rand() * 100);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      variants.push(tex);
+    }
+    this.lightningTextures = variants;
+    const material = new THREE.SpriteMaterial({
+      map: variants[0],
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.lightningSprite = new THREE.Sprite(material);
+    this.lightningSprite.visible = false;
+    this.lightningSprite.scale.set(95, 250, 1);
+    this.lightningSprite.renderOrder = 30;
+    this.scene.add(this.lightningSprite);
+    this.lightningLight = new THREE.PointLight(0xdceeff, 0, 2200, 1.6);
+    this.scene.add(this.lightningLight);
+  }
+
+  triggerLightning(cameraPosition = null, focus = null) {
+    if (!this.lightningSprite) return;
+    let pos = focus ?? cameraPosition ?? this.lightningLight.position;
+    if (focus && cameraPosition) {
+      const ahead = focus.clone().sub(cameraPosition);
+      ahead.y = 0;
+      if (ahead.lengthSq() > 0.001) pos = focus.clone().addScaledVector(ahead.normalize(), 95 + this.rand() * 120);
+    }
+    const x = pos.x + (this.rand() - 0.5) * 110;
+    const z = pos.z + (this.rand() - 0.5) * 110;
+    const y = pos.y + 45 + this.rand() * 55;
+    this.lightningSprite.position.set(x, y, z);
+    this.lightningSprite.material.map = this.lightningTextures[Math.floor(this.rand() * this.lightningTextures.length)];
+    this.lightningSprite.material.needsUpdate = true;
+    this.lightningSprite.material.opacity = 0.95;
+    this.lightningSprite.visible = true;
+    this.lightningLight.position.set(x, y, z);
+    this.lightningLight.intensity = 45;
+    this.lightningFlash = 1;
+    this.onLightning?.({ power: 0.75 + this.rand() * 0.25 });
+  }
+
+  clearLightning() {
+    this.lightningFlash = 0;
+    if (this.lightningSprite) {
+      this.lightningSprite.visible = false;
+      this.lightningSprite.material.opacity = 0;
+    }
+    if (this.lightningLight) this.lightningLight.intensity = 0;
+  }
+
+  #updateLightning(dt, cameraPosition, tunnel, trainPosition) {
+    if (!this.lightningSprite) return;
+    if (this.raining && tunnel < 0.25) {
+      this.nextLightning -= dt;
+      if (this.nextLightning <= 0) {
+        this.nextLightning = 7 + this.rand() * 13;
+        this.triggerLightning(cameraPosition, trainPosition);
+      }
+    }
+    if (this.lightningFlash > 0) {
+      this.lightningFlash = Math.max(0, this.lightningFlash - dt * 5.8);
+      const flash = this.lightningFlash;
+      this.lightningSprite.material.opacity = flash * 0.95;
+      this.lightningSprite.visible = flash > 0.02;
+      this.lightningLight.intensity = flash * 45;
+    }
+  }
+
   setWeather(raining) {
     this.raining = !!raining;
+    if (!this.raining) this.clearLightning();
+    else this.nextLightning = Math.min(this.nextLightning, 4 + this.rand() * 5);
     this.baseHemi = this.raining ? 0.6 : 0.7;
     this.baseAmbient = this.raining ? 0.32 : 0.24;
     this.hemi.intensity = this.baseHemi;
@@ -2602,6 +2713,7 @@ export class World {
     this.hemi.intensity = THREE.MathUtils.lerp(this.baseHemi, 0.22, tunnel);
     this.ambient.intensity = THREE.MathUtils.lerp(this.baseAmbient, 0.14, tunnel);
     this.#updateRain(dt, cameraPosition, tunnel);
+    this.#updateLightning(dt, cameraPosition, tunnel, trainPosition);
 
     // 站台乘客缓慢走动；车门打开时，部分乘客走向列车并登车
     if (this.passengerBodiesMesh && this.passengerAgents) {

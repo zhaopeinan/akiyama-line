@@ -439,6 +439,42 @@ export class TrainAudio {
     }
   }
 
+  playThunder(power = 1) {
+    if (!this.ctx || !this.noiseBuffer || !this.master) return;
+    const t = this.ctx.currentTime;
+    this.duckMusic?.(0.55, 1800);
+    const rumble = this.ctx.createBufferSource();
+    rumble.buffer = this.noiseBuffer;
+    rumble.loop = true;
+    const low = this.ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.setValueAtTime(260, t);
+    low.frequency.exponentialRampToValueAtTime(90, t + 2.6);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.3 * power, t + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 3.8);
+    rumble.connect(low);
+    low.connect(gain);
+    gain.connect(this.master);
+    rumble.start(t);
+    rumble.stop(t + 3.9);
+
+    const crack = this.ctx.createBufferSource();
+    crack.buffer = this.noiseBuffer;
+    const high = this.ctx.createBiquadFilter();
+    high.type = 'highpass';
+    high.frequency.value = 1800;
+    const crackGain = this.ctx.createGain();
+    crackGain.gain.setValueAtTime(0.12 * power, t);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    crack.connect(high);
+    high.connect(crackGain);
+    crackGain.connect(this.master);
+    crack.start(t);
+    crack.stop(t + 0.6);
+  }
+
   setVolume(v) {
     this.volume = v;
     if (this.master && !this.muted) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);

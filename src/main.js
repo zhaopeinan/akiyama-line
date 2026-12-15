@@ -205,6 +205,7 @@ async function boot() {
   await nextFrame(30);
 
   audio = new TrainAudio();
+  world.onLightning = () => audio.playThunder?.(0.8 + Math.random() * 0.2);
   train = new Train(scene, route, { audio, textures });
   ui.showLoading('正在装配列车与驾驶室…', 0.72);
   await nextFrame(30);
@@ -749,6 +750,8 @@ function animate(now) {
     game.update(dt);
     updateCamera(dt);
     train.setViewDistance(camera.position.distanceTo(train.root.position));
+    const flashEl = document.getElementById('lightningFlash');
+    if (flashEl) flashEl.style.opacity = ((world?.lightningFlash ?? 0) * 0.26).toFixed(3);
     game.cameraPosition = camera.position;
     if (composer) composer.render();
     else renderer.render(scene, camera);

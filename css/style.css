@@ -1278,3 +1278,15 @@ button { font-family: inherit; }
 .cab-stop-brake.warn { color: #ff9b86 !important; }
 
 .abandon-panel { width: min(500px, 92vw); padding: 24px 26px 20px; }
+
+/* 雷雨：闪电曝光由 main 循环驱动，压在 HUD 下方 */
+.lightning-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: #eaf3ff;
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: opacity;
+}
