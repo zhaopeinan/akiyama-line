@@ -1071,6 +1071,8 @@ export class World {
     this.departureBoards = [];
     const passengerBodies = [];
     const passengerHeads = [];
+    const alightBodies = [];
+    const alightHeads = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
     const bodyGeo = new THREE.CylinderGeometry(0.17, 0.21, 1.0, 7);
     const headGeo = new THREE.SphereGeometry(0.135, 8, 7);
@@ -1494,6 +1496,16 @@ export class World {
         passengerBodies.push({ position: bodyPos, color: coats[Math.floor(this.rand() * coats.length)], scale, s, lateral, phase, stationIndex: station.index, boardEligible: this.rand() < 0.55, umbrella: this.rand() < 0.66, umbrellaColor: [0x1b2b36, 0x2f3540, 0x4b2e2b, 0x24363a, 0x4a4033][Math.floor(this.rand() * 5)] });
         passengerHeads.push({ position: headPos, scale, s, lateral, phase });
       }
+
+      // 下车乘客：到站开门后从车门走向站台深处。
+      for (let k = 0; k < 5; k++) {
+        const startS = station.stopS - 1.5 - this.rand() * 4;
+        const lateral = 2.55;
+        const phase = this.rand() * Math.PI * 2;
+        const scale = 0.92 + this.rand() * 0.14;
+        alightBodies.push({ startS, s: startS, lateral, phase, scale, stationIndex: station.index, active: false, t: 0, color: coats[Math.floor(this.rand() * coats.length)] });
+        alightHeads.push({ phase });
+      }
     }
 
     const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
@@ -1542,6 +1554,25 @@ export class World {
     });
     this.passengerUmbrellasMesh = umbrellas;
     this.scene.add(umbrellas);
+
+    const alightBodiesMesh = new THREE.InstancedMesh(bodyGeo, bodyMat, alightBodies.length);
+    const alightHeadsMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xc7a58a, roughness: 0.8 }), alightHeads.length);
+    alightBodiesMesh.frustumCulled = false;
+    alightHeadsMesh.frustumCulled = false;
+    alightBodies.forEach((p, i) => {
+      dummy.position.set(0, -50, 0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      alightBodiesMesh.setMatrixAt(i, dummy.matrix);
+      alightBodiesMesh.setColorAt(i, color.setHex(p.color));
+      alightHeadsMesh.setMatrixAt(i, dummy.matrix);
+    });
+    alightBodiesMesh.instanceColor.needsUpdate = true;
+    this.alightBodiesMesh = alightBodiesMesh;
+    this.alightHeadsMesh = alightHeadsMesh;
+    this.alightAgents = alightBodies;
+    this.scene.add(alightBodiesMesh);
+    this.scene.add(alightHeadsMesh);
   }
 
   #buildSignals() {
@@ -2753,6 +2784,18 @@ export class World {
         this.boardingTime = 0;
       }
       if (this.boardingStation != null) this.boardingTime = (this.boardingTime ?? 0) + dt;
+      if (nearStation && this.alightStation !== nearStation.index) {
+        this.alightStation = nearStation.index;
+        for (const agent of this.alightAgents ?? []) {
+          if (agent.stationIndex === nearStation.index) {
+            agent.active = true;
+            agent.t = 0;
+            agent.s = agent.startS;
+          }
+        }
+      } else if (!nearStation) {
+        this.alightStation = null;
+      }
       const boardK = Math.min(1, (this.boardingTime ?? 0) / 2.8);
       for (let i = 0; i < agents.length; i++) {
         const agent = agents[i];
@@ -2789,6 +2832,36 @@ export class World {
       if (this.passengerUmbrellasMesh) {
         this.passengerUmbrellasMesh.visible = this.raining;
         this.passengerUmbrellasMesh.instanceMatrix.needsUpdate = true;
+      }
+      if (this.alightBodiesMesh && this.alightAgents) {
+        for (let i = 0; i < this.alightAgents.length; i++) {
+          const agent = this.alightAgents[i];
+          let scale = 0;
+          if (agent.active) {
+            agent.t = Math.min(1, agent.t + dt / 2.8);
+            agent.s = agent.startS - agent.t * 13;
+            const lateral = 2.55 + agent.t * 1.15;
+            const p = this.route.offsetAt(agent.s, lateral, 1.25, _p);
+            scale = agent.t < 0.82 ? 1 : Math.max(0, 1 - (agent.t - 0.82) / 0.18);
+            dummy.position.set(p.x, p.y + 0.5, p.z);
+            dummy.rotation.set(0, agent.phase + Math.PI, 0);
+            dummy.scale.setScalar(scale * agent.scale);
+            dummy.updateMatrix();
+            this.alightBodiesMesh.setMatrixAt(i, dummy.matrix);
+            dummy.position.y = p.y + 1.12;
+            dummy.updateMatrix();
+            this.alightHeadsMesh.setMatrixAt(i, dummy.matrix);
+            if (agent.t >= 1) agent.active = false;
+          } else {
+            dummy.position.set(0, -50, 0);
+            dummy.scale.setScalar(0);
+            dummy.updateMatrix();
+            this.alightBodiesMesh.setMatrixAt(i, dummy.matrix);
+            this.alightHeadsMesh.setMatrixAt(i, dummy.matrix);
+          }
+        }
+        this.alightBodiesMesh.instanceMatrix.needsUpdate = true;
+        this.alightHeadsMesh.instanceMatrix.needsUpdate = true;
       }
     }
 
