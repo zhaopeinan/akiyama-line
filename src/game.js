@@ -342,6 +342,7 @@ export class Game {
       onAIDispatch: (action) => this.setAIDispatch(action),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
+      onRepairTrain: () => this.repairTrain(),
       onLeaderboard: () => this.openLeaderboard(),
       onSpecial: () => this.startSpecialService(),
       onAchievements: () => this.openAchievements(),
@@ -748,8 +749,13 @@ export class Game {
   }
 
   garageData() {
+    const wear = this.career.wear ?? 0;
+    const repairCost = Math.max(0, Math.round(40 + wear * 3));
     return {
       credits: this.career.credits,
+      wear,
+      repairCost,
+      canRepair: wear > 0 && this.career.credits >= repairCost,
       upgrades: Object.entries(CAREER_UPGRADES).map(([id, def]) => ({
         id,
         ...def,
@@ -760,6 +766,25 @@ export class Game {
 
   openGarage() {
     this.ui.showGarage?.(this.garageData());
+    return true;
+  }
+
+  repairTrain() {
+    const wear = this.career.wear ?? 0;
+    const repairCost = Math.max(0, Math.round(40 + wear * 3));
+    if (wear <= 0) {
+      this.ui.toast?.('车辆状况良好，无需保养', 'info', 2600);
+      return false;
+    }
+    if (this.career.credits < repairCost) {
+      this.ui.toast?.(`资金不足 · 保养需要 ¥${repairCost}`, 'warn', 3000);
+      return false;
+    }
+    this.career.credits -= repairCost;
+    this.career.wear = 0;
+    this.saveCareer();
+    this.ui.showGarage?.(this.garageData());
+    this.ui.toast?.(`车辆保养完成 · -¥${repairCost}`, 'good', 3000);
     return true;
   }
 
@@ -848,10 +873,11 @@ export class Game {
           specialRuns: Math.max(0, Math.round(raw.specialRuns || 0)),
           bestSpecial: Math.max(0, Math.round(raw.bestSpecial || 0)),
           badges: Array.isArray(raw.badges) ? raw.badges.filter((id) => id in CAREER_BADGES) : [],
+          wear: Math.max(0, Math.min(100, Math.round(raw.wear || 0))),
         };
       }
     } catch { /* ignore */ }
-    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0, specialRuns: 0, bestSpecial: 0, badges: [] };
+    return { credits: 0, xp: 0, services: 0, upgrades: [], shift: null, carryLeftBehind: 0, contractStreak: 0, bestContractStreak: 0, specialRuns: 0, bestSpecial: 0, badges: [], wear: 0 };
   }
 
   saveCareer() {
@@ -1103,6 +1129,7 @@ export class Game {
     this.career.credits += payout;
     this.career.xp += xp;
     this.career.services += 1;
+    this.career.wear = clamp((this.career.wear ?? 0) + Math.round(emergencies * 3 + overspeedEvents * 1.5 + (dwellOverruns ?? 0) * 0.5), 0, 100);
     const afterRank = this.rankInfo();
     let shiftInfo = null;
     if (this.career.shift) {
@@ -1389,6 +1416,7 @@ export class Game {
     this.career.credits += payout;
     this.career.xp += xp;
     this.career.services += 1;
+    this.career.wear = clamp((this.career.wear ?? 0) + Math.round((s.cargoDamage ?? 0) * 0.15 + (s.collisions ?? 0) * 5 + s.impactPenalty * 0.2), 0, 100);
     this.saveCareer();
     const rankAfter = this.rankInfo();
     this.ui.setCareerButton?.(this.careerUiData());

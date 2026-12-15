@@ -691,6 +691,19 @@ def main():
             page.wait_for_timeout(300)
             garage1 = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {wallet:g.career.credits, owned:g.career.upgrades.includes('eco'), applied:g.train.upgradeSet.has('eco'), modal:!document.getElementById('garageModal').classList.contains('hidden')}; }")
             check("P0: upgrade purchase deducts funds and applies", garage1["wallet"] < garage0["wallet"] and garage1["owned"] and garage1["applied"] and garage1["modal"], str(garage1))
+            repair = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.career.credits = 1000;
+              g.career.wear = 40;
+              g.saveCareer();
+              g.openGarage();
+              const before = g.career.credits;
+              const button = document.querySelector('[data-repair]');
+              const has = !!button;
+              button?.click();
+              return {has, wear:g.career.wear, spent:before - g.career.credits, modal:!document.getElementById('garageModal').classList.contains('hidden')};
+            }""")
+            check("P0: garage repair resets vehicle wear", repair["has"] and repair["wear"] == 0 and repair["spent"] > 0 and repair["modal"], str(repair))
 
             # Failed service must abort career shift without payout
             page.click('[data-close="garageModal"]')

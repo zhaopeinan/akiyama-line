@@ -70,6 +70,8 @@ export class UI {
     $('garageList')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-buy]');
       if (button) callbacks.onBuyUpgrade?.(button.dataset.buy);
+      const repair = event.target.closest('[data-repair]');
+      if (repair) callbacks.onRepairTrain?.();
     });
     $('resumeShiftBtn')?.addEventListener('click', () => callbacks.onResumeShift?.());
     $('abandonShiftBtn')?.addEventListener('click', () => callbacks.onAbandonShift?.());
@@ -284,6 +286,14 @@ export class UI {
           </button>`;
         list.appendChild(row);
       }
+      const repair = document.createElement('div');
+      repair.className = 'garage-item';
+      const cost = data.repairCost ?? 0;
+      repair.innerHTML = `<div><b>车辆保养</b><span>当前磨损 ${data.wear ?? 0}% · 紧急制动与超速会加速磨损</span></div>
+        <button type="button" class="btn ${data.canRepair ? 'primary' : 'ghost'}" data-repair="1" ${data.canRepair ? '' : 'disabled'}>
+          ${(data.wear ?? 0) > 0 ? `¥${cost}` : '状况良好'}
+        </button>`;
+      list.appendChild(repair);
     }
     this.show($('garageModal'));
     this.#guardPanel('.garage-panel');
