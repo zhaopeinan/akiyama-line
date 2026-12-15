@@ -1554,10 +1554,22 @@ export class World {
         const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 1.12), mat);
         const p = this.route.offsetAt(s, 6.2, 3.42, new THREE.Vector3());
-        sign.position.copy(p);
-        sign.quaternion.copy(basisQuaternion(this.route, s, false));
+        const signQ = basisQuaternion(this.route, s, false);
+        const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(signQ);
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(4.74, 1.3, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0x2c3436, roughness: 0.55, metalness: 0.45 })
+        );
+        frame.position.copy(p).addScaledVector(normal, -0.045);
+        frame.quaternion.copy(signQ);
+        frame.castShadow = true;
+        group.add(frame);
+        sign.position.copy(p).addScaledVector(normal, 0.015);
+        sign.quaternion.copy(signQ);
         group.add(sign);
         this.stationSigns.push(sign);
+        this.stationSignFrames ??= [];
+        this.stationSignFrames.push(frame);
       }
 
       // 候车信息屏
