@@ -1004,8 +1004,9 @@ export class Game {
     const rankBonus = 1 + Math.max(0, currentRank.level - 1) * 0.05;
     const measuredStreak = contractLabel ? (contractMet ? (this.career.contractStreak ?? 0) + 1 : 0) : (this.career.contractStreak ?? 0);
     const streakBonus = contractMet ? Math.min(200, measuredStreak * 20) : 0;
+    const maintenance = failed ? 0 : Math.max(0, Math.round(20 + emergencies * 8 + overspeedEvents * 3));
     const payout = failed ? 0 : Math.max(0, Math.round(
-      (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost) * rankBonus
+      (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost - maintenance) * rankBonus
     ) + (contractBonus ?? 0) + streakBonus + (specialBonus ?? 0));
     const xp = failed ? 0 : Math.round(30 + avg * 1.15 + (passengerAvg ?? 100) * 0.35);
     const beforeRank = this.rankInfo();
@@ -1072,6 +1073,7 @@ export class Game {
     }
     return {
       payout,
+      maintenance,
       contractMet,
       contractLabel,
       contractBonus,

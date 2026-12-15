@@ -386,7 +386,7 @@ def main():
             photo2 = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, hud:!document.getElementById('hud').classList.contains('hidden')})")
             check("photo: exits to cab HUD", photo2["mode"] == "running" and photo2["hud"], str(photo2))
             page.evaluate("window.__TRAIN_DEV__.setView('saloon')")
-            page.wait_for_timeout(250)
+            page.wait_for_function("() => window.__TRAIN_DEV__.camera.position.distanceTo(window.__TRAIN_DEV__.train.root.position) < 30", timeout=3000)
             saloon = page.evaluate("""() => { const T=window.__TRAIN_DEV__; return {dist:T.camera.position.distanceTo(T.train.root.position), high:T.train.highSpec.group.visible, cab:document.getElementById('hud').classList.contains('cab-view')}; }""")
             check("camera: saloon view sits inside the high-spec carriage", saloon["dist"] > 5 and saloon["dist"] < 30 and saloon["high"] and not saloon["cab"], str(saloon))
             saloon_people = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; t.setPassengerLoad(120); const r={occ:t.saloonOccupancy, group:t.saloonGroup?.visible, bodies:t.saloonBodies?.visible, heads:t.saloonHeads?.visible}; t.setPassengerLoad(0); return r; }""")
@@ -665,6 +665,14 @@ def main():
             # Rank bonus is a real payout multiplier
             rank_bonus = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.career.shift=null; g.career.xp=400; const r=g.awardCareer({total:600,scoreMax:600,grade:'S',passengerAvg:100,overspeedEvents:0,emergencies:0,energy:0,failed:false}); return {level:g.rankInfo().level, bonus:r.rankBonus, payout:r.payout}; }""")
             check("P0: rank bonus applies to payout", rank_bonus["level"] == 2 and rank_bonus["bonus"] > 1 and rank_bonus["payout"] > 0, str(rank_bonus))
+            maint = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.career.shift = null;
+              const a = g.awardCareer({total:600,scoreMax:600,grade:'S',passengerAvg:100,overspeedEvents:0,emergencies:0,energy:0,failed:false});
+              const b = g.awardCareer({total:600,scoreMax:600,grade:'S',passengerAvg:100,overspeedEvents:0,emergencies:3,energy:0,failed:false});
+              return {clean:a.maintenance, hard:b.maintenance, cleanPay:a.payout, hardPay:b.payout};
+            }""")
+            check("P0: maintenance cost reduces payout", maint["hard"] > maint["clean"] and maint["hardPay"] < maint["cleanPay"], str(maint))
 
             # Starting a single service while a career shift is active asks first
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")

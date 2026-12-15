@@ -768,7 +768,7 @@ export class UI {
       if (career) {
         let text = career.failed
           ? `服务未完成 · 班次中止 · 本班无收入 · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}`
-          : `${career.freight ? '调车结算' : '本班收入'} ¥${career.payout} · +${career.xp} XP · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}${career.rankBonus > 1 ? ` · 职级加成 +${Math.round((career.rankBonus - 1) * 100)}%` : ''}`;
+          : `${career.freight ? '调车结算' : '本班收入'} ¥${career.payout} · +${career.xp} XP · 资金 ¥${career.credits} · ${career.rank} Lv${career.level}${career.rankBonus > 1 ? ` · 职级加成 +${Math.round((career.rankBonus - 1) * 100)}%` : ''}${career.maintenance ? ` · 维修 ¥${career.maintenance}` : ''}`;
         if (career.contractLabel) text += ` · 合约「${career.contractLabel}」${career.contractMet ? '达成' : '未达成'}${career.contractBonus ? ` ${career.contractBonus > 0 ? '+' : ''}¥${career.contractBonus}` : ''} · 连胜 ${career.contractStreak ?? 0}${career.streakBonus ? ` (+¥${career.streakBonus})` : ''} · ${career.serviceTitle ?? ''}`;
         if (career.specialBonus) text += ` · 专列奖励 +¥${career.specialBonus}`;
         if (career.newBadge) text += ` · 新徽章「${career.newBadge.name}」`;
