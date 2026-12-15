@@ -113,8 +113,7 @@ export class UI {
     });
     document.querySelectorAll('[data-cab-switch]').forEach((button) => {
       button.addEventListener('click', () => callbacks.onCabSwitch?.(button.dataset.cabSwitch));
-    });
-    $('dispatchCloseBtn')?.addEventListener('click', () => callbacks.onDispatchClose?.());
+    });    $('dispatchCloseBtn')?.addEventListener('click', () => callbacks.onDispatchClose?.());
     document.querySelectorAll('.scenario-chip').forEach((chip) => {
       chip.addEventListener('click', () => callbacks.onScenario?.(chip.dataset.scenario));
     });
@@ -237,15 +236,28 @@ export class UI {
     brake.innerHTML = '';
     this.tractionCells = [];
     this.brakeCells = [];
-    for (let i = 0; i < TRAIN.tractionNotches; i++) {
+    const makeCell = (container, kind, value, list) => {
       const cell = document.createElement('i');
-      traction.appendChild(cell);
-      this.tractionCells.push(cell);
+      cell.dataset.notch = value;
+      cell.tabIndex = 0;
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('aria-label', `${kind === 'traction' ? '牵引' : '制动'} ${value} 档`);
+      const apply = () => this.callbacks?.onNotchChange?.(kind, value);
+      cell.addEventListener('click', apply);
+      cell.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          apply();
+        }
+      });
+      container.appendChild(cell);
+      list.push(cell);
+    };
+    for (let i = 0; i < TRAIN.tractionNotches; i++) {
+      makeCell(traction, 'traction', i + 1, this.tractionCells);
     }
     for (let i = 0; i < TRAIN.brakeNotches; i++) {
-      const cell = document.createElement('i');
-      brake.appendChild(cell);
-      this.brakeCells.push(cell);
+      makeCell(brake, 'brake', i + 1, this.brakeCells);
     }
   }
 

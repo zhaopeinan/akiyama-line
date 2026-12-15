@@ -356,6 +356,7 @@ export class Game {
       onPlatform: (platform) => this.setPlatform(platform),
       onStationSelect: (index) => this.inspectStation(index),
       onCabSwitch: (action) => this.handleCabSwitch(action),
+      onNotchChange: (kind, value) => this.setNotchDirect(kind, value),
       onDispatchClose: () => this.closeDispatchConsole(),
       onGarage: () => this.openGarage(),
       onRepairTrain: () => this.repairTrain(),
@@ -1436,6 +1437,27 @@ export class Game {
     };
     this.ui.showStationInfo?.(data);
     return data;
+  }
+
+  setNotchDirect(kind, value) {
+    const notch = Math.max(0, Math.round(Number(value) || 0));
+    if (this.train.state.emergency) {
+      this.ui.toast('紧急制动中 · 无法调整牵引/制动档', 'warn', 2200);
+      return false;
+    }
+    if (kind === 'traction') {
+      if (this.train.state.doorsOpen) {
+        this.notifyInterlock();
+        return false;
+      }
+      this.train.changeTraction(notch - this.train.state.tractionNotch);
+    } else if (kind === 'brake') {
+      this.train.changeBrake(notch - this.train.state.brakeNotch);
+    } else {
+      return false;
+    }
+    this.updateHud(this.signalStates());
+    return true;
   }
 
   cabSwitchState() {

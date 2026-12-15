@@ -248,6 +248,14 @@ def main():
             station_info = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const d=g.inspectStation(2); return {name:d.name, visible:!document.getElementById('stationInfo').classList.contains('hidden'), text:document.getElementById('stationInfo').textContent}; }""")
             check("HUD: station map opens info card", station_info["name"] == "云岭" and station_info["visible"] and "距本车" in station_info["text"], str(station_info))
             page.click('[data-close="stationInfo"]')
+            notch = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game, tr=g.train;
+              document.querySelector('#tractionNotches i:nth-child(4)').click();
+              document.querySelector('#brakeNotches i:nth-child(3)').click();
+              const out = {traction:tr.state.tractionNotch, brake:tr.state.brakeNotch};
+              g.setNotchDirect('traction', 0); g.setNotchDirect('brake', 0);
+              return out;
+            }""")
+            check("HUD: notch bars are clickable", notch["traction"] == 4 and notch["brake"] == 3, str(notch))
 
             reverser = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const before=g.train.state.reverser; const after=g.cycleReverser(); return {before, after}; }""")
             check("P3: reverser locked in passenger service", reverser["before"] == 1 and reverser["after"] == 1, str(reverser))
