@@ -320,7 +320,7 @@ def main():
             check("crowd: seated passengers and luggage are populated", crowd["seated"] >= 30 and crowd["seatedMeshes"] == 4 and crowd["luggage"] >= 10, str(crowd))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.crowdGlbMeshes?.length >= 6", timeout=15000)
             glb_crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.crowdGlbMeshes.length, total:w.crowdGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.passengerHumanMeshes?.[0]?.visible}; }""")
-            check("crowd: CC0 posed human GLBs replace the fallback", glb_crowd["poses"] >= 10 and glb_crowd["total"] >= 90 and glb_crowd["fallbackVisible"] is False, str(glb_crowd))
+            check("crowd: CC0 posed human GLBs replace the fallback", glb_crowd["poses"] >= 12 and glb_crowd["total"] >= 90 and glb_crowd["fallbackVisible"] is False, str(glb_crowd))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.seatedGlbMeshes?.length >= 2", timeout=15000)
             seated_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.seatedGlbMeshes.length, total:w.seatedGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.seatedHumanMeshes?.[0]?.visible}; }""")
             check("crowd: bench passengers also use sitting GLBs", seated_glb["poses"] >= 4 and seated_glb["total"] >= 30 and seated_glb["fallbackVisible"] is False, str(seated_glb))

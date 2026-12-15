@@ -37,6 +37,8 @@ const CROWD_GLB_POSES = [
   { file: 'Female_LookingUp.glb', shirt: 0x70503e },
   { file: 'Male_Standing_Waving.glb', shirt: 0x3d4a3b },
   { file: 'Female_Standing_CoveringEyes.glb', shirt: 0x55445c },
+  { file: 'Male_PickingUp.glb', shirt: 0x4c4a3c },
+  { file: 'Female_PickingUp.glb', shirt: 0x5c4652 },
 ];
 
 // A fuller human silhouette than the old cylinder+sphere crowd: separate coat,
