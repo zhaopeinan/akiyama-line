@@ -620,11 +620,11 @@ def main():
             page.select_option("#customStart", "5")
             page.click("#customPresetLoad")
             page.wait_for_timeout(150)
-            preset_loaded = page.evaluate("() => ({base:document.getElementById('customBase').value, weather:document.getElementById('customWeather').value, time:document.getElementById('customTime').value, difficulty:document.getElementById('customDifficulty').value, faults:document.getElementById('customFaults').value, start:document.getElementById('customStart').value})")
+            preset_loaded = page.evaluate("() => ({base:document.getElementById('customBase').value, weather:document.getElementById('customWeather').value, time:document.getElementById('customTime').value, difficulty:document.getElementById('customDifficulty').value, faults:document.getElementById('customFaults').value, stops:document.getElementById('customStops').value, start:document.getElementById('customStart').value})")
             page.click("#customPresetDelete")
             page.wait_for_timeout(150)
             preset_after = page.evaluate("() => window.__TRAIN_DEV__.game.customPresets().length")
-            check("P5: custom presets save/load/delete", len(preset_saved["stored"]) == 1 and preset_saved["options"] == ["测试预设"] and preset_loaded == {"base":"loop","weather":"fog","time":"dusk","difficulty":"standard","faults":"normal","start":"2"} and preset_after == 0, str({"saved":preset_saved,"loaded":preset_loaded,"after":preset_after}))
+            check("P5: custom presets save/load/delete", len(preset_saved["stored"]) == 1 and preset_saved["options"] == ["测试预设"] and preset_loaded == {"base":"loop","weather":"fog","time":"dusk","difficulty":"standard","faults":"normal","stops":"6","start":"2"} and preset_after == 0, str({"saved":preset_saved,"loaded":preset_loaded,"after":preset_after}))
             page.select_option("#customBase", "express")
             page.select_option("#customWeather", "fog")
             page.select_option("#customTime", "night")
@@ -640,8 +640,8 @@ def main():
             page.select_option("#customStart", "0")
             page.click("#customImportBtn")
             page.wait_for_timeout(150)
-            share_restored = page.evaluate("() => ({base:document.getElementById('customBase').value, weather:document.getElementById('customWeather').value, time:document.getElementById('customTime').value, difficulty:document.getElementById('customDifficulty').value, faults:document.getElementById('customFaults').value, start:document.getElementById('customStart').value})")
-            check("P5: custom share code round-trips", len(share_code) > 20 and share_restored == {"base":"express","weather":"fog","time":"night","difficulty":"tight","faults":"normal","start":"0"}, str({"code":share_code[:24],"restored":share_restored}))
+            share_restored = page.evaluate("() => ({base:document.getElementById('customBase').value, weather:document.getElementById('customWeather').value, time:document.getElementById('customTime').value, difficulty:document.getElementById('customDifficulty').value, faults:document.getElementById('customFaults').value, stops:document.getElementById('customStops').value, start:document.getElementById('customStart').value})")
+            check("P5: custom share code round-trips", len(share_code) > 20 and share_restored == {"base":"express","weather":"fog","time":"night","difficulty":"tight","faults":"normal","stops":"6","start":"0"}, str({"code":share_code[:24],"restored":share_restored}))
             page.select_option("#customBase", "express")
             page.select_option("#customWeather", "rain")
             page.select_option("#customTime", "night")
@@ -659,6 +659,15 @@ def main():
               return {off, high};
             }""")
             check("P5: custom fault frequency", faults["off"] and faults["high"], str(faults))
+            stops = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game;
+              g.selectCustom({base:'loop',weather:'clear',time:'dusk',difficulty:'standard',faults:'normal',stops:'2'});
+              const two = g.stopSequence.length;
+              g.toMenu();
+              g.selectCustom({base:'loop',weather:'clear',time:'dusk',difficulty:'standard',faults:'normal',stops:'4'});
+              const four = g.stopSequence.length;
+              return {two, four};
+            }""")
+            check("P5: custom stop count", stops["two"] == 2 and stops["four"] == 4, str(stops))
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.toMenu(); g.selectCustom({base:'loop',weather:'fog',time:'dusk',difficulty:'standard'}); }")
             page.wait_for_timeout(700)
             fog = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game; return {fog:g.fogMode, worldFog:d.world.fogMode, near:d.world.scene.fog.near, label:document.getElementById('pauseWeatherBtn').textContent, music:g.audio.desiredMusicTrack}; }""")

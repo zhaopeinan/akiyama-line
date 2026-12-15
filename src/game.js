@@ -552,9 +552,10 @@ export class Game {
     const night = settings.time === 'night';
     const tight = settings.difficulty === 'tight';
     const startIndex = Math.max(0, Math.min(5, Number.parseInt(settings.start ?? 0, 10) || 0));
+    const stopCount = base.id === 'express' ? 2 : Math.max(2, Math.min(6, Number.parseInt(settings.stops ?? '6', 10) || 6));
     const stops = base.id === 'express'
       ? (startIndex === 0 ? [...base.stops] : [(startIndex + 3) % 6, startIndex])
-      : [1, 2, 3, 4, 5, 6].map((offset) => (startIndex + offset) % 6);
+      : [1, 2, 3, 4, 5, 6].slice(0, stopCount).map((offset) => (startIndex + offset) % 6);
     return {
       ...base,
       id: 'custom',
@@ -570,6 +571,7 @@ export class Game {
       timeLabel: night ? '21:40' : '16:20',
       demandFactor: base.demandFactor ?? 1,
       faultMode: settings.faults ?? 'normal',
+      stopCount,
       intro: `${base.id === 'express' ? '急行' : '六站'} · ${rain ? '降雨' : '晴'} · ${night ? '深夜' : '黄昏'}${tight ? ' · 紧凑时刻' : ''}`,
       departStart: null,
       departFiles: {},
@@ -599,6 +601,7 @@ export class Game {
       time: settings.time ?? 'dusk',
       difficulty: settings.difficulty ?? 'standard',
       faults: settings.faults ?? 'normal',
+      stops: String(settings.stops ?? '6'),
       start: String(settings.start ?? '0'),
     };
     const existing = list.findIndex((item) => item.name === label);
