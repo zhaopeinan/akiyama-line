@@ -1215,6 +1215,20 @@ button { font-family: inherit; }
 .campaign-stars { color: var(--amber); font-size: 11px; letter-spacing: 0.08em; }
 .campaign-level em { color: var(--faint); font-size: 9px; font-style: normal; }
 .campaign-level.complete em { color: var(--green); }
+.campaign-level.selected { border-color: rgba(242,182,75,0.7); background: rgba(242,182,75,0.1); }
+.campaign-detail { margin-top: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); }
+.campaign-detail:empty { display: none; }
+.campaign-detail-head { display: flex; align-items: baseline; gap: 8px; }
+.campaign-detail-head span { color: var(--amber); font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
+.campaign-detail-head b { color: var(--ink); font-size: 13px; }
+.campaign-detail-head em { margin-left: auto; color: var(--amber); font-size: 11px; font-style: normal; letter-spacing: 0.08em; }
+.campaign-detail p { margin: 5px 0 0; color: var(--muted); font-size: 9.5px; line-height: 1.5; }
+.campaign-detail ul { margin: 7px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.campaign-detail li { color: var(--ink-soft); font-size: 9.5px; }
+.campaign-detail li.required { color: var(--amber-soft); }
+.campaign-detail li::before { content: "○ "; color: var(--faint); }
+.campaign-detail li.required::before { content: "◆ "; color: var(--amber); }
+.campaign-start { width: 100%; margin-top: 10px; }
 .campaign-result-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 7px; }
 .campaign-result-head span { color: var(--amber); font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
 .campaign-result-head b { font-size: 14px; }

@@ -33,7 +33,15 @@ export class UI {
     $('campaignBtn')?.addEventListener('click', () => callbacks.onCampaign?.());
     $('campaignList')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-level]');
-      if (button && !button.disabled) callbacks.onCampaignLevel?.(Number(button.dataset.level));
+      if (!button || button.disabled) return;
+      this.selectedCampaignIndex = Number(button.dataset.level);
+      for (const row of document.querySelectorAll('.campaign-level')) {
+        row.classList.toggle('selected', Number(row.dataset.level) === this.selectedCampaignIndex);
+      }
+      this.renderCampaignDetail();
+    });
+    $('campaignStartBtn')?.addEventListener('click', () => {
+      if (Number.isInteger(this.selectedCampaignIndex)) callbacks.onCampaignLevel?.(this.selectedCampaignIndex);
     });
     $('resultCampaignNextBtn')?.addEventListener('click', () => callbacks.onCampaignNext?.());
     $('continueBtn')?.addEventListener('click', () => callbacks.onContinue?.());
@@ -572,22 +580,57 @@ export class UI {
   }
 
   showCampaign(data = {}) {
+    this.campaignData = data;
     this.setCampaignProgress(data);
+    const levels = data.levels ?? [];
+    this.selectedCampaignIndex = levels[data.nextIndex ?? 0]?.index ?? levels[0]?.index ?? 0;
     const list = $('campaignList');
     if (list) {
       list.innerHTML = '';
-      for (const level of data.levels ?? []) {
+      for (const level of levels) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}`;
+        button.className = `campaign-level ${level.unlocked ? 'unlocked' : 'locked'}${level.stars ? ' complete' : ''}${level.index === this.selectedCampaignIndex ? ' selected' : ''}`;
         button.dataset.level = String(level.index);
         button.disabled = !level.unlocked;
         const stars = '★'.repeat(Math.max(0, level.stars)) + '☆'.repeat(Math.max(0, 3 - level.stars));
-        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${level.subtitle}</small></span><span class="campaign-stars">${stars}</span><em>${level.unlocked ? (level.stars ? '再挑战' : '开始') : '未解锁'}</em>`;
+        const best = level.bestScore ? ` · 最佳 ${level.bestScore}` : '';
+        button.innerHTML = `<span class="campaign-num">${String(level.number).padStart(2, '0')}</span><span class="campaign-copy"><b>${level.title}</b><small>${level.subtitle}${best}</small></span><span class="campaign-stars">${stars}</span><em>${level.unlocked ? (level.stars ? '再挑战' : '选择') : '未解锁'}</em>`;
         list.appendChild(button);
       }
     }
+    this.renderCampaignDetail();
     this.show($('campaignModal'));
+  }
+
+  renderCampaignDetail() {
+    const detail = $('campaignDetail');
+    const level = (this.campaignData?.levels ?? []).find((item) => item.index === this.selectedCampaignIndex);
+    if (!detail || !level) return;
+    const stars = '★'.repeat(Math.max(0, level.stars)) + '☆'.repeat(Math.max(0, 3 - level.stars));
+    detail.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'campaign-detail-head';
+    head.innerHTML = `<span>关卡 ${String(level.number).padStart(2, '0')} / 10</span><b>${level.title}</b><em>${stars}</em>`;
+    detail.appendChild(head);
+    const sub = document.createElement('p');
+    sub.textContent = level.subtitle;
+    detail.appendChild(sub);
+    const goals = document.createElement('ul');
+    for (const goal of level.goals ?? []) {
+      const item = document.createElement('li');
+      item.className = goal.required ? 'required' : '';
+      item.textContent = `${goal.required ? '过关条件' : '挑战目标'} · ${goal.label}`;
+      goals.appendChild(item);
+    }
+    detail.appendChild(goals);
+    const best = document.createElement('p');
+    best.textContent = level.bestScore ? `本关最佳总分 ${level.bestScore}` : '尚未完成这一关';
+    detail.appendChild(best);
+    if ($('campaignStartBtn')) {
+      $('campaignStartBtn').textContent = level.stars ? '再挑战本关' : '开始本关';
+      $('campaignStartBtn').disabled = !level.unlocked;
+    }
   }
 
   hideCampaign() { this.hide($('campaignModal')); }
