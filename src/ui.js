@@ -661,10 +661,10 @@ export class UI {
     $('doorPunc').textContent = `${data.punc >= 0 ? '+' : ''}${Math.round(data.punc)} s`;
     $('doorDwell').textContent = `${Math.round(data.dwell)} s`;
     if ($('doorBoarding')) {
-      $('doorBoarding').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0}${data.leftBehind ? ` · 滞留 ${data.leftBehind}` : ''}`;
+      $('doorBoarding').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0} · 载客 ${data.onboard ?? 0}${data.leftBehind ? ` · 滞留 ${data.leftBehind}` : ''}`;
     }
     if ($('doorSatisfaction')) $('doorSatisfaction').textContent = `${Math.round(data.satisfaction ?? 100)}%`;
-    if ($('cabDoorFlow')) $('cabDoorFlow').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0}`;
+    if ($('cabDoorFlow')) $('cabDoorFlow').textContent = `↑${data.boarding ?? 0} / ↓${data.alighting ?? 0} · ${data.onboard ?? 0}人`;
     $('doorNote').textContent = data.note;
     const button = $('doorBtn');
     if (data.doorsOpen && data.canClose === false) {

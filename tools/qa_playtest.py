@@ -224,6 +224,8 @@ def main():
               return {mode:g.mode, boarding:a.boarding, alighting:a.alighting, satisfaction:a.satisfaction,
                 minDwell:g.doorsMinDwell, schedule:g.scheduleArrivals?.length, target:g.targetArrival}; }""")
             check("P1: passenger demand/dynamic dwell", p1["mode"] == "doors" and (p1["boarding"] or 0) > 0 and (p1["minDwell"] or 0) > 6 and 0 <= (p1["satisfaction"] or -1) <= 100 and p1["schedule"] == 6, str(p1))
+            p1mass = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const t=g.train; return {passengers:g.onboardPassengers, loadKg:t.passengerMassKg, massKg:t.massKg, baseKg:t.massKg-t.passengerMassKg}; }""")
+            check("P1: passenger load changes train mass", p1mass["passengers"] > 0 and p1mass["loadKg"] > 0 and p1mass["massKg"] > p1mass["baseKg"], str(p1mass))
             page.evaluate("() => window.__TRAIN_DEV__.game.hideIncident?.(); window.__TRAIN_DEV__.game.restart();")
             page.wait_for_timeout(400)
 

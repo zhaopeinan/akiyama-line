@@ -171,6 +171,7 @@ export class Game {
     this.lastAlertTime = 0;
 
     this.onboardPassengers = 0;
+    this.train?.setPassengerLoad?.(0);
     this.passengersServed = 0;
     this.scheduleArrivals = [];
     this.volumeLevels = { master: 0.7, music: 0.55, voice: 0.9 };
@@ -239,6 +240,7 @@ export class Game {
     this.arrivedThisStop = null;
     this.doorsOpen = true;
     this.onboardPassengers = 0;
+    this.train?.setPassengerLoad?.(0);
     this.passengersServed = 0;
     this.passengerHistory = [];
     this.scheduleArrivals = [];
@@ -1243,6 +1245,7 @@ export class Game {
       alighting: arrived.alighting ?? 0,
       leftBehind: arrived.leftBehind ?? 0,
       satisfaction: arrived.satisfaction ?? 0,
+      onboard: this.onboardPassengers,
       minDwell: arrived.minDwell ?? this.doorsMinDwell,
       doorsOpen: true,
       canClose,
@@ -1336,6 +1339,7 @@ export class Game {
     this.incidentSatisfactionPenalty = 0;
     const minDwell = clamp(6 + boarding * 0.055 + alighting * 0.035 + leftBehind * 0.12 + (this.rainMode ? 2 : 0) + (absErr > 5 ? 2 : 0), 6, 30);
     this.onboardPassengers = onboardAfter;
+    this.train.setPassengerLoad(onboardAfter);
     this.passengersServed += boarding;
     const passengerScore = satisfaction;
     const stationScore = clamp(
@@ -1740,6 +1744,7 @@ export class Game {
     this.doorsMinDwell = Number.isFinite(save.doorsMinDwell) ? save.doorsMinDwell : 6;
     this.dwellTime = Number.isFinite(save.dwellTime) ? save.dwellTime : 0;
     this.onboardPassengers = Number(save.onboardPassengers) || 0;
+    this.train.setPassengerLoad(this.onboardPassengers);
     this.passengersServed = Number(save.passengersServed) || 0;
     this.scheduleArrivals = Array.isArray(save.scheduleArrivals) ? save.scheduleArrivals : this.buildSchedule();
     this.scheduleBase = Number.isFinite(save.scheduleBase) ? save.scheduleBase : null;
@@ -1858,7 +1863,8 @@ export class Game {
     if (!visible) return { visible: false };
     const v = this.train.state.v;
     const need = (v * v) / (2 * Math.max(12, distance - 6));
-    const brakeCapability = TRAIN.serviceBrakeDecel * (this.rainMode ? 0.8 : 1.0);
+    const loadScale = TRAIN.massKg / this.train.massKg;
+    const brakeCapability = TRAIN.serviceBrakeDecel * (this.rainMode ? 0.8 : 1.0) * loadScale;
     const notch = clamp(Math.round((need / brakeCapability) * TRAIN.brakeNotches), 0, TRAIN.brakeNotches);
     const brakeDistance = (v * v) / (2 * Math.max(0.2, brakeCapability));
     const brakeWarn = brakeDistance > Math.max(0, distance - 8);

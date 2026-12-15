@@ -232,6 +232,7 @@ export class Train {
     this.rainMode = false;
     this.upgradeSet = new Set();
     this.tractionFactor = 1;
+    this.passengerMassKg = 0;
     this.doorLeaves = [];
     this.doorProgress = 0;
     this.lastHud = 0;
@@ -370,6 +371,14 @@ export class Train {
     this.upgradeSet = new Set(upgrades);
   }
 
+  setPassengerLoad(count) {
+    this.passengerMassKg = Math.max(0, Number(count) || 0) * 75;
+  }
+
+  get massKg() {
+    return TRAIN.massKg + this.passengerMassKg;
+  }
+
   setViewDistance(distance) {
     this.highSpec?.setViewDistance(distance);
     if (!this.highSpecReady || !this.highSpec) return;
@@ -399,7 +408,8 @@ export class Train {
 
   physicsStep(dt) {
     const st = this.state;
-    const m = TRAIN.massKg;
+    const m = this.massKg;
+    const loadScale = TRAIN.massKg / m;
     const v = Math.max(0, st.v);
 
     // 牵引力：功率限制 + 建立延迟；车门开启时牵引联锁
@@ -416,7 +426,7 @@ export class Train {
     // 制动：空气延迟
     const targetDecel = (st.emergency
       ? TRAIN.emergencyBrakeDecel
-      : (st.brakeNotch / TRAIN.brakeNotches) * TRAIN.serviceBrakeDecel) * grip * (this.upgradeSet?.has('brakes') ? 1.06 : 1);
+      : (st.brakeNotch / TRAIN.brakeNotches) * TRAIN.serviceBrakeDecel) * grip * loadScale * (this.upgradeSet?.has('brakes') ? 1.06 : 1);
     const braking = targetDecel > st.brakeDecel;
     const tau = st.emergency ? TRAIN.emergencyBuildSec : braking ? TRAIN.brakeBuildSec * (this.upgradeSet?.has('brakes') ? 0.82 : 1) : TRAIN.brakeReleaseSec;
     st.brakeDecel += (targetDecel - st.brakeDecel) * (1 - Math.exp(-dt / tau));
@@ -429,7 +439,7 @@ export class Train {
     st.brakeCylinder += (bcTarget - st.brakeCylinder) * (1 - Math.exp(-dt / 0.7));
 
     // 阻力、坡度
-    const resistance = TRAIN.resistance.a + TRAIN.resistance.b * v + TRAIN.resistance.c * v * v;
+    const resistance = (TRAIN.resistance.a + TRAIN.resistance.b * v + TRAIN.resistance.c * v * v) * loadScale;
     const grade = this.route.gradeAt(this.state.s); // ‰
     const gradeForce = m * 9.80665 * (grade / 1000);
     const brakeForce = st.brakeDecel * m;
