@@ -369,6 +369,7 @@ def main():
             page.wait_for_timeout(500)
             rain = page.evaluate("() => ({rain:window.__TRAIN_DEV__.game.rainMode, weather:document.getElementById('pauseWeatherBtn').textContent, music:window.__TRAIN_DEV__.game.audio.desiredMusicTrack})")
             check("rain: wet-rail scenario active", rain["rain"] and "雨" in rain["weather"] and rain["music"] == "rain", str(rain))
+            page.wait_for_function("() => window.__TRAIN_DEV__.world.passengerUmbrellasMesh?.visible === true", timeout=3000)
             crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {umbrella:!!w.passengerUmbrellasMesh, count:w.passengerUmbrellasMesh?.count ?? 0, visible:!!w.passengerUmbrellasMesh?.visible}; }""")
             check("rain: station crowd has instanced umbrellas", crowd["umbrella"] and crowd["count"] > 50 and crowd["visible"], str(crowd))
 
@@ -385,8 +386,7 @@ def main():
             page.wait_for_timeout(400)
             photo2 = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, hud:!document.getElementById('hud').classList.contains('hidden')})")
             check("photo: exits to cab HUD", photo2["mode"] == "running" and photo2["hud"], str(photo2))
-            page.evaluate("window.__TRAIN_DEV__.setView('saloon')")
-            page.wait_for_function("() => window.__TRAIN_DEV__.camera.position.distanceTo(window.__TRAIN_DEV__.train.root.position) < 30", timeout=3000)
+            page.evaluate("window.__TRAIN_DEV__.setView('saloon'); window.__TRAIN_DEV__.refreshCamera()")
             saloon = page.evaluate("""() => { const T=window.__TRAIN_DEV__; return {dist:T.camera.position.distanceTo(T.train.root.position), high:T.train.highSpec.group.visible, cab:document.getElementById('hud').classList.contains('cab-view')}; }""")
             check("camera: saloon view sits inside the high-spec carriage", saloon["dist"] > 5 and saloon["dist"] < 30 and saloon["high"] and not saloon["cab"], str(saloon))
             saloon_people = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; t.setPassengerLoad(120); const r={occ:t.saloonOccupancy, group:t.saloonGroup?.visible, bodies:t.saloonBodies?.visible, heads:t.saloonHeads?.visible}; t.setPassengerLoad(0); return r; }""")

@@ -801,6 +801,7 @@ function installDebug() {
       if (typeof train !== 'undefined' && train) train.setCabViewMode(mode === 'cab');
     },
     setLook(yaw, pitch) { look.yaw = yaw; look.pitch = pitch; },
+    refreshCamera() { updateCamera(1 / 60); },
     freezeCamera(x, y, z, tx, ty, tz) {
       frozenCamera = true;
       camera.position.set(x, y, z);

@@ -73,6 +73,9 @@ python3 -m http.server 8123
 Open it through HTTP, not by double-clicking `index.html`: ES modules require a server.
 There is no `npm install`, no bundler and no build output. The same directory is the deployed site.
 
+The first load streams the runtime textures and the four-car GLB (about 40 MB); later loads are
+served from the browser cache. Choose **Balanced** quality in the menu if you are on a slow link.
+
 If your clone uses Git LFS for the older asset history, install Git LFS first. The current branch
 stores the assets as ordinary files so the game can be served directly by GitHub Pages.
 
