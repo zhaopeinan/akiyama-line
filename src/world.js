@@ -1930,6 +1930,77 @@ export class World {
         group.add(board);
       }
 
+      // 站台线路图海报
+      {
+        const mapCanvas = document.createElement('canvas');
+        mapCanvas.width = 1024;
+        mapCanvas.height = 512;
+        const mctx = mapCanvas.getContext('2d');
+        mctx.fillStyle = '#101a1d';
+        mctx.fillRect(0, 0, 1024, 512);
+        mctx.fillStyle = '#e8c57a';
+        mctx.font = 'bold 30px sans-serif';
+        mctx.fillText('秋山线  AKIYAMA LINE', 52, 62);
+        mctx.fillStyle = '#8fa3a4';
+        mctx.font = '18px sans-serif';
+        mctx.fillText('ROUTE MAP · 6 STATIONS', 52, 92);
+        const stations = this.route.stations;
+        const x0 = 102, x1 = 922;
+        const y = 256;
+        mctx.strokeStyle = '#d7a93f';
+        mctx.lineWidth = 12;
+        mctx.lineCap = 'round';
+        mctx.beginPath();
+        mctx.moveTo(x0, y);
+        mctx.lineTo(x1, y);
+        mctx.stroke();
+        stations.forEach((st, index) => {
+          const x = x0 + (x1 - x0) * (index / Math.max(1, stations.length - 1));
+          const current = index === station.index;
+          mctx.beginPath();
+          mctx.arc(x, y, current ? 17 : 11, 0, Math.PI * 2);
+          mctx.fillStyle = current ? '#fff4d8' : '#d7a93f';
+          mctx.fill();
+          if (current) {
+            mctx.strokeStyle = '#fff4d8';
+            mctx.lineWidth = 4;
+            mctx.beginPath();
+            mctx.arc(x, y, 27, 0, Math.PI * 2);
+            mctx.stroke();
+          }
+          mctx.fillStyle = current ? '#fff4d8' : '#9fb0b0';
+          mctx.font = current ? 'bold 20px sans-serif' : '17px sans-serif';
+          mctx.textAlign = 'center';
+          mctx.fillText(st.name, x, y + 62);
+        });
+        mctx.textAlign = 'left';
+        mctx.fillStyle = '#6d7d7d';
+        mctx.font = '16px sans-serif';
+        mctx.fillText('准点 · 平稳 · 每一次停靠', 52, 460);
+        const mapTex = new THREE.CanvasTexture(mapCanvas);
+        mapTex.colorSpace = THREE.SRGBColorSpace;
+        mapTex.anisotropy = 4;
+        const mapGroup = new THREE.Group();
+        const mapS = station.stopS - 26;
+        const mapP = this.route.offsetAt(mapS, 7.85, 1.25, new THREE.Vector3());
+        mapGroup.position.copy(mapP);
+        mapGroup.quaternion.copy(basisQuaternion(this.route, mapS, false));
+        const mapFrame = new THREE.Mesh(new THREE.BoxGeometry(2.62, 1.3, 0.07), new THREE.MeshStandardMaterial({ color: 0x293234, roughness: 0.55, metalness: 0.4 }));
+        mapFrame.position.y = 2.55;
+        mapFrame.castShadow = true;
+        mapGroup.add(mapFrame);
+        const mapFace = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 1.16), new THREE.MeshBasicMaterial({ map: mapTex, toneMapped: false }));
+        mapFace.position.set(0, 2.55, 0.04);
+        mapGroup.add(mapFace);
+        for (const x of [-1.1, 1.1]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0x3b4445, roughness: 0.55, metalness: 0.4 }));
+          post.position.set(x, 1.3, 0);
+          mapGroup.add(post);
+        }
+        group.add(mapGroup);
+        this.routeMapPosters = (this.routeMapPosters ?? 0) + 1;
+      }
+
       // 站台时钟
       {
         const clockCanvas = document.createElement('canvas');
