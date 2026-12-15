@@ -495,6 +495,14 @@ def main():
               return {ok, mode, options, delay:g.clockElapsed - before, history:g.incidentHistory.at(-1)?.key};
             }""")
             check("P2: rescue request has choices and consequences", rescue["ok"] and rescue["mode"] == "incident" and rescue["options"] == 2 and rescue["delay"] >= 90 and rescue["history"] == "rescue", str(rescue))
+            apology = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game;
+              g.mode = 'running'; g.incidentSatisfactionPenalty = 10; g.apologyCooldownUntil = 0; g.apologyBonus = 0;
+              const ok = g.broadcastApology();
+              const after = g.incidentSatisfactionPenalty;
+              const again = g.broadcastApology();
+              return {ok, after, again, cooldown:g.apologyCooldownUntil > g.clockElapsed};
+            }""")
+            check("P2: apology broadcast reduces satisfaction penalty", apology["ok"] and apology["after"] == 4 and not apology["again"] and apology["cooldown"], str(apology))
             narrative = page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               g.incidentUsed = false;

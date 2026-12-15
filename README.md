@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 115 checks](https://img.shields.io/badge/QA-115%2F115-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 116 checks](https://img.shields.io/badge/QA-116%2F116-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -97,6 +97,7 @@ stores the assets as ordinary files so the game can be served directly by GitHub
 | `I` | Cycle cab lighting: off / dim / bright |
 | `J` | Raise / lower the pantograph (traction interlock) |
 | `Y` | Request rescue from dispatch when stopped |
+| `B` | Broadcast a passenger apology |
 | `R` | Reverser (shunting only) |
 | `V` | Cycle views: cab → saloon → exterior → nose |
 | `C` | Photo mode |
@@ -133,7 +134,7 @@ src/
 
 ## Quality
 
-The project ships with **115 headless regression checks** covering boot, the five base scenarios,
+The project ships with **116 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

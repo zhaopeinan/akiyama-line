@@ -288,6 +288,8 @@ export class Game {
     this.arrivalDelta = null;
     this.stationResults = [];
     this.incidentHistory = [];
+    this.apologyBonus = 0;
+    this.apologyCooldownUntil = 0;
     this.totalScore = 0;
     this.overspeedActive = false;
     this.overspeedEpisode = false;
@@ -1652,6 +1654,8 @@ export class Game {
     this.targetArrival = null;
     this.stationResults = [];
     this.incidentHistory = [];
+    this.apologyBonus = 0;
+    this.apologyCooldownUntil = 0;
     this.totalScore = 0;
     this.ui.setBestScore(this.bestScore());
     this.ui.setCareerButton?.(this.careerUiData());
@@ -2018,8 +2022,10 @@ export class Game {
     const comfortFactor = this.career.upgrades?.includes('suspension') ? 0.65 : 1;
     const comfortPenalty = clamp(Math.round(Math.max(0, segmentJerk - 2.0) * 2.2 * comfortFactor), 0, 15);
     this.comfortPenaltySum = (this.comfortPenaltySum ?? 0) + comfortPenalty;
+    const apology = this.apologyBonus ?? 0;
+    this.apologyBonus = 0;
     const satisfaction = clamp(Math.round(
-      100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0) - comfortPenalty
+      100 - absErr * 2.6 - leftBehind * 0.28 - Math.max(0, onboardAfter - 420) * 0.07 - (this.rainMode ? 2 : 0) - (this.incidentSatisfactionPenalty ?? 0) - comfortPenalty + apology
     ), 0, 100);
     this.incidentSatisfactionPenalty = 0;
     const minDwell = clamp(6 + boarding * 0.055 + alighting * 0.035 + leftBehind * 0.12 + (this.rainMode ? 3 : 0) + assistExtra + (absErr > 5 ? 2 : 0), 6, 34);
@@ -2250,6 +2256,28 @@ export class Game {
     this.audio?.stopAnnouncement?.();
     this.audio?.alertBeep?.();
     this.ui.showIncident({ title: def.title, body: def.body, options: def.options });
+    return true;
+  }
+
+  broadcastApology() {
+    if (this.mode !== 'running' && this.mode !== 'doors') return false;
+    const now = this.clockElapsed;
+    if (now < (this.apologyCooldownUntil ?? 0)) {
+      this.ui.toast(`广播冷却中 · ${Math.ceil(this.apologyCooldownUntil - now)} 秒后可再次广播`, 'warn', 2200);
+      return false;
+    }
+    this.apologyCooldownUntil = now + 25;
+    let reduced = 0;
+    if ((this.incidentSatisfactionPenalty ?? 0) > 0) {
+      reduced = Math.min(6, this.incidentSatisfactionPenalty);
+      this.incidentSatisfactionPenalty -= reduced;
+    }
+    if (reduced === 0) this.apologyBonus = Math.max(this.apologyBonus ?? 0, 3);
+    this.audio.beep?.(660, 0.12, 0.07);
+    this.ui.toast(reduced
+      ? `广播致歉 · 乘客情绪缓和（满意度回补 ${reduced}）`
+      : '广播致歉 · 乘客情绪稳定（下一站满意度 +3）', 'good', 3000);
+    this.updateHud(this.signalStates());
     return true;
   }
 
