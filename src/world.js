@@ -1541,6 +1541,27 @@ export class World {
         { step: 4, material: new THREE.MeshStandardMaterial({ color: 0x2c6c9c, roughness: 0.6 }) }
       );
 
+      // 雨棚排水沟与落水管
+      this.#buildSwept(
+        [
+          [8.64, 4.18],
+          [8.82, 4.18],
+          [8.82, 4.06],
+          [8.64, 4.06],
+        ],
+        sStart + 14,
+        sEnd - 6,
+        { step: 4, closed: false, material: new THREE.MeshStandardMaterial({ color: 0x3a4242, roughness: 0.55, metalness: 0.4 }) }
+      );
+      this.canopyGutters = (this.canopyGutters ?? 0) + 1;
+      for (const ds of [17, Math.max(18, sEnd - sStart - 10)]) {
+        const dp = this.route.offsetAt(sStart + ds, 8.69, 1.25, new THREE.Vector3());
+        const downpipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.95, 6), new THREE.MeshStandardMaterial({ color: 0x4a5252, roughness: 0.5, metalness: 0.45 }));
+        downpipe.position.set(dp.x, dp.y + 1.48, dp.z);
+        group.add(downpipe);
+        this.downpipes = (this.downpipes ?? 0) + 1;
+      }
+
       // 雨棚底部暖光灯带
       this.#buildSwept(
         [
