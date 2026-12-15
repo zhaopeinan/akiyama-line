@@ -489,11 +489,23 @@ def main():
               tr.state.s = g.shuntState.couplingS - 0.2; tr.state.v = 0;
               g.updateShunt(0.1);
               const coupled = tr.massKg, attached = tr.attachedMassKg;
+              const cargoMass = g.shuntState.cargo.massKg;
               g.shuntState.phase = 'uncouple';
               g.uncoupleShunt();
-              return {base, coupled, attached, released:tr.massKg};
+              return {base, coupled, attached, cargoMass, released:tr.massKg};
             }""")
-            check("P3: coupled wagon adds mass", mass["coupled"] > mass["base"] and mass["attached"] == 35000 and mass["released"] == mass["base"], str(mass))
+            check("P3: coupled wagon adds mass", mass["coupled"] > mass["base"] and mass["attached"] == mass["cargoMass"] and mass["released"] == mass["base"], str(mass))
+            cargo_types = page.evaluate("""() => {
+              const d = window.__TRAIN_DEV__, g = d.game;
+              const types = [];
+              for (let i = 0; i < 3; i++) {
+                g.selectScenario('shunt'); g.startGame();
+                const s = g.shuntState;
+                types.push({name:s.cargo.name, mass:s.cargo.massKg, limit:s.cargo.damageLimit});
+              }
+              return types;
+            }""")
+            check("P3: freight cargo types rotate", len({t["name"] for t in cargo_types}) == 3 and {t["mass"] for t in cargo_types} == {20000, 35000, 45000}, str(cargo_types))
             freight = page.evaluate("""() => {
               const d = window.__TRAIN_DEV__, g = d.game;
               g.selectScenario('shunt'); g.startGame();

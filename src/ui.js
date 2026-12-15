@@ -461,6 +461,7 @@ export class UI {
     if ($('shuntInstruction')) $('shuntInstruction').textContent = data.instruction ?? '';
     if ($('shuntGap')) $('shuntGap').textContent = `${Math.max(0, Math.round(data.gap ?? 0))} m`;
     if ($('shuntImpact')) $('shuntImpact').textContent = `${(data.impact ?? 0).toFixed(2)} m/s`;
+    if ($('shuntCargoType')) $('shuntCargoType').textContent = data.cargo ? `${data.cargo} · ${Math.round((data.cargoMass ?? 0) / 1000)} t` : '—';
     if ($('shuntCargo')) $('shuntCargo').textContent = `${Math.round(data.cargoDamage ?? 0)}%`;
     if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
     const actionBtn = $('shuntActionBtn');

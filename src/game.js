@@ -59,6 +59,11 @@ const CAREER_UPGRADES = {
   traction: { name: '牵引优化', cost: 800, desc: '最大牵引力 +6%，坡道起步更从容' },
   suspension: { name: '舒适悬挂', cost: 700, desc: '乘客舒适惩罚 -35%，不良操纵更宽容' },
 };
+const SHUNT_CARGO_TYPES = [
+  { name: '集装箱', massKg: 35000, damageLimit: 10, bonus: 120, penalty: 40 },
+  { name: '钢卷', massKg: 45000, damageLimit: 6, bonus: 160, penalty: 50 },
+  { name: '精密设备', massKg: 20000, damageLimit: 4, bonus: 100, penalty: 35 },
+];
 
 const INCIDENT_DEFS = {
   signal: {
@@ -1241,6 +1246,8 @@ export class Game {
     this.train.reset({ s: startS, doorsOpen: false, speed: 0 });
     this.train.state.reverser = 1;
     this.train.state.direction = 1;
+    this.shuntCargoIndex = ((this.shuntCargoIndex ?? -1) + 1) % SHUNT_CARGO_TYPES.length;
+    const cargo = SHUNT_CARGO_TYPES[this.shuntCargoIndex];
     this.mode = 'running';
     this.shuntState = {
       phase: 'approach',
@@ -1256,7 +1263,8 @@ export class Game {
       collisions: 0,
       collisionRecorded: false,
       hoseConnected: false,
-      freightContract: { label: '完好送达：货损 ≤ 10% 且用时 ≤ 240 秒', bonus: 120, penalty: 40 },
+      cargo,
+      freightContract: { label: `${cargo.name} · 完好送达（货损 ≤ ${cargo.damageLimit}% 且用时 ≤ 240 秒）`, bonus: cargo.bonus, penalty: cargo.penalty },
       impactPenalty: 0,
       coupled: false,
       brakeHold: 0,
@@ -1276,7 +1284,7 @@ export class Game {
     this.ui.hideDoors();
     this.ui.showDepartHint(false);
     this.ui.showShuntPanel?.(true);
-    this.ui.toast('调车限速 15 km/h · 前进对位货车，挂车后按 R 换向退行', 'info', 6200);
+    this.ui.toast(`调车限速 15 km/h · ${cargo.name} ${Math.round(cargo.massKg / 1000)} t · 货损 ≤ ${cargo.damageLimit}% · 挂车后按 R 换向退行`, 'info', 6800);
     this.updateHud(this.signalStates());
     this.ui.updateShuntPanel?.(this.shuntPanelData());
   }
@@ -1304,6 +1312,8 @@ export class Game {
       elapsed,
       overspeed: s.overspeedEvents,
       brakeHold: s.brakeHold,
+      cargo: s.cargo?.name ?? '',
+      cargoMass: s.cargo?.massKg ?? 35000,
       cargoDamage: s.cargoDamage ?? 0,
     };
   }
@@ -1321,7 +1331,7 @@ export class Game {
         s.impactPenalty = tr.v > 0.7 ? 18 : tr.v > 0.45 ? 8 : 0;
         if (tr.v > 0.9) s.cargoDamage += 15;
         else if (tr.v > 0.55) s.cargoDamage += 6;
-        this.train.attachedMassKg = 35000;
+        this.train.attachedMassKg = s.cargo?.massKg ?? 35000;
         s.phase = 'hose';
         s.phaseStarted = this.clockElapsed;
         this.audio.chime();
@@ -1417,7 +1427,7 @@ export class Game {
     if ((s.cargoDamage ?? 0) > 0) sub += ` 货物受损 ${Math.round(s.cargoDamage)}%。`;
     const cargoCondition = Math.max(0, 100 - Math.round((s.cargoDamage ?? 0) + (s.collisions ?? 0) * 15));
     const contract = s.freightContract ?? { label: '完好送达', bonus: 120, penalty: 40 };
-    const contractMet = cargoCondition >= 90 && elapsed <= 240;
+    const contractMet = (s.cargoDamage ?? 0) <= (s.cargo?.damageLimit ?? 10) && elapsed <= 240;
     const contractBonus = contractMet ? contract.bonus : -contract.penalty;
     sub += contractMet
       ? ` 货运合同达成 +¥${contractBonus}。`
