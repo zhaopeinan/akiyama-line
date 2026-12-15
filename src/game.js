@@ -304,6 +304,7 @@ export class Game {
   startGame({ keepCareerShift = false } = {}) {
     if (!keepCareerShift) this.clearCareerShift();
     this.clearSave();
+    this.carryLeftBehind = 0;
     this.ui.hideIncident?.();
     this.ui.hideCustom?.();
     this.ui.hideCareerBriefing?.();
@@ -622,6 +623,7 @@ export class Game {
           services: Math.max(0, Math.round(raw.services || 0)),
           upgrades: Array.isArray(raw.upgrades) ? raw.upgrades.filter((id) => id in CAREER_UPGRADES) : [],
           shift: raw.shift && Array.isArray(raw.shift.scenarios) ? raw.shift : null,
+          carryLeftBehind: Math.max(0, Math.min(40, Math.round(raw.carryLeftBehind || 0))),
         };
       }
     } catch { /* ignore */ }
@@ -709,6 +711,8 @@ export class Game {
     const scenarioId = shift.scenarios[shift.index] ?? 'loop';
     this.selectScenario(scenarioId);
     this.startGame({ keepCareerShift: true });
+    this.carryLeftBehind = this.career.carryLeftBehind ?? 0;
+    if (this.carryLeftBehind > 0) this.ui.toast(`上一班滞留 ${this.carryLeftBehind} 人改乘本班 · 首站客流增加`, 'warn', 4000);
     this.ui.hideCareerBriefing?.();
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`职业班次 ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 4200);
@@ -724,12 +728,14 @@ export class Game {
     const scenarioId = shift.scenarios[shift.index] ?? 'loop';
     this.selectScenario(scenarioId);
     this.startGame({ keepCareerShift: true });
+    this.carryLeftBehind = this.career.carryLeftBehind ?? 0;
+    if (this.carryLeftBehind > 0) this.ui.toast(`上一班滞留 ${this.carryLeftBehind} 人改乘本班 · 首站客流增加`, 'warn', 3800);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`下一班 · ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 3800);
     return true;
   }
 
-  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false }) {
+  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0 }) {
     const avg = scoreMax > 0 ? (total / scoreMax) * 100 : 0;
     const ecoFactor = this.career.upgrades?.includes('eco') ? 0.70 : 1;
     const energyCost = Math.max(0, Math.round((energy ?? 0) * 0.25 * ecoFactor));
@@ -780,6 +786,7 @@ export class Game {
         if (completed) this.career.shift = null;
       }
     }
+    this.career.carryLeftBehind = failed ? 0 : Math.min(40, Math.round((leftBehindTotal ?? 0) * 0.6 + (dwellOverruns ?? 0) * 2));
     this.saveCareer();
     this.ui.setCareerButton?.(this.careerUiData());
     if (failed) this.ui.toast('服务未完成 · 本班收入取消', 'bad', 4200);
@@ -1359,7 +1366,8 @@ export class Game {
     const demandFactor = this.scenario.demandFactor ?? 1;
     const baseDemand = STATION_BASE_DEMAND[station.key] ?? 50;
     const weatherFactor = this.rainMode ? 0.9 : 1;
-    const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (0.78 + Math.random() * 0.44)));
+    const carry = this.stopCursor === 0 ? (this.carryLeftBehind ?? 0) : 0;
+    const waiting = Math.max(0, Math.round(baseDemand * demandFactor * weatherFactor * (0.78 + Math.random() * 0.44)) + carry);
     const alighting = Math.min(this.onboardPassengers, Math.round(this.onboardPassengers * (0.26 + Math.random() * 0.34)));
     const space = Math.max(0, TRAIN_CAPACITY - (this.onboardPassengers - alighting));
     const alignFactor = absErr <= 2.5 ? 1 : absErr <= 6 ? 0.9 : absErr <= 12 ? 0.7 : absErr <= 20 ? 0.45 : 0.2;
@@ -1441,6 +1449,12 @@ export class Game {
     if (!final && !window.__AKIYAMA_QA__ && !this.incidentUsed && Math.random() < 0.5) {
       const story = ['connection', 'wheelchair', 'railfan'][Math.floor(Math.random() * 3)];
       this.triggerIncident(story);
+    }
+    if (carry > 0) {
+      this.carryLeftBehind = 0;
+      this.career.carryLeftBehind = 0;
+      this.saveCareer();
+      this.ui.toast(`上一班滞留的 ${carry} 名乘客已改乘本班`, 'good', 3200);
     }
     if (final) {
       this.ui.toast(`${this.scenario.name}完成 · 正在结算`, 'good', 2600);
@@ -1533,7 +1547,7 @@ export class Game {
     if (failed) sub = '服务未完成：有停靠站未停车，本班收入取消。';
 
     const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
-    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed });
+    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0 });
     this.audio.playCue?.(failed || grade === 'D' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
     const best = this.bestScore();
     if (total > best) {
