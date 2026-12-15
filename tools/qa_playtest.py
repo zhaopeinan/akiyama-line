@@ -343,6 +343,8 @@ def main():
             check("station: rain adds reflective puddles", puddles["count"] >= 15 and puddles["visible"], str(puddles))
             birds = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.birdAgents?.length ?? 0})""")
             check("world: birds add life over the lake", birds["count"] >= 8, str(birds))
+            vending = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.vendingMachines ?? 0})""")
+            check("station: vending machines have lit product screens", vending["count"] >= 6, str(vending))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;

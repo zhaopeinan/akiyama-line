@@ -1639,10 +1639,48 @@ export class World {
         shell.position.y = 0.86;
         shell.castShadow = true;
         machine.add(shell);
-        const front = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 1.25), new THREE.MeshBasicMaterial({ color: 0x8fb9b3, toneMapped: false }));
+        const vendCanvas = document.createElement('canvas');
+        vendCanvas.width = 256;
+        vendCanvas.height = 384;
+        const vctx = vendCanvas.getContext('2d');
+        vctx.fillStyle = '#10191b';
+        vctx.fillRect(0, 0, 256, 384);
+        vctx.fillStyle = '#7fd3c9';
+        vctx.font = 'bold 22px sans-serif';
+        vctx.fillText('AKIYAMA', 18, 36);
+        vctx.font = '12px sans-serif';
+        vctx.fillText('DRINKS · 冷饮', 18, 57);
+        const canColors = ['#d86b45', '#e0b84e', '#4f8f71', '#6e9fc9', '#c76b8a', '#d9d3bf'];
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 4; col++) {
+            vctx.fillStyle = canColors[(row * 4 + col) % canColors.length];
+            vctx.fillRect(18 + col * 56, 82 + row * 62, 28, 42);
+            vctx.fillStyle = 'rgba(255,255,255,0.65)';
+            vctx.fillRect(22 + col * 56, 88 + row * 62, 4, 30);
+            vctx.fillStyle = '#354346';
+            vctx.fillRect(18 + col * 56, 128 + row * 62, 28, 8);
+          }
+        }
+        vctx.strokeStyle = 'rgba(127,211,201,0.45)';
+        vctx.strokeRect(8, 8, 240, 368);
+        const vendTex = new THREE.CanvasTexture(vendCanvas);
+        vendTex.colorSpace = THREE.SRGBColorSpace;
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 1.25), new THREE.MeshBasicMaterial({ map: vendTex, toneMapped: false }));
         front.position.set(-0.365, 0.92, 0);
         front.rotation.y = -Math.PI / 2;
         machine.add(front);
+        const vendGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          color: 0x9fe0da,
+          transparent: true,
+          opacity: 0.14,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        }));
+        vendGlow.scale.set(1.1, 1.9, 1);
+        vendGlow.position.set(-0.43, 0.9, 0);
+        machine.add(vendGlow);
+        this.vendingMachines = (this.vendingMachines ?? 0) + 1;
         const slot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.42), new THREE.MeshStandardMaterial({ color: 0x202a2b, roughness: 0.6 }));
         slot.position.set(-0.39, 0.38, 0);
         machine.add(slot);
