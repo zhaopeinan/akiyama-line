@@ -14,6 +14,16 @@ const _e = new THREE.Euler();
 const _scale = new THREE.Vector3(1, 1, 1);
 const dummy = new THREE.Object3D();
 
+const CROWD_ALIGHT_POSES = [
+  { file: 'Male_Walking.glb', shirt: 0x3e4a40 },
+  { file: 'Female_Walking.glb', shirt: 0x6a4a42 },
+];
+
+const CROWD_SITTING_POSES = [
+  { file: 'Male_Sitting.glb', shirt: 0x4b5566 },
+  { file: 'Female_Sitting.glb', shirt: 0x6b4a3a },
+];
+
 const CROWD_GLB_POSES = [
   { file: 'Male_Standing.glb', shirt: 0x3b4a58 },
   { file: 'Male_Standing_Hips.glb', shirt: 0x6b3f34 },
@@ -2034,6 +2044,8 @@ export class World {
     this.alightHeadsMesh = alightCrowd.head;
     this.alightHumanMeshes = alightCrowd.list;
     this.alightAgents = alightBodies;
+    alightBodies.forEach((agent, index) => { agent.glbPose = index % CROWD_ALIGHT_POSES.length; });
+    this.#loadAlightGlb(alightBodies);
 
     const seatedCrowd = makeHumanSet(seatedAgents, humanoid.seated);
     seatedAgents.forEach((p, i) => {
@@ -2046,6 +2058,8 @@ export class World {
     for (const mesh of seatedCrowd.list) mesh.instanceMatrix.needsUpdate = true;
     this.seatedHumanMeshes = seatedCrowd.list;
     this.seatedAgents = seatedAgents;
+    seatedAgents.forEach((agent, index) => { agent.glbPose = index % CROWD_SITTING_POSES.length; });
+    this.#loadSeatedGlb(seatedAgents);
 
     if (luggageSpots.length) {
       const caseBox = new THREE.BoxGeometry(0.26, 0.34, 0.16);
@@ -2145,6 +2159,135 @@ export class World {
     if (this.hatMesh) this.hatMesh.visible = false;
     if (this.phoneMesh) this.phoneMesh.visible = false;
     if (this.backpackMesh) this.backpackMesh.visible = false;
+  }
+
+  async #loadSeatedGlb(agents) {
+    if (!agents.length) return;
+    const loader = new GLTFLoader();
+    const loaded = await Promise.all(CROWD_SITTING_POSES.map((spec, index) => new Promise((resolve) => {
+      loader.load(
+        new URL(`../assets/models/crowd/${spec.file}`, import.meta.url).href,
+        (gltf) => resolve({ gltf, spec, index }),
+        undefined,
+        () => resolve(null)
+      );
+    })));
+    const meshes = [];
+    const dummy = new THREE.Object3D();
+    for (const entry of loaded) {
+      if (!entry) continue;
+      const { gltf, spec, index } = entry;
+      const parts = [];
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((object) => {
+        if (!object.isMesh || !object.geometry) return;
+        let geo = object.geometry.clone();
+        geo.applyMatrix4(object.matrixWorld);
+        if (geo.index) geo = geo.toNonIndexed();
+        for (const name of Object.keys(geo.attributes)) {
+          if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+        }
+        const count = geo.attributes.position.count;
+        const colors = new Float32Array(count * 3);
+        const material = Array.isArray(object.material) ? object.material[0] : object.material;
+        const source = material?.color ? material.color.clone() : new THREE.Color(0x8a8a8a);
+        if (material?.name === 'Shirt') source.setHex(spec.shirt);
+        for (let i = 0; i < count; i++) {
+          colors[i * 3] = source.r;
+          colors[i * 3 + 1] = source.g;
+          colors[i * 3 + 2] = source.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        parts.push(geo);
+      });
+      if (!parts.length) continue;
+      const geometry = mergeGeometries(parts);
+      if (!geometry) continue;
+      const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 });
+      const candidates = agents.filter((agent) => agent.glbPose === index);
+      if (!candidates.length) continue;
+      const mesh = new THREE.InstancedMesh(geometry, material, candidates.length);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      candidates.forEach((agent, slot) => {
+        dummy.position.copy(agent.position);
+        dummy.rotation.set(0, agent.phase, 0);
+        dummy.scale.set(agent.scale * (agent.buildX ?? 1), agent.scale, agent.scale * (agent.buildZ ?? 1));
+        dummy.updateMatrix();
+        mesh.setMatrixAt(slot, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      this.scene.add(mesh);
+      meshes.push(mesh);
+    }
+    if (!meshes.length) return;
+    this.seatedGlbMeshes = meshes;
+    for (const mesh of this.seatedHumanMeshes ?? []) mesh.visible = false;
+  }
+
+  async #loadAlightGlb(agents) {
+    if (!agents.length) return;
+    const loader = new GLTFLoader();
+    const loaded = await Promise.all(CROWD_ALIGHT_POSES.map((spec, index) => new Promise((resolve) => {
+      loader.load(
+        new URL(`../assets/models/crowd/${spec.file}`, import.meta.url).href,
+        (gltf) => resolve({ gltf, spec, index }),
+        undefined,
+        () => resolve(null)
+      );
+    })));
+    const meshes = [];
+    const dummy = new THREE.Object3D();
+    for (const entry of loaded) {
+      if (!entry) continue;
+      const { gltf, spec, index } = entry;
+      const parts = [];
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((object) => {
+        if (!object.isMesh || !object.geometry) return;
+        let geo = object.geometry.clone();
+        geo.applyMatrix4(object.matrixWorld);
+        if (geo.index) geo = geo.toNonIndexed();
+        for (const name of Object.keys(geo.attributes)) {
+          if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+        }
+        const count = geo.attributes.position.count;
+        const colors = new Float32Array(count * 3);
+        const material = Array.isArray(object.material) ? object.material[0] : object.material;
+        const source = material?.color ? material.color.clone() : new THREE.Color(0x8a8a8a);
+        if (material?.name === 'Shirt') source.setHex(spec.shirt);
+        for (let i = 0; i < count; i++) {
+          colors[i * 3] = source.r;
+          colors[i * 3 + 1] = source.g;
+          colors[i * 3 + 2] = source.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        parts.push(geo);
+      });
+      if (!parts.length) continue;
+      const geometry = mergeGeometries(parts);
+      if (!geometry) continue;
+      const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.02 });
+      const candidates = agents.filter((agent) => agent.glbPose === index);
+      if (!candidates.length) continue;
+      const mesh = new THREE.InstancedMesh(geometry, material, candidates.length);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      candidates.forEach((agent, slot) => {
+        agent.glbSlot = slot;
+        dummy.position.set(0, -50, 0);
+        dummy.scale.setScalar(0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(slot, dummy.matrix);
+      });
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceMatrix.needsUpdate = true;
+      this.scene.add(mesh);
+      meshes.push(mesh);
+    }
+    if (!meshes.length) return;
+    this.alightGlbMeshes = meshes;
+    for (const mesh of this.alightHumanMeshes ?? []) mesh.visible = false;
   }
 
   #buildSignals() {
@@ -3470,15 +3613,24 @@ export class World {
             dummy.scale.set(scale * agent.scale * (agent.buildX ?? 1), scale * agent.scale, scale * agent.scale * (agent.buildZ ?? 1));
             dummy.updateMatrix();
             for (const mesh of this.alightHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
+            if (this.alightGlbMeshes) {
+              const poseMesh = this.alightGlbMeshes[agent.glbPose];
+              if (poseMesh && agent.glbSlot != null) poseMesh.setMatrixAt(agent.glbSlot, dummy.matrix);
+            }
             if (agent.t >= 1) agent.active = false;
           } else {
             dummy.position.set(0, -50, 0);
             dummy.scale.setScalar(0);
             dummy.updateMatrix();
             for (const mesh of this.alightHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
+            if (this.alightGlbMeshes) {
+              const poseMesh = this.alightGlbMeshes[agent.glbPose];
+              if (poseMesh && agent.glbSlot != null) poseMesh.setMatrixAt(agent.glbSlot, dummy.matrix);
+            }
           }
         }
         for (const mesh of this.alightHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
+        for (const mesh of this.alightGlbMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
       }
     }
 
