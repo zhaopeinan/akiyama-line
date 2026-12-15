@@ -1242,15 +1242,25 @@ button { font-family: inherit; }
 .custom-presets input { flex: 1 1 120px; min-width: 100px; }
 .custom-presets select { flex: 1 1 150px; min-width: 120px; }
 #customShareCode { flex: 2 1 240px; min-width: 180px; font-family: var(--mono); letter-spacing: 0.02em; }
-.cab-switches { position: absolute; left: 18px; top: 132px; display: flex; flex-direction: column; gap: 5px; z-index: 22; }
+.cab-switches { position: absolute; right: calc(18px + var(--safe-right)); left: auto; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 22; }
+.hud.shunt-mode .cab-switches { display: none; }
 .cab-switches button { width: 76px; min-height: 26px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(7,13,17,0.68); color: var(--muted); font-size: 9.5px; letter-spacing: 0.05em; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .cab-switches button.active { border-color: rgba(242,182,75,0.6); background: rgba(242,182,75,0.12); color: var(--amber); }
 .cab-switches button.tip-switch { border-style: dashed; color: var(--amber-soft); }
 .cab-switches button:active { transform: translateY(1px); }
 @media (max-width: 860px) {
-  .cab-switches { left: 10px; top: 108px; flex-direction: row; flex-wrap: wrap; width: 170px; }
+  .cab-switches { right: 10px; top: auto; bottom: 148px; transform: none; flex-direction: row; flex-wrap: wrap; width: 166px; }
   .cab-switches button { width: auto; padding: 0 7px; }
 }
+.mission-strip {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px;
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  text-align: left;
+}
+.mission-strip span { color: var(--amber); font-size: 8px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
+.mission-strip b { color: var(--ink); font-size: 11px; font-weight: 500; }
+.mission-strip em { flex-basis: 100%; color: var(--muted); font-size: 9.5px; font-style: normal; line-height: 1.45; }
 .dispatch-platforms { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; color: var(--muted); font-size: 10px; }
 .dispatch-platforms button { min-height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: var(--ink-soft); font-size: 10px; cursor: pointer; }
 .dispatch-platforms button.active { border-color: rgba(242,182,75,0.64); background: rgba(242,182,75,0.14); color: var(--amber); }

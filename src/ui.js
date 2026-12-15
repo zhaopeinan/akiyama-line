@@ -548,10 +548,17 @@ export class UI {
     }
   }
 
+  setMission(data = {}) {
+    if ($('missionTag')) $('missionTag').textContent = data.tag || '本班目标';
+    if ($('missionText')) $('missionText').textContent = data.text || '';
+    if ($('missionHint')) $('missionHint').textContent = data.hint || '';
+  }
+
   hideDispatchConsole() { this.hide($('dispatchModal')); }
 
   showShuntPanel(visible) {
     $('shuntPanel')?.classList.toggle('hidden', !visible);
+    $('hud')?.classList.toggle('shunt-mode', !!visible);
   }
 
   updateShuntPanel(data) {

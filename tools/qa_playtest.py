@@ -43,6 +43,7 @@ def main():
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.goto(BASE, wait_until="load")
             page.wait_for_selector("#menu:not(.hidden)", state="visible", timeout=35000)
+            page.wait_for_function("() => window.__TRAIN_DEV__ && window.__TRAIN_DEV__.camera", timeout=35000)
             page.wait_for_timeout(800)
 
             check("boot: menu visible", page.is_visible("#menu"))
@@ -258,6 +259,10 @@ def main():
             check("HUD: notch bars are clickable", notch["traction"] == 4 and notch["brake"] == 3, str(notch))
             tip = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const text=g.contextTip(); document.querySelector('[data-cab-switch="tip"]').click(); return {text, toast:document.getElementById('toasts').textContent}; }""")
             check("HUD: contextual driving tip", len(tip["text"]) >= 8 and "提示" in tip["toast"], str(tip))
+            mission = page.evaluate("""() => ({tag:document.getElementById('missionTag').textContent, text:document.getElementById('missionText').textContent, hint:document.getElementById('missionHint').textContent})""")
+            check("HUD: mission strip explains the current goal", len(mission["text"]) >= 4 and len(mission["hint"]) >= 6, str(mission))
+            shunt_layout = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.ui.showShuntPanel(true); const hidden=getComputedStyle(document.querySelector('.cab-switches')).display === 'none'; const mode=document.getElementById('hud').classList.contains('shunt-mode'); g.ui.showShuntPanel(false); return {hidden, mode}; }""")
+            check("HUD: shunt panel suppresses the switch strip", shunt_layout["hidden"] and shunt_layout["mode"], str(shunt_layout))
 
             reverser = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const before=g.train.state.reverser; const after=g.cycleReverser(); return {before, after}; }""")
             check("P3: reverser locked in passenger service", reverser["before"] == 1 and reverser["after"] == 1, str(reverser))

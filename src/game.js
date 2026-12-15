@@ -462,6 +462,12 @@ export class Game {
     this.ui.toast(`${this.scenario.name} · ${this.scenario.intro}`, 'info', 4400);
     const startName = this.route.stations[this.scenario.startIndex ?? 0]?.name ?? '青川';
     this.ui.toast(`始发站${startName} · 缓慢推动牵引手柄发车`, 'info', 4200);
+    try {
+      if (!localStorage.getItem('akiyama-coach-v1')) {
+        localStorage.setItem('akiyama-coach-v1', '1');
+        this.ui.toast('新手 · W 牵引 / A 制动 / T 车门 · 按 ? 或「提示」随时求助', 'good', 5600);
+      }
+    } catch { /* ignore */ }
     this.ui.showDepartHint(false);
     this.updateHud(this.signalStates());
     this.approachAnnounced = false;
@@ -3013,6 +3019,41 @@ export class Game {
       trainFraction: this.route.wrapS(this.train.state.s) / this.route.length,
     });
     this.ui.setCabSwitches?.(this.cabSwitchState());
+    this.ui.setMission?.(this.missionInfo());
+  }
+
+  missionInfo() {
+    if (this.mode === 'menu' || !this.stopSequence || !this.train) {
+      return { tag: '准备', text: '选择任务开始驾驶', hint: '按 W 牵引，A 制动；到站后按 T 开门。' };
+    }
+    if (this.scenario?.type === 'shunt' || this.shuntState) {
+      return {
+        tag: '调车目标',
+        text: '挂车 → 牵出 → 推送对位 → 制动试验',
+        hint: '跟随左侧面板提示逐步操作；按 U 连接软管，按 R 切换换向。',
+      };
+    }
+    if (this.mode === 'results') {
+      return { tag: '本次完成', text: '查看结算并准备下一班', hint: '返回主菜单可选择关卡或再来一次。' };
+    }
+    const target = this.targetStation;
+    if (!target) return { tag: '本班目标', text: '准点完成当前运行', hint: '按 W 牵引，A 制动。' };
+    if (this.mode === 'doors') {
+      if (this.train.state.doorsOpen) {
+        return {
+          tag: '停站作业',
+          text: `${target.name} · 乘客上下车`,
+          hint: `停站时间满足后按 T 关门发车${this.carryLeftBehind ? ` · 滞留 ${this.carryLeftBehind} 人` : ''}`,
+        };
+      }
+      return { tag: '准备发车', text: `${target.name} · 车门已关闭`, hint: '确认发车信号后按 W 牵引。' };
+    }
+    const distance = this.route.ahead(this.train.state.s, target.stopS);
+    return {
+      tag: '本班目标',
+      text: `准点停靠 ${this.stopSequence.length} 站`,
+      hint: `下一站 ${target.name} · 距 ${Math.max(0, Math.round(distance))} m · 按 A 制动对准停车标`,
+    };
   }
 
   snapshot() {
