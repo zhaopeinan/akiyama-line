@@ -484,6 +484,16 @@ export class Train {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.saloonGroup.add(mesh);
     }
+    const stripMat = new THREE.MeshBasicMaterial({ color: 0xffe1b0, toneMapped: false });
+    this.saloonLightStrips = [];
+    for (const z of [8, 27, 46, 65]) {
+      for (const x of [-0.42, 0.42]) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 2.2), stripMat);
+        strip.position.set(x, 2.52, z);
+        this.saloonGroup.add(strip);
+        this.saloonLightStrips.push(strip);
+      }
+    }
     this.saloonGroup.visible = false;
   }
 
