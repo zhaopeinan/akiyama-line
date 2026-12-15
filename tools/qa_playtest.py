@@ -463,6 +463,8 @@ def main():
             check("P0: career shift starts", career0["mode"] == "running" and career0["index"] == 0 and career0["total"] == 3 and "1/3" in career0["label"] and career0["strip"] and "1 / 3" in career0["progress"], str(career0))
             contract0 = page.evaluate("() => ({label: window.__TRAIN_DEV__.game.serviceContract?.label ?? null})")
             check("P0: career service contract assigned", bool(contract0["label"]), str(contract0))
+            title0 = page.evaluate("() => window.__TRAIN_DEV__.game.careerTitle?.() ?? null")
+            check("P0: career service title available", bool(title0), str(title0))
             for idx in [1, 2, 3, 4, 5, 0]:
                 page.evaluate(
                     f"""() => {{ const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;

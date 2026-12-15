@@ -660,6 +660,15 @@ export class Game {
     };
   }
 
+  careerTitle() {
+    const best = this.career?.bestContractStreak ?? 0;
+    if (best >= 10) return '秋山传奇';
+    if (best >= 6) return '金牌司机';
+    if (best >= 3) return '服务之星';
+    if (best >= 1) return '可靠司机';
+    return '见习服务';
+  }
+
   careerUiData() {
     const rank = this.rankInfo();
     const shift = this.career.shift;
@@ -668,6 +677,7 @@ export class Game {
       xp: this.career.xp,
       services: this.career.services,
       contractStreak: this.career.contractStreak ?? 0,
+      serviceTitle: this.careerTitle(),
       bestContractStreak: this.career.bestContractStreak ?? 0,
       ...rank,
       nextTitle: rank.nextTitle,
@@ -701,6 +711,7 @@ export class Game {
       wallet: this.career.credits,
       rank: this.rankInfo(),
       contractStreak: this.career.contractStreak ?? 0,
+      serviceTitle: this.careerTitle(),
     });
     return true;
   }
@@ -727,7 +738,10 @@ export class Game {
     this.startGame({ keepCareerShift: true });
     this.carryLeftBehind = this.career.carryLeftBehind ?? 0;
     if (this.carryLeftBehind > 0) this.ui.toast(`上一班滞留 ${this.carryLeftBehind} 人改乘本班 · 首站客流增加`, 'warn', 4000);
-    this.serviceContract = CAREER_CONTRACTS[this.scenarioId] ?? null;
+    const baseContract = CAREER_CONTRACTS[this.scenarioId] ?? null;
+    this.serviceContract = baseContract && (this.career.bestContractStreak ?? 0) >= 3
+      ? { ...baseContract, label: `金牌 · ${baseContract.label}`, bonus: baseContract.bonus + 80, penalty: baseContract.penalty + 40 }
+      : baseContract;
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 4200);
     this.ui.hideCareerBriefing?.();
     this.ui.setCareerButton?.(this.careerUiData());
@@ -746,7 +760,10 @@ export class Game {
     this.startGame({ keepCareerShift: true });
     this.carryLeftBehind = this.career.carryLeftBehind ?? 0;
     if (this.carryLeftBehind > 0) this.ui.toast(`上一班滞留 ${this.carryLeftBehind} 人改乘本班 · 首站客流增加`, 'warn', 3800);
-    this.serviceContract = CAREER_CONTRACTS[this.scenarioId] ?? null;
+    const baseContract = CAREER_CONTRACTS[this.scenarioId] ?? null;
+    this.serviceContract = baseContract && (this.career.bestContractStreak ?? 0) >= 3
+      ? { ...baseContract, label: `金牌 · ${baseContract.label}`, bonus: baseContract.bonus + 80, penalty: baseContract.penalty + 40 }
+      : baseContract;
     if (this.serviceContract) this.ui.toast(`本班服务合约：${this.serviceContract.label}`, 'info', 3800);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`下一班 · ${shift.index + 1}/${shift.total} · ${this.scenario.name}`, 'good', 3800);
@@ -822,10 +839,12 @@ export class Game {
       contractBonus,
       contractStreak: measuredStreak,
       streakBonus,
+      serviceTitle: this.careerTitle(),
       xp,
       credits: this.career.credits,
       services: this.career.services,
       contractStreak: this.career.contractStreak ?? 0,
+      serviceTitle: this.careerTitle(),
       bestContractStreak: this.career.bestContractStreak ?? 0,
       level: afterRank.level,
       rank: afterRank.title,
