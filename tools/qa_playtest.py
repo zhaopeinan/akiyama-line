@@ -307,6 +307,18 @@ def main():
             # P2 choices must change train state, not only text
             p2fx = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.incidentUsed=false; g.triggerIncident('traction'); g.resolveIncident(0); const derate=g.derateUntil > g.clockElapsed && g.train.tractionFactor < 1; g.incidentUsed=false; g.triggerIncident('signal'); g.resolveIncident(1); return {derate, limit:g.effectiveLimit(), until:g.incidentLimitUntil}; }""")
             check("P2: incident choices change train state", p2fx["derate"] and p2fx["limit"] == 40 and p2fx["until"] > 0, str(p2fx))
+            narrative = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.incidentUsed = false;
+              g.incident = null;
+              const before = g.incidentPenalty;
+              const ok = g.triggerIncident('wheelchair');
+              const title = document.getElementById('incidentTitle').textContent;
+              const options = document.querySelectorAll('#incidentModal .incident-option').length;
+              g.resolveIncident(0);
+              return {ok, title, options, penalty: g.incidentPenalty - before, mode: g.mode};
+            }""")
+            check("P2: narrative service incidents add choices", narrative["ok"] and "轮椅" in narrative["title"] and narrative["options"] == 2 and narrative["mode"] in ("running", "doors"), str(narrative))
 
             # P3 shunting scenario
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('shunt'); g.startGame(); }")

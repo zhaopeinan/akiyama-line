@@ -66,6 +66,30 @@ const INCIDENT_DEFS = {
       { label: '鸣笛并低速通过', detail: '延误 0 秒 · 安全罚款 15 分 · 乘客满意 -8', delay: 0, penalty: 15, satisfaction: -8, danger: true, result: '列车鸣笛低速通过道口，调度记录一次风险操作。' },
     ],
   },
+  connection: {
+    title: '换乘接驳 · 值班员请求',
+    body: '下一站有 8 名换乘乘客正在赶来，值班员询问本务是否可以稍等。',
+    options: [
+      { label: '等待 18 秒接驳', detail: '延误约 18 秒 · 乘客满意 +4 · 无罚款', delay: 18, penalty: 0, satisfaction: 4, result: '8 名换乘乘客赶上车，车厢里响起一阵道谢声。' },
+      { label: '按图定时刻发车', detail: '延误 0 秒 · 乘客满意 −6 · 服务罚款 3 分', delay: 0, penalty: 3, satisfaction: -6, danger: true, result: '列车按点发车，站台上的换乘乘客改签下一班。' },
+    ],
+  },
+  wheelchair: {
+    title: '站台协助 · 轮椅乘客',
+    body: '下一站有一位使用轮椅的乘客，站务请求列车预留渡板协助时间。',
+    options: [
+      { label: '使用渡板，协助上车', detail: '延误约 15 秒 · 乘客满意 +3 · 无罚款', delay: 15, penalty: 0, satisfaction: 3, result: '站务与乘务员一起放下渡板，乘客安全进入车厢。' },
+      { label: '按正常停站时间关门', detail: '延误 0 秒 · 乘客满意 −5 · 服务罚款 2 分', delay: 0, penalty: 2, satisfaction: -5, danger: true, result: '列车按正常停站时间关门，乘客改乘下一班。' },
+    ],
+  },
+  railfan: {
+    title: '摄影爱好者 · 站台请求',
+    body: '两名摄影爱好者在下一站站台拍摄列车进站，希望本务稍微减速通过。',
+    options: [
+      { label: '减速通过，留出拍摄时间', detail: '延误约 8 秒 · 乘客满意 +2 · 无罚款', delay: 8, penalty: 0, satisfaction: 2, result: '列车平稳减速通过站台，快门声在站台上响成一片。' },
+      { label: '按正常速度通过', detail: '延误 0 秒 · 乘客满意 −1 · 无罚款', delay: 0, penalty: 0, satisfaction: -1, result: '列车按正常速度通过站台，摄影爱好者收起相机。' },
+    ],
+  },
 };
 
 const SCENARIOS = {
