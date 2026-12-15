@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { ROUTE, SPEED_FEATURES, TUNING } from './tuning.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -11,6 +12,43 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _scale = new THREE.Vector3(1, 1, 1);
 const dummy = new THREE.Object3D();
+
+// A fuller human silhouette than the old cylinder+sphere crowd: separate coat,
+// trousers, head and hair instanced meshes share one foot-at-origin transform.
+function buildHumanoidParts() {
+  const place = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    if (rx) geo.rotateX(rx);
+    if (ry) geo.rotateY(ry);
+    if (rz) geo.rotateZ(rz);
+    geo.translate(x, y, z);
+    return geo;
+  };
+  const coat = mergeGeometries([
+    place(new THREE.CylinderGeometry(0.24, 0.19, 0.58, 8), 0, 1.06, 0),
+    place(new THREE.CylinderGeometry(0.25, 0.22, 0.08, 8), 0, 0.79, 0),
+    place(new THREE.SphereGeometry(0.13, 8, 6), -0.2, 1.25, 0),
+    place(new THREE.SphereGeometry(0.13, 8, 6), 0.2, 1.25, 0),
+    place(new THREE.CylinderGeometry(0.06, 0.052, 0.62, 6), -0.27, 0.98, 0, 0, 0, 0.1),
+    place(new THREE.CylinderGeometry(0.06, 0.052, 0.62, 6), 0.27, 0.98, 0, 0, 0, -0.1),
+  ]);
+  const pants = mergeGeometries([
+    place(new THREE.CylinderGeometry(0.21, 0.18, 0.2, 8), 0, 0.72, 0),
+    place(new THREE.CylinderGeometry(0.085, 0.075, 0.68, 6), -0.1, 0.36, 0),
+    place(new THREE.CylinderGeometry(0.085, 0.075, 0.68, 6), 0.1, 0.36, 0),
+    place(new THREE.BoxGeometry(0.12, 0.07, 0.22), -0.1, 0.035, 0.03),
+    place(new THREE.BoxGeometry(0.12, 0.07, 0.22), 0.1, 0.035, 0.03),
+  ]);
+  const head = mergeGeometries([
+    place(new THREE.CylinderGeometry(0.055, 0.06, 0.12, 6), 0, 1.34, 0),
+    place(new THREE.SphereGeometry(0.14, 12, 9).scale(0.92, 1.12, 0.95), 0, 1.5, 0),
+    place(new THREE.SphereGeometry(0.035, 6, 5), -0.13, 1.5, 0),
+    place(new THREE.SphereGeometry(0.035, 6, 5), 0.13, 1.5, 0),
+  ]);
+  const hair = mergeGeometries([
+    place(new THREE.SphereGeometry(0.145, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.58).scale(0.96, 1.08, 0.98), 0, 1.54, 0),
+  ]);
+  return { coat, pants, head, hair };
+}
 
 export 
 function ruggedMountainGeometry(baseRadius, height, seed, radialSegments = 9) {
@@ -1160,8 +1198,10 @@ export class World {
     const alightBodies = [];
     const alightHeads = [];
     const coats = [0x2c3e50, 0x5b4636, 0x8c3f32, 0x3d4f3a, 0x6c6a5c, 0x374e63, 0x7a5a3e];
-    const bodyGeo = new THREE.CylinderGeometry(0.17, 0.21, 1.0, 7);
-    const headGeo = new THREE.SphereGeometry(0.135, 8, 7);
+    const trousers = [0x2b3038, 0x3b3f45, 0x4a4036, 0x303a4a, 0x564b3e, 0x242b31];
+    const skins = [0xc7a58a, 0xb98b6e, 0x8d5f45, 0xe0b89a, 0x9b6f52];
+    const hairs = [0x1d1a17, 0x2f241c, 0x4a3526, 0x6b5641, 0x3a2e2a];
+    const humanoid = buildHumanoidParts();
 
     for (const station of this.route.stations) {
       const group = new THREE.Group();
@@ -1579,7 +1619,25 @@ export class World {
         const headPos = new THREE.Vector3(p.x, p.y + 1.12, p.z);
         const phase = this.rand() * Math.PI * 2;
         const scale = 0.92 + this.rand() * 0.14;
-        passengerBodies.push({ position: bodyPos, color: coats[Math.floor(this.rand() * coats.length)], scale, s, lateral, phase, stationIndex: station.index, boardEligible: this.rand() < 0.55, umbrella: this.rand() < 0.66, umbrellaColor: [0x1b2b36, 0x2f3540, 0x4b2e2b, 0x24363a, 0x4a4033][Math.floor(this.rand() * 5)] });
+        const coat = coats[Math.floor(this.rand() * coats.length)];
+        passengerBodies.push({
+          position: bodyPos,
+          color: coat,
+          coat,
+          trousers: trousers[Math.floor(this.rand() * trousers.length)],
+          skin: skins[Math.floor(this.rand() * skins.length)],
+          hair: hairs[Math.floor(this.rand() * hairs.length)],
+          buildX: 0.9 + this.rand() * 0.22,
+          buildZ: 0.9 + this.rand() * 0.16,
+          scale,
+          s,
+          lateral,
+          phase,
+          stationIndex: station.index,
+          boardEligible: this.rand() < 0.55,
+          umbrella: this.rand() < 0.66,
+          umbrellaColor: [0x1b2b36, 0x2f3540, 0x4b2e2b, 0x24363a, 0x4a4033][Math.floor(this.rand() * 5)],
+        });
         passengerHeads.push({ position: headPos, scale, s, lateral, phase });
       }
 
@@ -1589,39 +1647,65 @@ export class World {
         const lateral = 2.55;
         const phase = this.rand() * Math.PI * 2;
         const scale = 0.92 + this.rand() * 0.14;
-        alightBodies.push({ startS, s: startS, lateral, phase, scale, stationIndex: station.index, active: false, t: 0, color: coats[Math.floor(this.rand() * coats.length)] });
+        const coat = coats[Math.floor(this.rand() * coats.length)];
+        alightBodies.push({
+          startS,
+          s: startS,
+          lateral,
+          phase,
+          scale,
+          stationIndex: station.index,
+          active: false,
+          t: 0,
+          color: coat,
+          coat,
+          trousers: trousers[Math.floor(this.rand() * trousers.length)],
+          skin: skins[Math.floor(this.rand() * skins.length)],
+          hair: hairs[Math.floor(this.rand() * hairs.length)],
+          buildX: 0.9 + this.rand() * 0.22,
+          buildZ: 0.9 + this.rand() * 0.16,
+        });
         alightHeads.push({ phase });
       }
     }
 
-    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
-    const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, passengerBodies.length);
-    const heads = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xc7a58a, roughness: 0.8 }), passengerHeads.length);
+    const humanMat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 });
     const color = new THREE.Color();
-    passengerBodies.forEach((p, i) => {
-      dummy.position.copy(p.position);
-      dummy.rotation.set(0, this.rand() * Math.PI * 2, 0);
-      dummy.scale.setScalar(p.scale);
-      dummy.updateMatrix();
-      bodies.setMatrixAt(i, dummy.matrix);
-      bodies.setColorAt(i, color.setHex(p.color));
-    });
-    passengerHeads.forEach((p, i) => {
-      dummy.position.copy(p.position);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(p.scale);
-      dummy.updateMatrix();
-      heads.setMatrixAt(i, dummy.matrix);
-    });
-    bodies.castShadow = true;
-    heads.castShadow = true;
-    bodies.frustumCulled = false;
-    heads.frustumCulled = false;
-    this.passengerBodiesMesh = bodies;
-    this.passengerHeadsMesh = heads;
+    const makeHumanSet = (agents) => {
+      const set = {
+        coat: new THREE.InstancedMesh(humanoid.coat, humanMat, agents.length),
+        pants: new THREE.InstancedMesh(humanoid.pants, humanMat, agents.length),
+        head: new THREE.InstancedMesh(humanoid.head, humanMat, agents.length),
+        hair: new THREE.InstancedMesh(humanoid.hair, humanMat, agents.length),
+      };
+      set.list = [set.coat, set.pants, set.head, set.hair];
+      for (const mesh of set.list) {
+        mesh.castShadow = true;
+        mesh.frustumCulled = false;
+        this.scene.add(mesh);
+      }
+      agents.forEach((p, i) => {
+        dummy.position.set(0, -50, 0);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(0);
+        dummy.updateMatrix();
+        for (const mesh of set.list) mesh.setMatrixAt(i, dummy.matrix);
+        set.coat.setColorAt(i, color.setHex(p.coat ?? p.color));
+        set.pants.setColorAt(i, color.setHex(p.trousers ?? 0x30343a));
+        set.head.setColorAt(i, color.setHex(p.skin ?? 0xc7a58a));
+        set.hair.setColorAt(i, color.setHex(p.hair ?? 0x2b211b));
+      });
+      for (const mesh of set.list) {
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+      return set;
+    };
+
+    const waitingCrowd = makeHumanSet(passengerBodies);
+    this.passengerBodiesMesh = waitingCrowd.coat;
+    this.passengerHeadsMesh = waitingCrowd.head;
+    this.passengerHumanMeshes = waitingCrowd.list;
     this.passengerAgents = passengerBodies;
-    this.scene.add(bodies);
-    this.scene.add(heads);
 
     // 雨天站台雨伞：单个 InstancedMesh，避免给每个乘客加 draw call。
     const umbrellaGeo = new THREE.ConeGeometry(0.62, 0.26, 8, 1, true);
@@ -1632,7 +1716,7 @@ export class World {
     umbrellas.castShadow = false;
     passengerBodies.forEach((p, i) => {
       umbrellas.setColorAt(i, color.setHex(p.umbrellaColor));
-      dummy.position.set(p.position.x, p.position.y + 1.55, p.position.z);
+      dummy.position.set(p.position.x, p.position.y + 1.35, p.position.z);
       dummy.rotation.set(0, p.phase, 0);
       dummy.scale.setScalar(0);
       dummy.updateMatrix();
@@ -1641,24 +1725,11 @@ export class World {
     this.passengerUmbrellasMesh = umbrellas;
     this.scene.add(umbrellas);
 
-    const alightBodiesMesh = new THREE.InstancedMesh(bodyGeo, bodyMat, alightBodies.length);
-    const alightHeadsMesh = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xc7a58a, roughness: 0.8 }), alightHeads.length);
-    alightBodiesMesh.frustumCulled = false;
-    alightHeadsMesh.frustumCulled = false;
-    alightBodies.forEach((p, i) => {
-      dummy.position.set(0, -50, 0);
-      dummy.scale.setScalar(0);
-      dummy.updateMatrix();
-      alightBodiesMesh.setMatrixAt(i, dummy.matrix);
-      alightBodiesMesh.setColorAt(i, color.setHex(p.color));
-      alightHeadsMesh.setMatrixAt(i, dummy.matrix);
-    });
-    alightBodiesMesh.instanceColor.needsUpdate = true;
-    this.alightBodiesMesh = alightBodiesMesh;
-    this.alightHeadsMesh = alightHeadsMesh;
+    const alightCrowd = makeHumanSet(alightBodies);
+    this.alightBodiesMesh = alightCrowd.coat;
+    this.alightHeadsMesh = alightCrowd.head;
+    this.alightHumanMeshes = alightCrowd.list;
     this.alightAgents = alightBodies;
-    this.scene.add(alightBodiesMesh);
-    this.scene.add(alightHeadsMesh);
   }
 
   #buildSignals() {
@@ -2904,25 +2975,21 @@ export class World {
           if (boardK > 0.9) scale = 0;
         }
         const p = this.route.offsetAt(s, lateral, 1.25, _p);
-        dummy.position.set(p.x, p.y + 0.5, p.z);
+        dummy.position.set(p.x, p.y, p.z);
         dummy.rotation.set(0, agent.phase + (boarding ? boardK * 1.2 : 0), 0);
-        dummy.scale.setScalar(scale);
+        dummy.scale.set(scale * (agent.buildX ?? 1), scale, scale * (agent.buildZ ?? 1));
         dummy.updateMatrix();
-        this.passengerBodiesMesh.setMatrixAt(i, dummy.matrix);
-        dummy.position.y = p.y + 1.12;
-        dummy.updateMatrix();
-        this.passengerHeadsMesh.setMatrixAt(i, dummy.matrix);
+        for (const mesh of this.passengerHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
         if (this.passengerUmbrellasMesh) {
           const hasUmbrella = agent.umbrella && scale > 0.2;
-          dummy.position.set(p.x, p.y + 1.62, p.z);
+          dummy.position.set(p.x, p.y + 1.82, p.z);
           dummy.rotation.set(0, agent.phase + (boarding ? boardK * 0.4 : 0), 0);
           dummy.scale.setScalar(hasUmbrella ? agent.scale : 0);
           dummy.updateMatrix();
           this.passengerUmbrellasMesh.setMatrixAt(i, dummy.matrix);
         }
       }
-      this.passengerBodiesMesh.instanceMatrix.needsUpdate = true;
-      this.passengerHeadsMesh.instanceMatrix.needsUpdate = true;
+      for (const mesh of this.passengerHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
       if (this.passengerUmbrellasMesh) {
         this.passengerUmbrellasMesh.visible = this.raining;
         this.passengerUmbrellasMesh.instanceMatrix.needsUpdate = true;
@@ -2937,25 +3004,20 @@ export class World {
             const lateral = 2.55 + agent.t * 1.15;
             const p = this.route.offsetAt(agent.s, lateral, 1.25, _p);
             scale = agent.t < 0.82 ? 1 : Math.max(0, 1 - (agent.t - 0.82) / 0.18);
-            dummy.position.set(p.x, p.y + 0.5, p.z);
+            dummy.position.set(p.x, p.y, p.z);
             dummy.rotation.set(0, agent.phase + Math.PI, 0);
-            dummy.scale.setScalar(scale * agent.scale);
+            dummy.scale.set(scale * agent.scale * (agent.buildX ?? 1), scale * agent.scale, scale * agent.scale * (agent.buildZ ?? 1));
             dummy.updateMatrix();
-            this.alightBodiesMesh.setMatrixAt(i, dummy.matrix);
-            dummy.position.y = p.y + 1.12;
-            dummy.updateMatrix();
-            this.alightHeadsMesh.setMatrixAt(i, dummy.matrix);
+            for (const mesh of this.alightHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
             if (agent.t >= 1) agent.active = false;
           } else {
             dummy.position.set(0, -50, 0);
             dummy.scale.setScalar(0);
             dummy.updateMatrix();
-            this.alightBodiesMesh.setMatrixAt(i, dummy.matrix);
-            this.alightHeadsMesh.setMatrixAt(i, dummy.matrix);
+            for (const mesh of this.alightHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
           }
         }
-        this.alightBodiesMesh.instanceMatrix.needsUpdate = true;
-        this.alightHeadsMesh.instanceMatrix.needsUpdate = true;
+        for (const mesh of this.alightHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
       }
     }
 
