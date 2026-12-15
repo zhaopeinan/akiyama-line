@@ -396,6 +396,7 @@ export class World {
     this.levelCrossingS = this.route.length * 0.72;
     this.#buildSky();
     this.#buildLights();
+    this.#buildSunFlare();
     this.#buildTerrain();
     this.#buildWater();
     this.#buildBirds();
@@ -720,6 +721,36 @@ export class World {
     this.terrain = new THREE.Mesh(geo, material);
     this.terrain.receiveShadow = true;
     this.scene.add(this.terrain);
+  }
+
+  #buildSunFlare() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(255,240,205,0.95)');
+    gradient.addColorStop(0.18, 'rgba(255,213,150,0.52)');
+    gradient.addColorStop(0.55, 'rgba(255,185,110,0.12)');
+    gradient.addColorStop(1, 'rgba(255,170,90,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex,
+      color: 0xffe0b0,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    }));
+    sprite.scale.set(360, 360, 1);
+    sprite.frustumCulled = false;
+    this.sunFlare = sprite;
+    this.scene.add(sprite);
   }
 
   #buildWater() {
@@ -3788,6 +3819,10 @@ export class World {
       this.sun.position.copy(focus).addScaledVector(this.sunDirection, 260);
       this.sun.target.position.copy(focus);
       this.sun.target.updateMatrixWorld();
+      if (this.sunFlare) {
+        this.sunFlare.position.copy(cameraPosition).addScaledVector(this.sunDirection, 2600);
+        this.sunFlare.visible = !this.nightMode && !this.fogMode && !this.raining;
+      }
     }
 
     // 隧道内变暗，车灯由列车自己控制；这里只把环境光略微压低

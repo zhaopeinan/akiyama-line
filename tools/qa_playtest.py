@@ -361,6 +361,8 @@ def main():
             check("station: canopy underside has warm light strips", canopy_lights["count"] >= 6, str(canopy_lights))
             route_maps = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.routeMapPosters ?? 0})""")
             check("station: route-map posters mark the current station", route_maps["count"] >= 6, str(route_maps))
+            flare = page.evaluate("""() => ({exists:!!window.__TRAIN_DEV__.world.sunFlare, visible:!!window.__TRAIN_DEV__.world.sunFlare?.visible})""")
+            check("world: sun flare adds cinematic depth", flare["exists"] and flare["visible"], str(flare))
             catenary = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {insulators:w.catenaryInsulatorsMesh?.count ?? 0, weights:w.catenaryWeightsMesh?.count ?? 0}; }""")
             check("track: catenary has insulators and balance weights", catenary["insulators"] >= 20 and catenary["weights"] >= 10, str(catenary))
             align = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
