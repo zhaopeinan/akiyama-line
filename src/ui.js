@@ -410,6 +410,7 @@ export class UI {
       weather: $('customWeather')?.value ?? 'clear',
       time: $('customTime')?.value ?? 'dusk',
       difficulty: $('customDifficulty')?.value ?? 'standard',
+      faults: $('customFaults')?.value ?? 'normal',
       start: $('customStart')?.value ?? '0',
     };
   }
@@ -431,9 +432,10 @@ export class UI {
       if (!['clear', 'rain', 'fog'].includes(data.weather)) return null;
       if (!['dusk', 'night'].includes(data.time)) return null;
       if (!['standard', 'tight'].includes(data.difficulty)) return null;
+      if (data.faults !== undefined && !['normal', 'high', 'off'].includes(data.faults)) return null;
       const start = String(data.start ?? '0');
       if (!/^[0-5]$/.test(start)) return null;
-      return { base: data.base, weather: data.weather, time: data.time, difficulty: data.difficulty, start };
+      return { base: data.base, weather: data.weather, time: data.time, difficulty: data.difficulty, faults: data.faults ?? 'normal', start };
     } catch {
       return null;
     }
@@ -444,6 +446,7 @@ export class UI {
     if ($('customWeather') && settings.weather) $('customWeather').value = settings.weather;
     if ($('customTime') && settings.time) $('customTime').value = settings.time;
     if ($('customDifficulty') && settings.difficulty) $('customDifficulty').value = settings.difficulty;
+    if ($('customFaults') && settings.faults) $('customFaults').value = settings.faults;
     if ($('customStart') && settings.start !== undefined) $('customStart').value = String(settings.start);
   }
 

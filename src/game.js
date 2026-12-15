@@ -441,7 +441,11 @@ export class Game {
     this.redLightPassed = new Set();
     this.incidentSpeedLimit = 0;
     this.incidentLimitUntil = 0;
-    this.nextIncidentAt = 35 + Math.random() * 55;
+    this.nextIncidentAt = this.scenario.faultMode === 'off'
+      ? Infinity
+      : this.scenario.faultMode === 'high'
+        ? 12 + Math.random() * 18
+        : 35 + Math.random() * 55;
     this.initialDoors = false;
     this.doorsMinDwell = 6;
     this.dwellTime = 0;
@@ -565,6 +569,7 @@ export class Game {
       clockBase: night ? 21 * 3600 + 40 * 60 : 16 * 3600 + 20 * 60,
       timeLabel: night ? '21:40' : '16:20',
       demandFactor: base.demandFactor ?? 1,
+      faultMode: settings.faults ?? 'normal',
       intro: `${base.id === 'express' ? '急行' : '六站'} · ${rain ? '降雨' : '晴'} · ${night ? '深夜' : '黄昏'}${tight ? ' · 紧凑时刻' : ''}`,
       departStart: null,
       departFiles: {},
@@ -593,6 +598,7 @@ export class Game {
       weather: settings.weather ?? 'clear',
       time: settings.time ?? 'dusk',
       difficulty: settings.difficulty ?? 'standard',
+      faults: settings.faults ?? 'normal',
       start: String(settings.start ?? '0'),
     };
     const existing = list.findIndex((item) => item.name === label);
@@ -617,6 +623,7 @@ export class Game {
   selectCustom(settings = {}) {
     this.scenario = this.buildCustomScenario(settings);
     this.scenarioId = 'custom';
+    this.faultMode = this.scenario.faultMode ?? 'normal';
     this.stopSequence = this.scenario.stops;
     this.rainMode = !!this.scenario.rain;
     this.fogMode = !!this.scenario.fog;
