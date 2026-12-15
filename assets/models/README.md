@@ -48,7 +48,7 @@ License attribution required if any derivative is distributed:
 - **Front**: canvas destination board「秋山环线」and an「秋」roundel are added at the cab front; paint is tinted cream.
 - **LOD/shadow**: interior meshes are hidden when the camera is more than 120 m away (60 m on low quality); interior/glass/emissive meshes do not cast shadows. A single invisible box proxy supplies the shadow silhouette.
 - **Gangway**: textured corrugated rubber, steel end frames, roof cap and continuous red/blue waistlines.
-- **Quality tiers**: low quality downsizes all material textures to 512 px; high/balanced keep 1024 px.
+- **Quality tiers**: low quality downsizes all material textures to 512 px; balanced uses 768 px; high keeps 1024 px base color but downsizes secondary PBR maps to 512 px.
 - **Far LOD**: beyond 450 m the detailed model is replaced by the procedural four-car shell.
 - **Fallback**: if the GLB fails to load, the procedural train exterior remains visible.
 

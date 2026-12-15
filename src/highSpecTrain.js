@@ -85,6 +85,7 @@ export class HighSpecTrain {
     try { quality = localStorage.getItem('akiyama-quality') || 'balanced'; } catch { /* storage unavailable */ }
     this.quality = quality;
     this.textureSize = quality === 'low' ? 512 : (quality === 'balanced' ? 768 : 1024);
+    this.secondaryTextureSize = 512;
     this.onReady = onReady;
     this.onError = onError;
     this.group = new THREE.Group();
@@ -145,7 +146,7 @@ export class HighSpecTrain {
         }
       });
 
-      if (this.quality !== 'high') this.#downscaleTextures(template, this.textureSize);
+      this.#downscaleTextures(template, this.textureSize, this.secondaryTextureSize);
 
       const bounds = new THREE.Box3().setFromObject(template);
       const baseY = -bounds.min.y;
@@ -289,7 +290,7 @@ export class HighSpecTrain {
     }
   }
 
-  #downscaleTextures(root, size) {
+  #downscaleTextures(root, size, secondarySize = size) {
     const cache = new Map();
     const keys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
     root.traverse((child) => {
@@ -299,16 +300,17 @@ export class HighSpecTrain {
         for (const key of keys) {
           const tex = mat[key];
           const image = tex?.image;
-          if (!tex || !image?.width || image.width <= size) continue;
-          let replacement = cache.get(tex.uuid);
+          const target = (key === 'map' || key === 'emissiveMap') ? size : secondarySize;
+          if (!tex || !image?.width || image.width <= target) continue;
+          let replacement = cache.get(`${tex.uuid}:${target}`);
           if (!replacement) {
             const canvas = document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
+            canvas.width = target;
+            canvas.height = target;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(image, 0, 0, size, size);
+            ctx.drawImage(image, 0, 0, target, target);
             replacement = new THREE.CanvasTexture(canvas);
-            replacement.name = `${tex.name || 'texture'}-${size}`;
+            replacement.name = `${tex.name || 'texture'}-${target}`;
             replacement.colorSpace = tex.colorSpace;
             replacement.flipY = tex.flipY;
             replacement.wrapS = tex.wrapS;
@@ -319,7 +321,7 @@ export class HighSpecTrain {
             replacement.rotation = tex.rotation;
             replacement.anisotropy = 1;
             replacement.needsUpdate = true;
-            cache.set(tex.uuid, replacement);
+            cache.set(`${tex.uuid}:${target}`, replacement);
           }
           mat[key] = replacement;
           mat.needsUpdate = true;
