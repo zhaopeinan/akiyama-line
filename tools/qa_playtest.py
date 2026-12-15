@@ -246,6 +246,15 @@ def main():
 
             guide = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train; const st=d.route.stations[1]; tr.state.s=st.stopS-420; tr.state.v=18; return g.guideData(); }""")
             check("P1: predicted brake distance", guide.get("visible") and guide.get("brakeDistance", 0) > 0, str(guide))
+            cues = page.evaluate("""() => { const d=window.__TRAIN_DEV__, g=d.game, tr=d.train;
+              g.restart();
+              const st = d.route.stations[1];
+              tr.state.s = st.stopS - 180; tr.state.v = 0; g.update(0.1);
+              const one = g.stopCueStage;
+              tr.state.s = st.stopS - 40; g.update(0.1);
+              return {one, stage:g.stopCueStage};
+            }""")
+            check("P1: stop cue thresholds", cues["one"] >= 1 and cues["stage"] >= 3, str(cues))
 
             # P1 passenger demand and dynamic dwell
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.restart(); }")

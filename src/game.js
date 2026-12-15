@@ -243,6 +243,7 @@ export class Game {
       }
     } catch { /* keep defaults */ }
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     this.announceTimer = null;
     let scenarioId = 'loop';
     try { scenarioId = localStorage.getItem('akiyama-scenario') || 'loop'; } catch { /* ignore */ }
@@ -308,6 +309,7 @@ export class Game {
     this.passengerHistory = [];
     this.scheduleArrivals = [];
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     this.assistOverride = '';
     this.lastGuide = null;
     this.lastSignalMap = new Map();
@@ -458,6 +460,7 @@ export class Game {
     this.ui.showDepartHint(false);
     this.updateHud(this.signalStates());
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     const lead = this.scenarioId === 'express' ? `${startName}站，车门关闭，急行列车即将发车。` : `${startName}站，车门关闭，列车即将发车。`;
     this.scheduleAnnouncement(`${lead}下一站，${this.targetStation.name}。`, 700, this.scenario.custom ? null : this.scenario.departStart);
     this.startNetworkService();
@@ -1564,6 +1567,7 @@ export class Game {
     this.targetStation = this.route.stations[this.targetIndex];
     this.targetArrival = this.clockElapsed + this.route.ahead(station.stopS, this.targetStation.stopS) / (this.targetAverageKmh / 3.6);
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     this.ui.hideDoors();
     this.ui.showDepartHint(false);
     return station.name;
@@ -1922,6 +1926,7 @@ export class Game {
       : null;
     this.lastGuide = null;
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     this.ui.toast(`车门关闭 · 下一站 ${this.targetStation.name}`, 'good', 2800);
     const departFile = this.scenario.custom ? null : (this.scenario.departFiles?.[arrived.station.index] ?? `pa_depart_${arrived.station.index}`);
     const expressPrefix = this.scenarioId === 'express' ? '车门关闭，急行列车即将发车。' : '车门关闭，列车即将发车。';
@@ -2019,6 +2024,7 @@ export class Game {
     this.audio.chime();
     this.mode = 'doors';
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     this.showDoorsPanel();
     this.scheduleAnnouncement(`${station.name}站到了。请从左侧车门下车，注意站台间隙。`, 900, `pa_arrive_${station.index}`);
     this.ui.toast(
@@ -2084,6 +2090,7 @@ export class Game {
       ? this.scheduleBase + this.scheduleArrivals[this.stopCursor]
       : null;
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
   }
 
   finishLap() {
@@ -2470,6 +2477,7 @@ export class Game {
     this.mode = save.mode === 'doors' && this.arrivedThisStop ? 'doors' : 'running';
     this.doorReleaseAt = this.mode === 'doors' && !this.train.state.doorsOpen ? this.clockElapsed + 1.6 : null;
     this.approachAnnounced = false;
+    this.stopCueStage = 0;
     this.lastGuide = null;
     this.lastSignalMap = new Map();
     this.ui.setBestScore(this.bestScore());
@@ -2732,6 +2740,13 @@ export class Game {
           this.approachAnnounced = true;
           this.audio.chime();
           this.scheduleAnnouncement(`列车前方到站，${this.targetStation.name}站。请下车的旅客提前做好准备。`, 550, `pa_approach_${this.targetStation.index}`);
+        }
+        const cueDistances = [200, 100, 50, 20];
+        while (this.stopCueStage < cueDistances.length && distance <= cueDistances[this.stopCueStage]) {
+          const threshold = cueDistances[this.stopCueStage];
+          this.stopCueStage += 1;
+          this.audio.beep?.(threshold <= 20 ? 1320 : 880, 0.09, 0.06);
+          this.ui.toast(`距停车标 ${threshold} m · ${threshold <= 20 ? '准备停车' : threshold <= 50 ? '加强制动' : '注意制动点'}`, threshold <= 20 ? 'warn' : 'info', 1800);
         }
       if (st.v < 0.16 && Math.abs(stopError) <= 30) {
         this.arriveAtTarget();
