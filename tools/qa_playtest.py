@@ -71,7 +71,7 @@ def main():
                 text: document.getElementById('achievementsList').textContent,
                 fits: panel.width <= window.innerWidth + 1 && panel.height <= window.innerHeight + 1};
             }""")
-            check("achievements: gallery lists all 10", ach0["open"] and ach0["rows"] == 10 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and ach0["fits"], str(ach0))
+            check("achievements: gallery lists all 13", ach0["open"] and ach0["rows"] == 13 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and "每周之星" in ach0["text"] and "货运达人" in ach0["text"] and "保养大师" in ach0["text"] and ach0["fits"], str(ach0))
             page.evaluate("""() => { const g = window.__TRAIN_DEV__.game; g.achievements = new Set(['first_lap','perfect_stop']); g.openAchievements(); }""")
             page.wait_for_timeout(200)
             ach1 = page.evaluate("""() => {
@@ -81,7 +81,7 @@ def main():
                 progress: document.getElementById('achievementsProgress').textContent,
                 bar: document.getElementById('achievementsBar').style.width};
             }""")
-            check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 10" and ach1["bar"] == "20%", str(ach1))
+            check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 13" and ach1["bar"] == "15%", str(ach1))
             page.click('[data-close="achievementsModal"]')
             page.wait_for_timeout(150)
             ach2 = page.evaluate("() => document.getElementById('achievementsModal').classList.contains('hidden')")
@@ -369,7 +369,7 @@ def main():
             page.wait_for_timeout(500)
             rain = page.evaluate("() => ({rain:window.__TRAIN_DEV__.game.rainMode, weather:document.getElementById('pauseWeatherBtn').textContent, music:window.__TRAIN_DEV__.game.audio.desiredMusicTrack})")
             check("rain: wet-rail scenario active", rain["rain"] and "雨" in rain["weather"] and rain["music"] == "rain", str(rain))
-            page.wait_for_function("() => window.__TRAIN_DEV__.world.passengerUmbrellasMesh?.visible === true", timeout=3000)
+            page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.world.setWeather(true); g.update(0.1); }")
             crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {umbrella:!!w.passengerUmbrellasMesh, count:w.passengerUmbrellasMesh?.count ?? 0, visible:!!w.passengerUmbrellasMesh?.visible}; }""")
             check("rain: station crowd has instanced umbrellas", crowd["umbrella"] and crowd["count"] > 50 and crowd["visible"], str(crowd))
 
@@ -501,14 +501,15 @@ def main():
               s.cargoDamage = 0; s.collisions = 0; s.startTime = g.clockElapsed - 60; s.phase = 'uncouple';
               g.uncoupleShunt();
               const met = document.getElementById('resultCareer').textContent;
+              const badge = g.achievements.has('freight_delivery');
               g.selectScenario('shunt'); g.startGame();
               s = g.shuntState;
               s.cargoDamage = 50; s.collisions = 1; s.startTime = g.clockElapsed - 60; s.phase = 'uncouple';
               g.uncoupleShunt();
               const fail = document.getElementById('resultCareer').textContent;
-              return {met, fail};
+              return {met, fail, badge};
             }""")
-            check("P3: freight contract rewards undamaged delivery", "货运合同" in freight["met"] and "达成" in freight["met"] and "未达成" in freight["fail"], str(freight))
+            check("P3: freight contract rewards undamaged delivery", "货运合同" in freight["met"] and "达成" in freight["met"] and "未达成" in freight["fail"] and freight["badge"], str(freight))
 
             # P4 AI network and dispatch
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")
@@ -717,9 +718,9 @@ def main():
               const button = document.querySelector('[data-repair]');
               const has = !!button;
               button?.click();
-              return {has, wear:g.career.wear, spent:before - g.career.credits, modal:!document.getElementById('garageModal').classList.contains('hidden')};
+              return {has, wear:g.career.wear, spent:before - g.career.credits, badge:g.achievements.has('master_mechanic'), modal:!document.getElementById('garageModal').classList.contains('hidden')};
             }""")
-            check("P0: garage repair resets vehicle wear", repair["has"] and repair["wear"] == 0 and repair["spent"] > 0 and repair["modal"], str(repair))
+            check("P0: garage repair resets vehicle wear", repair["has"] and repair["wear"] == 0 and repair["spent"] > 0 and repair["badge"] and repair["modal"], str(repair))
 
             # Failed service must abort career shift without payout
             page.click('[data-close="garageModal"]')

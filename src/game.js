@@ -14,6 +14,9 @@ const ACHIEVEMENTS = {
   night_owl: { name: '夜行司机', desc: '完成深夜回送' },
   passenger_star: { name: '乘客好评', desc: '班次平均乘客满意度达到 95%' },
   shunter: { name: '调车员', desc: '完成一次松谷调车作业' },
+  weekly_champion: { name: '每周之星', desc: '完成一次每周挑战' },
+  freight_delivery: { name: '货运达人', desc: '达成一次货运合同' },
+  master_mechanic: { name: '保养大师', desc: '完成一次车辆保养' },
 };
 
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
@@ -795,6 +798,7 @@ export class Game {
     this.career.credits -= repairCost;
     this.career.wear = 0;
     this.saveCareer();
+    this.unlockAchievement('master_mechanic');
     this.ui.showGarage?.(this.garageData());
     this.ui.toast?.(`车辆保养完成 · -¥${repairCost}`, 'good', 3000);
     return true;
@@ -1421,6 +1425,7 @@ export class Game {
     const boardKey = this.specialTier ? `special-${this.specialTier}` : 'shunt';
     this.recordLeaderboard({ key: boardKey, score, max: 100, grade, label: LEADERBOARD_LABELS[boardKey] ?? '松谷调车' });
     this.unlockAchievement('shunter');
+    if (contractMet) this.unlockAchievement('freight_delivery');
     this.mode = 'results';
     this.sessionShuntResult = { score: Math.round(score), elapsed };
     const energyUsed = Math.max(0, this.train.state.energyKwh - this.train.state.regenKwh);
@@ -2057,6 +2062,7 @@ export class Game {
     else if (average >= 58) { grade = 'C'; sub = '完成环线，但制动与限速还可以更从容。'; }
 
     this.unlockAchievement('first_lap');
+    if (this.scenarioId === 'weekly') this.unlockAchievement('weekly_champion');
     if (grade === 'S') this.unlockAchievement('s_grade');
     if (this.scenarioId === 'rain') this.unlockAchievement('rain_master');
     if (this.scenarioId === 'express') this.unlockAchievement('express');
