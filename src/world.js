@@ -2065,6 +2065,13 @@ export class World {
         const clockRing = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.018, 8, 40), new THREE.MeshStandardMaterial({ color: 0x2a3030, roughness: 0.6, metalness: 0.3 }));
         clockRing.position.y = 2.55;
         clockGroup.add(clockRing);
+        const clockHalo = new THREE.Mesh(
+          new THREE.CircleGeometry(0.42, 24),
+          new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })
+        );
+        clockHalo.position.set(0, 2.55, -0.035);
+        clockGroup.add(clockHalo);
+        this.clockHalos = (this.clockHalos ?? 0) + 1;
         group.add(clockGroup);
         this.stationClocks ??= [];
         this.stationClocks.push({ ctx: clockCtx, texture: clockTex, lastSecond: -1 });
