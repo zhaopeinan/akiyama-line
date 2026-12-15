@@ -1758,6 +1758,9 @@ export class World {
           umbrellaColor: [0x1b2b36, 0x2f3540, 0x4b2e2b, 0x24363a, 0x4a4033][Math.floor(this.rand() * 5)],
           backpack: this.rand() < 0.38,
           backpackColor: [0x2c3b4a, 0x4b3c2d, 0x39453a, 0x5a3a35, 0x30343a][Math.floor(this.rand() * 5)],
+          hat: this.rand() < 0.22,
+          hatColor: [0x26333d, 0x4a3a2d, 0x5c2f2b, 0x2e4436, 0x3d3a45][Math.floor(this.rand() * 5)],
+          phone: this.rand() < 0.3,
         });
         passengerHeads.push({ position: headPos, scale, s, lateral, phase });
       }
@@ -1903,6 +1906,45 @@ export class World {
     if (backpackMesh.instanceColor) backpackMesh.instanceColor.needsUpdate = true;
     this.backpackMesh = backpackMesh;
     this.scene.add(backpackMesh);
+
+    const hatCrown = new THREE.SphereGeometry(0.15, 10, 5, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    hatCrown.translate(0, 1.62, 0);
+    const hatBrim = new THREE.CylinderGeometry(0.185, 0.185, 0.015, 12);
+    hatBrim.translate(0, 1.58, 0);
+    const hatMesh = new THREE.InstancedMesh(
+      mergeGeometries([hatCrown, hatBrim]),
+      new THREE.MeshStandardMaterial({ roughness: 0.82 }),
+      passengerBodies.length
+    );
+    hatMesh.frustumCulled = false;
+    hatMesh.castShadow = true;
+    passengerBodies.forEach((p, i) => {
+      hatMesh.setColorAt(i, color.setHex(p.hatColor ?? 0x30343a));
+      dummy.position.set(0, -50, 0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      hatMesh.setMatrixAt(i, dummy.matrix);
+    });
+    if (hatMesh.instanceColor) hatMesh.instanceColor.needsUpdate = true;
+    this.hatMesh = hatMesh;
+    this.scene.add(hatMesh);
+
+    const phoneGeo = new THREE.BoxGeometry(0.045, 0.11, 0.02);
+    phoneGeo.translate(0.27, 0.96, 0.14);
+    const phoneMesh = new THREE.InstancedMesh(
+      phoneGeo,
+      new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: 0.45, metalness: 0.3, emissive: 0x223344, emissiveIntensity: 0.5 }),
+      passengerBodies.length
+    );
+    phoneMesh.frustumCulled = false;
+    passengerBodies.forEach((p, i) => {
+      dummy.position.set(0, -50, 0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      phoneMesh.setMatrixAt(i, dummy.matrix);
+    });
+    this.phoneMesh = phoneMesh;
+    this.scene.add(phoneMesh);
 
     // 雨天站台雨伞：单个 InstancedMesh，避免给每个乘客加 draw call。
     const umbrellaGeo = new THREE.ConeGeometry(0.62, 0.26, 8, 1, true);
@@ -3220,6 +3262,29 @@ export class World {
         dummy.scale.set(scale * (agent.buildX ?? 1), scale, scale * (agent.buildZ ?? 1));
         dummy.updateMatrix();
         for (const mesh of this.passengerHumanMeshes ?? []) mesh.setMatrixAt(i, dummy.matrix);
+        if (this.hatMesh) {
+          if (agent.hat && scale > 0.2) this.hatMesh.setMatrixAt(i, dummy.matrix);
+          else {
+            dummy.position.set(0, -50, 0);
+            dummy.scale.setScalar(0);
+            dummy.updateMatrix();
+            this.hatMesh.setMatrixAt(i, dummy.matrix);
+          }
+        }
+        if (this.phoneMesh) {
+          if (agent.phone && scale > 0.2) {
+            dummy.position.set(p.x, p.y + bob, p.z);
+            dummy.rotation.set(0, agent.phase + (boarding ? boardK * 1.2 : 0), 0);
+            dummy.scale.set(scale * (agent.buildX ?? 1), scale, scale * (agent.buildZ ?? 1));
+            dummy.updateMatrix();
+            this.phoneMesh.setMatrixAt(i, dummy.matrix);
+          } else {
+            dummy.position.set(0, -50, 0);
+            dummy.scale.setScalar(0);
+            dummy.updateMatrix();
+            this.phoneMesh.setMatrixAt(i, dummy.matrix);
+          }
+        }
         if (this.backpackMesh) {
           const hasPack = agent.backpack && scale > 0.2;
           const yaw = agent.phase + (boarding ? boardK * 1.2 : 0);
@@ -3240,6 +3305,8 @@ export class World {
       }
       for (const mesh of this.passengerHumanMeshes ?? []) mesh.instanceMatrix.needsUpdate = true;
       if (this.backpackMesh) this.backpackMesh.instanceMatrix.needsUpdate = true;
+      if (this.hatMesh) this.hatMesh.instanceMatrix.needsUpdate = true;
+      if (this.phoneMesh) this.phoneMesh.instanceMatrix.needsUpdate = true;
       if (this.passengerUmbrellasMesh) {
         this.passengerUmbrellasMesh.visible = this.raining;
         this.passengerUmbrellasMesh.instanceMatrix.needsUpdate = true;
