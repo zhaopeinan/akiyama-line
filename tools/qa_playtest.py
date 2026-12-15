@@ -104,12 +104,18 @@ def main():
               const p1 = door.matrixWorld.elements.slice(12, 15);
               const dm = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
               const actions = h.doorActions.map((a) => a.time);
-              h.update(0, t.doorProgress);
+              const wheel = h.wheels[0];
+              const w0 = wheel.object.quaternion.clone();
+              h.update(0, t.doorProgress, 1);
+              const wheelDelta = w0.angleTo(wheel.object.quaternion);
+              h.update(0, t.doorProgress, t.wheelRotation);
               return {model: document.body.dataset.trainModel, ready: h.ready, sets: h.sets.length,
-                children: h.group.children.length, doorMotion: dm, actions};
+                children: h.group.children.length, doorMotion: dm, actions,
+                wheels: h.wheels.length, wheelDelta, livery: h.liveryTexture?.name};
             }""")
-            check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6, str(high_spec))
+            check("high-spec: Transperth four-car exterior loaded", high_spec["model"] == "transperth" and high_spec["ready"] and high_spec["sets"] == 2 and high_spec["children"] >= 6 and high_spec["wheels"] == 16 and high_spec["livery"] == "akiyama_livery", str(high_spec))
             check("high-spec: doors animate with train state", high_spec["doorMotion"] > 0.2 and all(abs(t - 1.52) < 0.02 for t in high_spec["actions"]), str(high_spec))
+            check("high-spec: wheel quaternions follow wheel rotation", high_spec["wheelDelta"] > 0.5, str(high_spec))
             audio_state = page.evaluate("() => { const a=window.__TRAIN_DEV__.game.audio; return {music:!!a.musicSource, duration:a.musicSource?.buffer?.duration ?? 0, duck:a.musicDuck}; }")
             check("Audio: generated ambient music loaded", audio_state["music"] and audio_state["duration"] > 20, str(audio_state))
             page.evaluate("() => window.__TRAIN_DEV__.game.audio.setMusicTrack('night')")

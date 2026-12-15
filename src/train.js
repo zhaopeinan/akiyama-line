@@ -1316,7 +1316,7 @@ export class Train {
       door.leaf.position.z = z;
       door.glass.position.z = z;
     }
-    this.highSpec?.update(dt, this.doorProgress);
+    this.highSpec?.update(dt, this.doorProgress, this.wheelRotation);
     if (this.sparkSprite) {
       this.sparkTimer -= dt;
       if (this.sparkTimer <= 0 && this.speedKmh > 4) {

@@ -1,6 +1,73 @@
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 
+const _wheelSpin = new THREE.Quaternion();
+const WHEEL_AXIS = new THREE.Vector3(0, 1, 0);
+
+function recolorExteriorMap(source) {
+  try {
+    const image = source.image;
+    if (!image || !image.width) return source;
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const d = mx - mn;
+      const v = mx / 255;
+      const sat = mx ? d / mx : 0;
+      let hue = 0;
+      if (d) {
+        if (mx === r) hue = ((g - b) / d) % 6;
+        else if (mx === g) hue = (b - r) / d + 2;
+        else hue = (r - g) / d + 4;
+        hue /= 6;
+        if (hue < 0) hue += 1;
+      }
+      if (sat < 0.16 && v > 0.48) {
+        // Warm the silver body into Akiyama's cream while keeping shading.
+        const shade = 0.72 + 0.28 * v;
+        data[i] = Math.min(255, (r * 0.28 + 226 * 0.72) * shade);
+        data[i + 1] = Math.min(255, (g * 0.28 + 212 * 0.72) * shade);
+        data[i + 2] = Math.min(255, (b * 0.28 + 184 * 0.72) * shade);
+      } else if (sat > 0.26 && hue > 0.22 && hue < 0.48) {
+        // Transperth green safety line -> Akiyama red line.
+        const shade = 0.7 + 0.3 * v;
+        data[i] = Math.min(255, 170 * shade);
+        data[i + 1] = Math.min(255, 55 * shade);
+        data[i + 2] = Math.min(255, 45 * shade);
+      } else if (sat > 0.34 && (hue < 0.045 || hue > 0.955) && v > 0.25) {
+        // Red operator branding -> dark ink so it stops reading as Transperth.
+        data[i] = 52;
+        data[i + 1] = 58;
+        data[i + 2] = 61;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.name = 'akiyama_livery';
+    tex.colorSpace = source.colorSpace;
+    tex.flipY = source.flipY;
+    tex.wrapS = source.wrapS;
+    tex.wrapT = source.wrapT;
+    tex.repeat.copy(source.repeat);
+    tex.offset.copy(source.offset);
+    tex.rotation = source.rotation;
+    tex.center.copy(source.center);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  } catch (err) {
+    console.warn('[high-spec train] livery recolor skipped:', err);
+    return source;
+  }
+}
+
 /**
  * Optional high-detail exterior for the four-car train.
  *
@@ -23,6 +90,9 @@ export class HighSpecTrain {
     this.sets = [];
     this.mixers = [];
     this.doorActions = [];
+    this.wheels = [];
+    this.liveryTexture = null;
+    this.decalMaterial = null;
     this.doorProgress = 0;
     this.cabView = false;
     this.ready = false;
@@ -51,6 +121,18 @@ export class HighSpecTrain {
       });
       for (const child of remove) child.removeFromParent();
       template.updateMatrixWorld(true);
+
+      template.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        for (const mat of materials) {
+          if (mat.name !== 'exterior' || !mat.map || mat.userData.akiyamaLivery) continue;
+          mat.map = recolorExteriorMap(mat.map);
+          mat.userData.akiyamaLivery = true;
+          mat.needsUpdate = true;
+          this.liveryTexture = mat.map;
+        }
+      });
 
       const bounds = new THREE.Box3().setFromObject(template);
       const baseY = -bounds.min.y;
@@ -81,6 +163,7 @@ export class HighSpecTrain {
       front.name = 'transperth-set-front';
       this.group.add(front);
       this.#registerSet(front, gltf.animations);
+      this.#buildSetDetails(front);
 
       const rear = template.clone(true);
       rear.rotation.y = Math.PI / 2;
@@ -88,8 +171,9 @@ export class HighSpecTrain {
       rear.name = 'transperth-set-rear';
       this.group.add(rear);
       this.#registerSet(rear, gltf.animations);
+      this.#buildSetDetails(rear);
 
-      const centreZ = frontStart + setLen + gapBetweenSets / 2;
+      const centreZ = frontStart + setLen / 2 + gapBetweenSets / 2;
       this.#buildGangway(centreZ, baseY);
       this.group.visible = !this.cabView;
       this.ready = true;
@@ -104,6 +188,11 @@ export class HighSpecTrain {
   }
 
   #registerSet(root, clips) {
+    root.traverse((child) => {
+      if (/^wheel/i.test(child.name) && child.children.length && !child.isMesh) {
+        this.wheels.push({ object: child, base: child.quaternion.clone() });
+      }
+    });
     const mixer = new THREE.AnimationMixer(root);
     let doorAction = null;
     const clip = clips.find((c) => /door/i.test(c.name)) ?? clips[0];
@@ -126,8 +215,8 @@ export class HighSpecTrain {
       roughness: 0.95,
       metalness: 0.12,
     });
-    const bellows = new THREE.Mesh(new THREE.BoxGeometry(3.1, 4.02, 5.15), mat);
-    bellows.position.set(0, baseY + 2.01, z);
+    const bellows = new THREE.Mesh(new THREE.BoxGeometry(3.02, 3.0, 2.6), mat);
+    bellows.position.set(0, baseY + 2.35, z);
     bellows.castShadow = true;
     bellows.receiveShadow = true;
     this.group.add(bellows);
@@ -135,19 +224,80 @@ export class HighSpecTrain {
     const ribMat = new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: 0.78, metalness: 0.34 });
     for (let i = -3; i <= 3; i++) {
       for (const side of [-1, 1]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 3.76, 0.07), ribMat);
-        rib.position.set(side * 1.57, baseY + 2.0, z + i * 0.68);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.86, 0.07), ribMat);
+        rib.position.set(side * 1.53, baseY + 2.35, z + i * 0.34);
         this.group.add(rib);
       }
-      const topRib = new THREE.Mesh(new THREE.BoxGeometry(3.18, 0.07, 0.07), ribMat);
-      topRib.position.set(0, baseY + 3.83, z + i * 0.68);
+      const topRib = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.07, 0.07), ribMat);
+      topRib.position.set(0, baseY + 3.78, z + i * 0.34);
       this.group.add(topRib);
     }
 
     // A dark connection box under the bellows hides the two inner couplers.
-    const coupler = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 5.4), mat);
+    const coupler = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 3.0), mat);
     coupler.position.set(0, baseY + 0.95, z);
     this.group.add(coupler);
+  }
+
+  #buildSetDetails(set) {
+    if (!this.decalMaterial) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(11, 19, 21, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(8, 10, 1008, 140, 26);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(196, 76, 60, 0.9)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = '#f3ead5';
+      ctx.font = '700 68px "PingFang SC", "Hiragino Sans GB", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('秋山线', 48, 84);
+      ctx.fillStyle = '#b9d4cf';
+      ctx.font = '600 34px "Helvetica Neue", sans-serif';
+      ctx.fillText('AKIYAMA LINE', 300, 88);
+      ctx.fillStyle = '#c44c3e';
+      ctx.beginPath();
+      ctx.arc(902, 80, 17, 0, Math.PI * 2);
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      this.decalMaterial = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
+    }
+    const setLen = HighSpecTrain.CAR_SET_LENGTH;
+    const carLen = setLen / 2;
+    const geo = new THREE.PlaneGeometry(3.2, 0.5);
+    const centres = [-setLen * 0.25, setLen * 0.25];
+    const red = new THREE.MeshBasicMaterial({ color: 0xa8352e, toneMapped: false });
+    const blue = new THREE.MeshBasicMaterial({ color: 0x2c6c9c, toneMapped: false });
+    for (const x of centres) {
+      for (const side of [-1, 1]) {
+        const decal = new THREE.Mesh(geo, this.decalMaterial);
+        decal.position.set(x, 1.92, side * 1.555);
+        decal.rotation.y = side > 0 ? 0 : Math.PI;
+        decal.scale.x = side > 0 ? 1 : -1;
+        decal.renderOrder = 3;
+        set.add(decal);
+        const line = new THREE.Mesh(new THREE.BoxGeometry(carLen * 0.9, 0.14, 0.018), red);
+        line.position.set(x, 1.72, side * 1.555);
+        set.add(line);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(carLen * 0.9, 0.07, 0.018), blue);
+        trim.position.set(x, 1.82, side * 1.555);
+        set.add(trim);
+      }
+    }
   }
 
   setCabView(cab) {
@@ -155,7 +305,7 @@ export class HighSpecTrain {
     this.group.visible = this.ready && !this.cabView;
   }
 
-  update(dt, doorProgress) {
+  update(dt, doorProgress, wheelRotation = 0) {
     if (!this.ready) return;
     this.doorProgress = doorProgress;
     // The A-series clip is a full open/close demo. t=0 is closed and the
@@ -166,6 +316,12 @@ export class HighSpecTrain {
       action.time = t;
     }
     for (const mixer of this.mixers) mixer.update(0);
+    if (this.wheels.length) {
+      _wheelSpin.setFromAxisAngle(WHEEL_AXIS, wheelRotation);
+      for (const wheel of this.wheels) {
+        wheel.object.quaternion.copy(wheel.base).multiply(_wheelSpin);
+      }
+    }
   }
 
   dispose() {

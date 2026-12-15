@@ -42,6 +42,8 @@ License attribution required if any derivative is distributed:
 - **Dimensions**: 49.22 m × 3.02 m × 3.9 m body (pantograph reaches ~6.18 m)
 - **Transform**: model length is X; runtime rotates each two-car set ±90° so the train runs along Z. Two sets form a four-car, ~99 m train.
 - **Doors**: `Doors` clip is paused and scrubbed from 0 (closed) to 1.52 s (open) by the train's existing `doorProgress`.
+- **Livery**: base-color atlas is recolored at runtime to a cream body with red/blue waistlines; `秋山线 / AKIYAMA LINE` side plaques are generated on a canvas.
+- **Wheels**: 16 wheel groups are driven by the train's cumulative wheel rotation.
 - **Fallback**: if the GLB fails to load, the procedural train exterior remains visible.
 
 Attribution required if this asset or a derivative is distributed:
