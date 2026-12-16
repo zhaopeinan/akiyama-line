@@ -3258,22 +3258,32 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_plant.glb', import.meta.url).href,
       (gltf) => {
+        let source = null;
         gltf.scene.traverse((object) => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
+          if (!source && object.isMesh) source = object;
         });
+        if (!source) return;
+        const count = this.route.stations.length * 2;
+        const mesh = new THREE.InstancedMesh(source.geometry, source.material, count);
+        mesh.castShadow = true;
+        const dummy = new THREE.Object3D();
+        let index = 0;
         for (const station of this.route.stations) {
           for (const offset of [50, 70]) {
             const s = station.stopS - offset;
             const p = this.route.offsetAt(s, 8.45, 1.25, new THREE.Vector3());
-            const plant = gltf.scene.clone(true);
-            plant.position.copy(p);
-            plant.quaternion.copy(basisQuaternion(this.route, s, true));
-            plant.scale.setScalar(1);
-            this.scene.add(plant);
-            this.fabPlants.push(plant);
+            dummy.position.copy(p);
+            dummy.quaternion.copy(basisQuaternion(this.route, s, true));
+            dummy.scale.setScalar(1);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(index, dummy.matrix);
+            this.fabPlants.push(mesh);
+            index++;
           }
         }
+        mesh.instanceMatrix.needsUpdate = true;
+        this.fabPlantMesh = mesh;
+        this.scene.add(mesh);
       },
       undefined,
       () => { /* station remains usable without the plants */ }
