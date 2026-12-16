@@ -551,6 +551,69 @@ export class Train {
         this.saloonLightStrips.push(strip);
       }
     }
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x8d9391, roughness: 0.32, metalness: 0.72 });
+    const railParts = [];
+    for (const z of [9, 19, 29, 39, 49, 59, 69]) {
+      const rail = new THREE.CylinderGeometry(0.026, 0.026, 1.58, 8);
+      rail.translate(0.56, 1.66, z);
+      railParts.push(rail);
+    }
+    const handrailMesh = new THREE.Mesh(mergeGeometries(railParts), metalMat);
+    handrailMesh.castShadow = false;
+    this.saloonGroup.add(handrailMesh);
+    this.saloonHandrails = handrailMesh;
+    this.saloonHandrailCount = 7;
+    const overheadParts = [];
+    for (const x of [-0.58, 0.58]) {
+      const rail = new THREE.BoxGeometry(0.045, 0.045, 60);
+      rail.translate(x, 2.34, 39);
+      overheadParts.push(rail);
+    }
+    const overheadMesh = new THREE.Mesh(mergeGeometries(overheadParts), metalMat);
+    this.saloonGroup.add(overheadMesh);
+    this.saloonOverheadRails = overheadMesh;
+    const rackParts = [];
+    for (const x of [-0.8, 0.8]) {
+      const shelf = new THREE.BoxGeometry(0.18, 0.03, 57);
+      shelf.translate(x, 2.4, 39);
+      rackParts.push(shelf);
+      for (const z of [12, 24, 36, 48, 60]) {
+        const bracket = new THREE.BoxGeometry(0.2, 0.09, 0.03);
+        bracket.translate(x, 2.34, z);
+        rackParts.push(bracket);
+      }
+    }
+    const rackMesh = new THREE.Mesh(mergeGeometries(rackParts), new THREE.MeshStandardMaterial({ color: 0x4d5655, roughness: 0.5, metalness: 0.45 }));
+    rackMesh.castShadow = false;
+    this.saloonGroup.add(rackMesh);
+    this.saloonLuggageRacks = rackMesh;
+    this.saloonRackCount = 2;
+    const headrestGeo = new THREE.BoxGeometry(0.27, 0.2, 0.045);
+    const headrestMat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.02 });
+    const headrests = new THREE.InstancedMesh(headrestGeo, headrestMat, this.saloonSeats.length);
+    const headDummy = new THREE.Object3D();
+    const headColor = new THREE.Color();
+    this.saloonSeats.forEach((seat, index) => {
+      headDummy.position.set(seat.x, 1.56, seat.z);
+      headDummy.rotation.set(0, seat.baseRotation, 0);
+      headDummy.scale.setScalar(1);
+      headDummy.updateMatrix();
+      headrests.setMatrixAt(index, headDummy.matrix);
+      headrests.setColorAt(index, headColor.setHex(index % 3 === 0 ? 0xd9cbb0 : 0x596366));
+    });
+    headrests.instanceMatrix.needsUpdate = true;
+    if (headrests.instanceColor) headrests.instanceColor.needsUpdate = true;
+    headrests.castShadow = false;
+    this.saloonGroup.add(headrests);
+    this.saloonHeadrests = headrests;
+    this.saloonHeadrestCount = this.saloonSeats.length;
+    const carpet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.015, 58),
+      new THREE.MeshStandardMaterial({ color: 0x463a36, roughness: 0.98 })
+    );
+    carpet.position.set(0, 0.805, 39);
+    this.saloonGroup.add(carpet);
+    this.saloonAisleCarpet = carpet;
     this.saloonGroup.visible = false;
   }
 

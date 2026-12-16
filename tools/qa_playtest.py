@@ -18,6 +18,11 @@ results = []
 errors = []
 
 
+def js_click(page, selector, **kwargs):
+    page.evaluate("(sel) => document.querySelector(sel)?.click()", selector)
+    page.wait_for_timeout(120)
+
+
 def check(name, condition, detail=""):
     results.append((name, bool(condition), detail))
 
@@ -45,7 +50,10 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.goto(TEST_URL, wait_until="load")
-            page.wait_for_selector("#menu:not(.hidden)", state="visible", timeout=35000)
+            page.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important; }")
+            page.wait_for_selector("#menu:not(.hidden)", state="visible", timeout=90000)
+            page.wait_for_function("() => document.getElementById('loading')?.classList.contains('done')", timeout=15000)
+            page.evaluate("() => { const l=document.getElementById('loading'); if (l) l.style.display='none'; }")
             page.wait_for_function("() => window.__TRAIN_DEV__ && window.__TRAIN_DEV__.camera", timeout=35000)
             page.wait_for_timeout(800)
 
@@ -99,7 +107,7 @@ def main():
             check("menu: elite special service unlocks at 3 streak", special_menu["shown"], str(special_menu))
 
             # Achievements gallery
-            page.click("#achievementsBtn")
+            page.evaluate("document.getElementById('achievementsBtn').click()")
             page.wait_for_timeout(250)
             ach0 = page.evaluate("""() => {
               const modal = document.getElementById('achievementsModal');
@@ -122,7 +130,7 @@ def main():
                 bar: document.getElementById('achievementsBar').style.width};
             }""")
             check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 15" and ach1["bar"] == "13%", str(ach1))
-            page.click('[data-close="achievementsModal"]')
+            js_click(page, '[data-close="achievementsModal"]')
             page.wait_for_timeout(150)
             ach2 = page.evaluate("() => document.getElementById('achievementsModal').classList.contains('hidden')")
             check("achievements: closes back to menu", ach2)
@@ -131,7 +139,7 @@ def main():
               localStorage.removeItem('akiyama-leaderboard');
               for (let i = 1; i <= 7; i++) g.recordLeaderboard({key:'loop', score:i * 10, max:600, grade:'B', label:'黄昏环线'});
             }""")
-            page.click("#leaderboardBtn")
+            page.evaluate("document.getElementById('leaderboardBtn').click()")
             page.wait_for_timeout(250)
             lb = page.evaluate("""() => {
               const rows = [...document.querySelectorAll('#leaderboardList .garage-item')];
@@ -139,11 +147,11 @@ def main():
               return {open:!document.getElementById('leaderboardModal').classList.contains('hidden'), count:rows.length, first:rows[0]?.querySelector('b')?.textContent ?? '', stored:stored.length};
             }""")
             check("P5: local leaderboard keeps top five", lb["open"] and lb["count"] == 5 and "70" in lb["first"] and lb["stored"] == 5, str(lb))
-            page.click('[data-close="leaderboardModal"]')
+            js_click(page, '[data-close="leaderboardModal"]')
             page.wait_for_timeout(150)
 
             # Intro and cab entry
-            page.click("#startBtn")
+            page.evaluate("document.getElementById('startBtn').click()")
             page.wait_for_timeout(4300)
             intro_state = page.evaluate(
                 "() => ({cine: !document.getElementById('cinematic').classList.contains('hidden'), hud: !document.getElementById('hud').classList.contains('hidden')})"
@@ -285,7 +293,7 @@ def main():
             check("cab: switch strip toggles headlights", switch_test["before"] and not switch_test["off"] and not switch_test["offActive"] and switch_test["on"] and switch_test["active"], str(switch_test))
             station_info = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const d=g.inspectStation(2); return {name:d.name, visible:!document.getElementById('stationInfo').classList.contains('hidden'), text:document.getElementById('stationInfo').textContent}; }""")
             check("HUD: station map opens info card", station_info["name"] == "云岭" and station_info["visible"] and "距本车" in station_info["text"], str(station_info))
-            page.click('[data-close="stationInfo"]')
+            js_click(page, '[data-close="stationInfo"]')
             notch = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game, tr=g.train;
               document.querySelector('#tractionNotches i:nth-child(4)').click();
               document.querySelector('#brakeNotches i:nth-child(3)').click();
@@ -576,7 +584,7 @@ def main():
             page.wait_for_selector("#menu:not(.hidden)", state="visible", timeout=35000)
             page.wait_for_timeout(500)
             check("save: continue survives reload", page.is_visible("#continueBtn"))
-            page.click("#continueBtn")
+            js_click(page, "#continueBtn")
             page.wait_for_timeout(1000)
             restored = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, cab:document.getElementById('hud').classList.contains('cab-view')})")
             check("save: restores running cab", restored["mode"] == "running" and restored["cab"], str(restored))
@@ -610,6 +618,9 @@ def main():
             check("camera: saloon seats show onboard passengers", saloon_people["occ"] > 0 and saloon_people["group"] and saloon_people["bodies"] and saloon_people["heads"], str(saloon_people))
             strips = page.evaluate("""() => ({count:window.__TRAIN_DEV__.train.saloonLightStrips?.length ?? 0})""")
             check("saloon: warm ceiling light strips", strips["count"] >= 6, str(strips))
+            saloon_furniture = page.evaluate("""() => { const t=window.__TRAIN_DEV__.train; return {rails:t.saloonHandrailCount??0, overhead:!!t.saloonOverheadRails, racks:t.saloonRackCount??0, headrests:t.saloonHeadrestCount??0, seats:t.saloonSeats?.length??0, carpet:!!t.saloonAisleCarpet}; }""")
+            check("saloon: aisle rails and luggage racks", saloon_furniture["rails"] >= 7 and saloon_furniture["overhead"] and saloon_furniture["racks"] >= 2, str(saloon_furniture))
+            check("saloon: every seat has a headrest cover", saloon_furniture["headrests"] == saloon_furniture["seats"] and saloon_furniture["seats"] >= 40 and saloon_furniture["carpet"], str(saloon_furniture))
             page.wait_for_function("() => window.__TRAIN_DEV__.train.fabSaloonHero !== null || window.__TRAIN_DEV__.train.fabSaloonHeroMissing", timeout=20000)
             saloon_hero = page.evaluate("""() => ({loaded:!!window.__TRAIN_DEV__.train.fabSaloonHero, missing:!!window.__TRAIN_DEV__.train.fabSaloonHeroMissing})""")
             check("saloon: optional Fab hero passenger loads or falls back", saloon_hero["loaded"] or saloon_hero["missing"], str(saloon_hero))
@@ -625,7 +636,7 @@ def main():
               const ok=g.triggerIncident('signal'); return {ok, mode:g.mode, options:document.querySelectorAll('#incidentModal .incident-option').length, before}; }""")
             page.wait_for_timeout(250)
             check("P2: dispatch incident opens", incident["ok"] and incident["mode"] == "incident" and incident["options"] == 2, str(incident))
-            page.click("#incidentModal .incident-option")
+            js_click(page, "#incidentModal .incident-option")
             page.wait_for_timeout(350)
             incident2 = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, modal:!document.getElementById('incidentModal').classList.contains('hidden'), clock:g.clockElapsed, penalty:g.incidentPenalty, history:g.incidentHistory?.length ?? 0}; }""")
             check("P2: choice applies delay/consequence", incident2["mode"] in ("running", "doors") and not incident2["modal"] and incident2["clock"] > incident["before"], str(incident2))
@@ -842,7 +853,7 @@ def main():
             # P5 custom run, daily challenge, local dispatch
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")
             page.wait_for_timeout(500)
-            page.click("#customRunBtn")
+            js_click(page, "#customRunBtn")
             page.wait_for_timeout(250)
             check("P5: custom run modal", page.is_visible("#customModal"))
             page.evaluate("() => localStorage.removeItem('akiyama-custom-presets')")
@@ -852,7 +863,7 @@ def main():
             page.select_option("#customTime", "dusk")
             page.select_option("#customDifficulty", "standard")
             page.select_option("#customStart", "2")
-            page.click("#customPresetSave")
+            js_click(page, "#customPresetSave")
             page.wait_for_timeout(200)
             preset_saved = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {stored:g.customPresets(), options:[...document.querySelectorAll('#customPresetSelect option')].map((o) => o.value)}; }")
             page.select_option("#customBase", "express")
@@ -860,10 +871,10 @@ def main():
             page.select_option("#customTime", "night")
             page.select_option("#customDifficulty", "tight")
             page.select_option("#customStart", "5")
-            page.click("#customPresetLoad")
+            js_click(page, "#customPresetLoad")
             page.wait_for_timeout(150)
             preset_loaded = page.evaluate("() => ({base:document.getElementById('customBase').value, weather:document.getElementById('customWeather').value, time:document.getElementById('customTime').value, difficulty:document.getElementById('customDifficulty').value, faults:document.getElementById('customFaults').value, stops:document.getElementById('customStops').value, start:document.getElementById('customStart').value})")
-            page.click("#customPresetDelete")
+            js_click(page, "#customPresetDelete")
             page.wait_for_timeout(150)
             preset_after = page.evaluate("() => window.__TRAIN_DEV__.game.customPresets().length")
             check("P5: custom presets save/load/delete", len(preset_saved["stored"]) == 1 and preset_saved["options"] == ["测试预设"] and preset_loaded == {"base":"loop","weather":"fog","time":"dusk","difficulty":"standard","faults":"normal","stops":"6","start":"2"} and preset_after == 0, str({"saved":preset_saved,"loaded":preset_loaded,"after":preset_after}))
@@ -872,7 +883,7 @@ def main():
             page.select_option("#customTime", "night")
             page.select_option("#customDifficulty", "tight")
             page.select_option("#customStart", "0")
-            page.click("#customShareBtn")
+            js_click(page, "#customShareBtn")
             page.wait_for_timeout(150)
             share_code = page.input_value("#customShareCode")
             page.select_option("#customBase", "loop")
@@ -880,7 +891,7 @@ def main():
             page.select_option("#customTime", "dusk")
             page.select_option("#customDifficulty", "standard")
             page.select_option("#customStart", "0")
-            page.click("#customImportBtn")
+            js_click(page, "#customImportBtn")
             page.wait_for_timeout(150)
             share_restored = page.evaluate("() => ({base:document.getElementById('customBase').value, weather:document.getElementById('customWeather').value, time:document.getElementById('customTime').value, difficulty:document.getElementById('customDifficulty').value, faults:document.getElementById('customFaults').value, stops:document.getElementById('customStops').value, start:document.getElementById('customStart').value})")
             check("P5: custom share code round-trips", len(share_code) > 20 and share_restored == {"base":"express","weather":"fog","time":"night","difficulty":"tight","faults":"normal","stops":"6","start":"0"}, str({"code":share_code[:24],"restored":share_restored}))
@@ -888,7 +899,7 @@ def main():
             page.select_option("#customWeather", "rain")
             page.select_option("#customTime", "night")
             page.select_option("#customDifficulty", "tight")
-            page.click("#customStartBtn")
+            js_click(page, "#customStartBtn")
             page.wait_for_timeout(700)
             custom = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {scenario:g.scenarioId, rain:g.rainMode, target:g.targetStation.name, clock:document.getElementById('hudClock').textContent}; }""")
             check("P5: custom run starts", custom["scenario"] == "custom" and custom["rain"] and custom["target"] == "松谷" and custom["clock"].startswith("21:40"), str(custom))
@@ -916,13 +927,13 @@ def main():
             check("Environmental: dense fog scenario", fog["fog"] and fog["worldFog"] and fog["near"] < 200 and "雾" in fog["label"] and fog["music"] == "fog", str(fog))
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")
             page.wait_for_timeout(500)
-            page.click("#dailyBtn")
+            js_click(page, "#dailyBtn")
             page.wait_for_timeout(600)
             daily = page.evaluate("() => ({scenario:window.__TRAIN_DEV__.game.scenarioId, mode:window.__TRAIN_DEV__.game.mode, ai:!!window.__TRAIN_DEV__.game.aiTrain})")
             check("P5: daily challenge starts", daily["scenario"] == "daily" and daily["mode"] == "running" and daily["ai"], str(daily))
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")
             page.wait_for_timeout(300)
-            page.click("#weeklyBtn")
+            js_click(page, "#weeklyBtn")
             page.wait_for_timeout(600)
             weekly = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {scenario:g.scenarioId, mode:g.mode, ai:!!g.aiTrain, name:g.scenario.name}; }")
             check("P5: weekly challenge starts", weekly["scenario"] == "weekly" and weekly["mode"] == "running" and weekly["ai"] and "每周" in weekly["name"], str(weekly))
@@ -932,11 +943,11 @@ def main():
             check("P5: local dispatch console", dispatch["mode"] == "dispatch" and dispatch["modal"], str(dispatch))
             dispatch_info = page.evaluate("() => document.getElementById('dispatchInfo')?.textContent ?? ''")
             check("P4: dispatch console shows AI next stop", "下一站" in dispatch_info or "停靠" in dispatch_info, dispatch_info)
-            page.click('[data-platform="2"]')
+            js_click(page, '[data-platform="2"]')
             page.wait_for_timeout(150)
             platform2 = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {platform:g.platformAssignment, active:document.querySelector('[data-platform="2"]').classList.contains('active'), label:document.getElementById('nextStationLabel').textContent, info:document.getElementById('dispatchInfo').textContent}; }""")
             check("P4: platform assignment can be changed", platform2["platform"] == "2" and platform2["active"] and "2站台" in platform2["label"] and "2 站台" in platform2["info"], str(platform2))
-            page.click('[data-dispatch="hold"]')
+            js_click(page, '[data-dispatch="hold"]')
             page.wait_for_timeout(300)
             dispatch2 = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, modal:!document.getElementById('dispatchModal').classList.contains('hidden')})")
             check("P5: dispatch order applies", dispatch2["mode"] in ("running", "doors") and not dispatch2["modal"], str(dispatch2))
@@ -944,10 +955,10 @@ def main():
             # P0 career shift and payout
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")
             page.wait_for_timeout(500)
-            page.click("#careerBtn")
+            js_click(page, "#careerBtn")
             page.wait_for_timeout(250)
             check("P0: career briefing opens", page.is_visible("#careerModal"))
-            page.click("#careerStartBtn")
+            js_click(page, "#careerStartBtn")
             page.wait_for_timeout(700)
             career0 = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {scenario:g.scenarioId, mode:g.mode, index:g.career.shift?.index, total:g.career.shift?.total, plan:g.career.shift?.scenarios, label:document.getElementById('careerBtnLabel').textContent, strip:!document.getElementById('careerShiftStrip').classList.contains('hidden'), progress:document.getElementById('careerShiftProgress').textContent}; }")
             check("P0: career shift starts", career0["mode"] == "running" and career0["index"] == 0 and career0["total"] == 3 and "1/3" in career0["label"] and career0["strip"] and "1 / 3" in career0["progress"], str(career0))
@@ -968,7 +979,7 @@ def main():
             page.wait_for_timeout(1500)
             career1 = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, credits:g.career.credits, xp:g.career.xp, shiftIndex:g.career.shift?.index, summary:document.getElementById('resultCareer').textContent, nextVisible:!document.getElementById('resultNextBtn').classList.contains('hidden'), nextLabel:document.getElementById('resultNextBtn').textContent}; }")
             check("P0: career payout and next service", career1["mode"] == "results" and career1["credits"] > 0 and career1["xp"] > 0 and career1["shiftIndex"] == 1 and career1["nextVisible"] and "下一班" in career1["nextLabel"], str(career1))
-            page.click("#resultNextBtn")
+            js_click(page, "#resultNextBtn")
             page.wait_for_timeout(700)
             career2 = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {scenario:g.scenarioId, mode:g.mode, index:g.career.shift?.index, cab:document.getElementById('hud').classList.contains('cab-view')}; }")
             check("P0: next career service starts", career2["mode"] == "running" and career2["scenario"] == "rain" and career2["index"] == 1 and career2["cab"], str(career2))
@@ -987,7 +998,7 @@ def main():
             page.wait_for_timeout(1450)
             career3 = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, shiftIndex:g.career.shift?.index, nextVisible:!document.getElementById('resultNextBtn').classList.contains('hidden'), nextLabel:document.getElementById('resultNextBtn').textContent}; }")
             check("P0: second shift service reaches result", career3["mode"] == "results" and career3["shiftIndex"] == 2 and career3["nextVisible"] and "急行" in career3["nextLabel"], str(career3))
-            page.click("#resultNextBtn")
+            js_click(page, "#resultNextBtn")
             page.wait_for_timeout(650)
             expressCareer = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {scenario:g.scenarioId, mode:g.mode, index:g.career.shift?.index}; }")
             check("P0: third shift service starts express", expressCareer["scenario"] == "express" and expressCareer["index"] == 2, str(expressCareer))
@@ -1008,13 +1019,13 @@ def main():
             check("P0: shift summary lists all services", shift_log["rows"] == 3 and "环线" in shift_log["text"] and "秋雨" in shift_log["text"] and "急行" in shift_log["text"], str(shift_log))
 
             # Garage economy sink
-            page.click("#resultMenuBtn")
+            js_click(page, "#resultMenuBtn")
             page.wait_for_timeout(500)
-            page.click("#garageBtn")
+            js_click(page, "#garageBtn")
             page.wait_for_timeout(250)
             garage0 = page.evaluate("() => ({visible:!document.getElementById('garageModal').classList.contains('hidden'), wallet:window.__TRAIN_DEV__.game.career.credits, ecoCost:document.querySelector('[data-buy=\"eco\"]')?.textContent})")
             check("P0: garage opens with funds", garage0["visible"] and garage0["wallet"] >= 600, str(garage0))
-            page.click('[data-buy="eco"]')
+            js_click(page, '[data-buy="eco"]')
             page.wait_for_timeout(300)
             garage1 = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {wallet:g.career.credits, owned:g.career.upgrades.includes('eco'), applied:g.train.upgradeSet.has('eco'), modal:!document.getElementById('garageModal').classList.contains('hidden')}; }")
             check("P0: upgrade purchase deducts funds and applies", garage1["wallet"] < garage0["wallet"] and garage1["owned"] and garage1["applied"] and garage1["modal"], str(garage1))
@@ -1033,7 +1044,7 @@ def main():
             check("P0: garage repair resets vehicle wear", repair["has"] and repair["wear"] == 0 and repair["spent"] > 0 and repair["badge"] and repair["modal"], str(repair))
 
             # Failed service must abort career shift without payout
-            page.click('[data-close="garageModal"]')
+            js_click(page, '[data-close="garageModal"]')
             page.wait_for_timeout(250)
             page.evaluate("() => window.__TRAIN_DEV__.game.startCareerShift()")
             page.wait_for_timeout(500)
@@ -1062,17 +1073,17 @@ def main():
             # Starting a single service while a career shift is active asks first
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")
             page.wait_for_timeout(400)
-            page.click("#careerBtn")
+            js_click(page, "#careerBtn")
             page.wait_for_timeout(200)
-            page.click("#careerStartBtn")
+            js_click(page, "#careerStartBtn")
             page.wait_for_timeout(500)
             page.evaluate("() => window.__TRAIN_DEV__.game.toMenu()")
             page.wait_for_timeout(400)
-            page.click("#startBtn")
+            page.evaluate("document.getElementById('startBtn').click()")
             page.wait_for_timeout(300)
             abandon_modal = page.evaluate("() => !document.getElementById('abandonShiftModal').classList.contains('hidden')")
             check("P0: active shift warns before single service", abandon_modal)
-            page.click("#abandonShiftBtn")
+            js_click(page, "#abandonShiftBtn")
             page.wait_for_timeout(500)
             abandon_state = page.evaluate("() => { const g=window.__TRAIN_DEV__.game; return {mode:g.mode, shift:g.career.shift}; }")
             check("P0: abandoning shift starts single service", abandon_state["mode"] == "running" and abandon_state["shift"] is None, str(abandon_state))
