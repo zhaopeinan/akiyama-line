@@ -1965,6 +1965,8 @@ export class World {
             }
             bike.position.set(0, 0, 0);
             rackGroup.add(bike);
+            this.proceduralBikes ??= [];
+            this.proceduralBikes.push(bike);
             this.bicycles = (this.bicycles ?? 0) + 1;
           }
           group.add(rackGroup);
@@ -2689,6 +2691,7 @@ export class World {
     this.#loadFabTrees();
     this.#loadFabRealTrees();
     this.#loadFabLamp();
+    this.#loadFabBike();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3120,6 +3123,34 @@ export class World {
       },
       undefined,
       () => { /* billboard forest remains the fallback */ }
+    );
+  }
+
+  #loadFabBike() {
+    this.fabBikes = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_bike.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (const station of this.route.stations) {
+          const s = station.stopS - 34;
+          const p = this.route.offsetAt(s, 8.15, 1.25, new THREE.Vector3());
+          const bike = gltf.scene.clone(true);
+          bike.position.copy(p);
+          bike.quaternion.copy(basisQuaternion(this.route, s, true));
+          bike.rotateY(Math.PI / 2);
+          bike.scale.setScalar(1);
+          this.scene.add(bike);
+          this.fabBikes.push(bike);
+        }
+        for (const object of this.proceduralBikes ?? []) object.visible = false;
+      },
+      undefined,
+      () => { /* procedural bikes remain the fallback */ }
     );
   }
 

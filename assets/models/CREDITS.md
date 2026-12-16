@@ -111,3 +111,13 @@ Attribution: “Street Lamp” by dimension Dazzle, licensed CC BY 4.0.
 - **Use**: four foreground tree clusters beside the line.
 
 Attribution: “Realistic Trees Pack of 2 Free” by Nicholas 3D, licensed CC BY 4.0.
+
+## Bicycle Collection Free (platform bicycles)
+
+- **Author**: Nicholas 3D
+- **Source**: https://www.fab.com/listings/0dd4f277-143a-48ea-b9d4-025e7e2b2084
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_bike.glb` (single bicycle extracted and optimized)
+- **Use**: one bicycle at each platform rack; procedural bike hidden after load.
+
+Attribution: “Bicycle Collection Free” by Nicholas 3D, licensed CC BY 4.0.
