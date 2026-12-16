@@ -3105,20 +3105,27 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_lamp.glb', import.meta.url).href,
       (gltf) => {
+        let source = null;
         gltf.scene.traverse((object) => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
+          if (!source && object.isMesh) source = object;
         });
-        for (const station of this.route.stations) {
+        if (!source) return;
+        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        mesh.castShadow = true;
+        const dummy = new THREE.Object3D();
+        this.route.stations.forEach((station, index) => {
           const s = station.stopS - 12;
           const p = this.route.offsetAt(s, 8.45, 1.25, new THREE.Vector3());
-          const lamp = gltf.scene.clone(true);
-          lamp.position.copy(p);
-          lamp.quaternion.copy(basisQuaternion(this.route, s, true));
-          lamp.scale.setScalar(1);
-          this.scene.add(lamp);
-          this.fabLamps.push(lamp);
-        }
+          dummy.position.copy(p);
+          dummy.quaternion.copy(basisQuaternion(this.route, s, true));
+          dummy.scale.setScalar(1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          this.fabLamps.push(mesh);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        this.fabLampMesh = mesh;
+        this.scene.add(mesh);
       },
       undefined,
       () => { /* procedural lamps remain the fallback */ }
@@ -3129,13 +3136,14 @@ export class World {
     if (!cameraPosition) return;
     this.fabLodActive = true;
     const near = 380 * 380;
-    for (const group of [this.fabLamps, this.fabTrees]) {
+    for (const group of [this.fabTrees]) {
       for (const object of group ?? []) {
         object.visible = object.position.distanceToSquared(cameraPosition) < near;
       }
     }
     if (this.fabBenchMesh) this.fabBenchMesh.visible = true;
     if (this.fabBinMesh) this.fabBinMesh.visible = true;
+    if (this.fabLampMesh) this.fabLampMesh.visible = true;
     const heroNear = 180 * 180;
     for (const hero of this.fabHeroes ?? []) {
       hero.visible = hero.position.distanceToSquared(cameraPosition) < heroNear;
