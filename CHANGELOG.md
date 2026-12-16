@@ -1,8 +1,9 @@
 # 版本记录
 
-- 当前基线：v4.13.0（2026-12-16）。
+- 当前基线：v4.14.0（2026-12-16）。
 - 下方按时间倒序记录功能与 QA 变化。
 
+- v4.14.0 — 2026-12-16：Fab 绿植——CC-BY Pothos Potted Plant，优化到 423 KB，每站 2 盆；QA 178/178。
 - v4.13.0 — 2026-12-16：Fab 售货机——本地 `?fab=1` 用 Vending Machine 2 LOWPOLY 替换程序化售货机；QA 177/177。
 - v4.12.0 — 2026-12-16：Fab 自行车——从 CC-BY “Bicycle Collection Free” 提取单车，替换每个站台的低模自行车；QA 176/176。
 - v4.11.0 — 2026-12-16：Fab 前景树——CC-BY “Realistic Trees Pack of 2 Free” 激进简化/256px WebP，4 组树丛进入轨旁；QA 175/175。

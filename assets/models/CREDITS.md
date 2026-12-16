@@ -131,3 +131,13 @@ Attribution: “Bicycle Collection Free” by Nicholas 3D, licensed CC BY 4.0.
 - **Use**: one vending machine per station behind `?fab=1`; procedural machine hidden after load.
 
 Attribution: “Vending Machine 2 LOWPOLY” by sixonetwo, Fab Standard License.
+
+## Pothos Potted Plant — Money Plant (platform plants)
+
+- **Author**: AllQuad
+- **Source**: https://www.fab.com/listings/e4628735-9b65-48de-8fec-751e2257aa69
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_plant.glb` (optimized/simplified)
+- **Use**: two potted plants per station near the platform furniture.
+
+Attribution: “[FREE] Pothos Potted Plant - Money Plant” by AllQuad, licensed CC BY 4.0.

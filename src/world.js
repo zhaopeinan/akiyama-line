@@ -2695,6 +2695,7 @@ export class World {
     this.#loadFabLamp();
     this.#loadFabBike();
     this.#loadFabVending();
+    this.#loadFabPlant();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3191,6 +3192,34 @@ export class World {
       },
       undefined,
       () => { this.fabVendingAssetMissing = true; }
+    );
+  }
+
+  #loadFabPlant() {
+    this.fabPlants = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_plant.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (const station of this.route.stations) {
+          for (const offset of [50, 70]) {
+            const s = station.stopS - offset;
+            const p = this.route.offsetAt(s, 8.45, 1.25, new THREE.Vector3());
+            const plant = gltf.scene.clone(true);
+            plant.position.copy(p);
+            plant.quaternion.copy(basisQuaternion(this.route, s, true));
+            plant.scale.setScalar(1);
+            this.scene.add(plant);
+            this.fabPlants.push(plant);
+          }
+        }
+      },
+      undefined,
+      () => { /* station remains usable without the plants */ }
     );
   }
 
