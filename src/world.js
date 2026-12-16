@@ -3227,25 +3227,34 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_vending.glb', import.meta.url).href,
       (gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        let source = null;
         gltf.scene.traverse((object) => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
+          if (!source && object.isMesh) source = object;
         });
-        for (const station of this.route.stations) {
+        if (!source) return;
+        const box = new THREE.Box3().setFromObject(source);
+        const center = box.getCenter(new THREE.Vector3());
+        const geometry = source.geometry.clone();
+        geometry.applyMatrix4(source.matrixWorld);
+        geometry.translate(-center.x, -box.min.y, -center.z);
+        geometry.scale(0.86, 0.86, 0.86);
+        const mesh = new THREE.InstancedMesh(geometry, source.material, this.route.stations.length);
+        mesh.castShadow = true;
+        const dummy = new THREE.Object3D();
+        this.route.stations.forEach((station, index) => {
           const s = station.stopS - 72;
           const p = this.route.offsetAt(s, 8.05, 1.25, new THREE.Vector3());
-          const holder = new THREE.Group();
-          holder.position.copy(p);
-          holder.quaternion.copy(basisQuaternion(this.route, s, true));
-          const vending = gltf.scene.clone(true);
-          const box = new THREE.Box3().setFromObject(vending);
-          const center = box.getCenter(new THREE.Vector3());
-          vending.position.set(-center.x, -box.min.y, -center.z);
-          vending.scale.setScalar(0.86);
-          holder.add(vending);
-          this.scene.add(holder);
-          this.fabVending.push(holder);
-        }
+          dummy.position.copy(p);
+          dummy.quaternion.copy(basisQuaternion(this.route, s, true));
+          dummy.scale.setScalar(1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          this.fabVending.push(mesh);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        this.fabVendingMesh = mesh;
+        this.scene.add(mesh);
         for (const object of this.proceduralVending ?? []) object.visible = false;
       },
       undefined,
