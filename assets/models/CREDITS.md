@@ -81,3 +81,13 @@ Attribution: “Bench Model Free” by Nicholas 3D, licensed CC BY 4.0.
 - **Use**: replaces the procedural cylinder bin at each station platform.
 
 Attribution: “Vintage Street Trash Bin” by dimension Dazzle, licensed CC BY 4.0.
+
+## Dead Tree Low-poly (local optional vegetation)
+
+- **Author**: Max3d
+- **Source**: https://www.fab.com/listings/f8746734-0af9-4bf4-9748-208dc6d8f4cb
+- **License**: Fab Standard License
+- **Local optional asset**: `crowd/fab_tree.glb` (optimized; not committed or redistributed)
+- **Use**: ten dead-tree instances near the line when running locally with `?fab=1`.
+
+Attribution: “Dead Tree Low-poly” by Max3d, Fab Standard License.

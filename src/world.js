@@ -2684,6 +2684,7 @@ export class World {
     this.#loadFabHeroes();
     this.#loadFabBench();
     this.#loadFabBin();
+    this.#loadFabTrees();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3006,6 +3007,41 @@ export class World {
       },
       undefined,
       () => { /* procedural bins remain the fallback */ }
+    );
+  }
+
+  #loadFabTrees() {
+    this.fabTrees = [];
+    this.fabTreeAssetMissing = false;
+    if (!new URLSearchParams(window.location.search).has('fab')) {
+      this.fabTreeAssetMissing = true;
+      return;
+    }
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_tree.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (let k = 0; k < 10; k++) {
+          const s = (k / 10) * this.route.length + 120;
+          const side = k % 2 === 0 ? 1 : -1;
+          const lateral = side * (17 + (k % 4) * 6);
+          const p = this.route.offsetAt(s, lateral, 0, new THREE.Vector3());
+          const y = this.terrainHeightAt(p.x, p.z);
+          if (y < 0.8 || this.route.isInTunnel(s)) continue;
+          const tree = gltf.scene.clone(true);
+          tree.position.set(p.x, y - 0.05, p.z);
+          tree.rotation.y = k * 1.7;
+          tree.scale.setScalar(3.2 + (k % 3) * 0.7);
+          this.scene.add(tree);
+          this.fabTrees.push(tree);
+        }
+      },
+      undefined,
+      () => { this.fabTreeAssetMissing = true; }
     );
   }
 
