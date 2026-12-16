@@ -212,3 +212,13 @@ Attribution: “Low poly suitcase prop pack (5 variants)” by Lizard3D, license
 
 - Uses the same CC BY 4.0 `crowd/fab_suitcase.glb` asset as the platform luggage.
 - Two instances are placed in the high-spec saloon at aisle positions (0.58, 0.86, 30.2) and (-0.52, 0.86, 32.1), scale 0.42.
+
+## Bedside Wooden Clock (station building clocks)
+
+- **Author**: Glowbox3D
+- **Source**: https://www.fab.com/listings/cd92a19a-013b-455a-9c0e-9b874e834ec0
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_clock.glb` (optimized/simplified)
+- **Use**: one wall clock above each station building entrance, scaled to building size.
+
+Attribution: “Bedside Wooden Clock” by Glowbox3D, licensed CC BY 4.0.

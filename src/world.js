@@ -2048,6 +2048,8 @@ export class World {
       building.quaternion.copy(bq);
       building.rotateY(Math.PI / 2);
       group.add(building);
+      this.stationBuildings ??= [];
+      this.stationBuildings.push(building);
 
       // 停车标
       const stopTexture = stopMarkerTexture();
@@ -2723,6 +2725,7 @@ export class World {
     this.#loadFabSignal();
     this.#loadFabShelter();
     this.#loadFabGate();
+    this.#loadFabClock();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3442,6 +3445,31 @@ export class World {
       },
       undefined,
       () => { /* station remains usable without fare gates */ }
+    );
+  }
+
+  #loadFabClock() {
+    this.fabClocks = [];
+    if (!this.stationBuildings?.length) return;
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_clock.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = false;
+        });
+        for (const building of this.stationBuildings) {
+          const clock = gltf.scene.clone(true);
+          clock.position.set(0, 3.25, 3.86);
+          clock.rotation.y = Math.PI;
+          clock.scale.setScalar(0.32);
+          building.add(clock);
+          this.fabClocks.push(clock);
+        }
+      },
+      undefined,
+      () => { /* procedural station clock remains the fallback */ }
     );
   }
 
