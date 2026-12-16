@@ -774,6 +774,8 @@ def main():
             check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
             freight_load = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.loadFreight(); g.updateShunt(8.2); const s=g.shuntState; return {started, loaded:s.loaded, bonus:s.loadingBonus, contract:s.freightContract?.bonus}; }""")
             check("P3: freight loading adds a contract bonus", freight_load["started"] and freight_load["loaded"] and freight_load["bonus"] >= 80 and freight_load["contract"] >= 180, str(freight_load))
+            freight_unload = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.unloadFreight(); g.updateShunt(6.2); const s=g.shuntState; return {started, unloaded:s.unloaded, bonus:s.unloadingBonus, contract:s.freightContract?.bonus, delivered:s.freightContract?.delivered}; }""")
+            check("P3: freight unloading completes the delivery", freight_unload["started"] and freight_unload["unloaded"] and freight_unload["bonus"] >= 120 and freight_unload["contract"] >= 300 and freight_unload["delivered"], str(freight_unload))
             crane = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; if(!w.freightTrolley) return {exists:false}; const p=w.freightTrolley.position; const before=[p.x,p.y,p.z]; w.animateFreightLoading(0.25); const after=[p.x,p.y,p.z]; return {exists:true, moved:Math.hypot(after[0]-before[0],after[2]-before[2])>0.05}; }""")
             check("freight: gantry trolley animates with loading", crane["exists"] and crane["moved"], str(crane))
             mass = page.evaluate("""() => {

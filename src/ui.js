@@ -67,6 +67,7 @@ export class UI {
     $('cabDoorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
     $('shuntActionBtn')?.addEventListener('click', () => callbacks.onShuntAction?.());
     $('shuntLoadBtn')?.addEventListener('click', () => callbacks.onShuntLoad?.());
+    $('shuntUnloadBtn')?.addEventListener('click', () => callbacks.onShuntUnload?.());
     $('customRunBtn')?.addEventListener('click', () => callbacks.onCustom?.());
     $('customPresetSave')?.addEventListener('click', () => {
       const name = $('customPresetName')?.value?.trim() ?? '';
@@ -713,7 +714,13 @@ export class UI {
     if (loadBtn) {
       loadBtn.classList.toggle('hidden', !data.canLoad && !data.loading);
       loadBtn.disabled = !!data.loading;
-      loadBtn.textContent = data.loading ? `装货中 ${Math.round(data.loadProgress ?? 0)} / 8 s` : data.loaded ? '装货完成' : '开始装货';
+      loadBtn.textContent = data.loading ? `装货中 ${Math.round(data.loadProgress ?? 0)} / 8 s` : '开始装货';
+    }
+    const unloadBtn = $('shuntUnloadBtn');
+    if (unloadBtn) {
+      unloadBtn.classList.toggle('hidden', !data.canUnload && !data.unloading);
+      unloadBtn.disabled = !!data.unloading;
+      unloadBtn.textContent = data.unloading ? `卸货中 ${Math.round(data.unloadProgress ?? 0)} / 6 s` : '卸货交付';
     }
     this.showShuntPanel(true);
   }

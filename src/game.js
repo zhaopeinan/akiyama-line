@@ -353,6 +353,7 @@ export class Game {
       onIncidentChoice: (index) => this.resolveIncident(index),
       onShuntAction: () => this.shuntAction(),
       onShuntLoad: () => this.loadFreight(),
+      onShuntUnload: () => this.unloadFreight(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onCustom: () => this.openCustom(),
       onCustomSavePreset: (name, settings) => this.saveCustomPreset(name, settings),
@@ -1488,6 +1489,10 @@ export class Game {
       loadProgress: 0,
       loaded: false,
       loadingBonus: 0,
+      unloading: false,
+      unloadProgress: 0,
+      unloaded: false,
+      unloadingBonus: 0,
       brakeHold: 0,
       overspeedEvents: 0,
       overspeedTime: 0,
@@ -1540,6 +1545,10 @@ export class Game {
       loadProgress: s.loadProgress ?? 0,
       loaded: !!s.loaded,
       canLoad: !s.loading && !s.loaded && ['hose', 'pull', 'push'].includes(s.phase) && this.train.state.v < 0.3,
+      unloading: !!s.unloading,
+      unloadProgress: s.unloadProgress ?? 0,
+      unloaded: !!s.unloaded,
+      canUnload: !!s.loaded && !s.unloading && !s.unloaded && this.train.state.v < 0.3,
     };
   }
 
@@ -1556,6 +1565,17 @@ export class Game {
         s.loadingBonus = 80;
         s.freightContract.bonus = (s.freightContract.bonus ?? 0) + s.loadingBonus;
         this.ui.toast(`装货完成 · 货运合同 +¥${s.loadingBonus}`, 'good', 4200);
+      }
+    }
+    if (s.unloading) {
+      s.unloadProgress = (s.unloadProgress ?? 0) + dt;
+      if (s.unloadProgress >= 6) {
+        s.unloading = false;
+        s.unloaded = true;
+        s.unloadingBonus = 120;
+        s.freightContract.bonus = (s.freightContract.bonus ?? 0) + s.unloadingBonus;
+        s.freightContract.delivered = true;
+        this.ui.toast(`卸货交付完成 · 货运合同 +¥${s.unloadingBonus}`, 'good', 4400);
       }
     }
     if (s.phase === 'approach') {
@@ -1630,6 +1650,20 @@ export class Game {
     s.loading = true;
     s.loadProgress = 0;
     this.ui.toast(`开始装货 · ${s.cargo?.name ?? '货物'} · 约 8 秒`, 'info', 3200);
+    this.ui.updateShuntPanel?.(this.shuntPanelData());
+    return true;
+  }
+
+  unloadFreight() {
+    const s = this.shuntState;
+    if (!s || !s.loaded || s.unloading || s.unloaded) return false;
+    if (this.train.state.v > 0.3) {
+      this.ui.toast('请先停稳再卸货', 'warn', 2200);
+      return false;
+    }
+    s.unloading = true;
+    s.unloadProgress = 0;
+    this.ui.toast('开始卸货交付 · 约 6 秒', 'info', 3000);
     this.ui.updateShuntPanel?.(this.shuntPanelData());
     return true;
   }
@@ -1825,6 +1859,7 @@ export class Game {
       ? ` 货运合同达成 +¥${contractBonus}。`
       : ` 货运合同未达成（货损 ${100 - cargoCondition}%，用时 ${Math.round(elapsed)} s）· ¥${Math.abs(contractBonus)}。`;
     if (s.loaded) sub += ` 装货完成 +¥${s.loadingBonus ?? 80}。`;
+    if (s.unloaded) sub += ` 卸货交付 +¥${s.unloadingBonus ?? 120}。`;
     const boardKey = this.specialTier ? `special-${this.specialTier}` : 'shunt';
     this.recordLeaderboard({ key: boardKey, score, max: 100, grade, label: LEADERBOARD_LABELS[boardKey] ?? '松谷调车' });
     this.unlockAchievement('shunter');
