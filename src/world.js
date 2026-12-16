@@ -1877,7 +1877,8 @@ export class World {
       const sBuilding = station.stopS - 46;
       const buildingP = this.route.offsetAt(sBuilding, 22, -1.0, new THREE.Vector3());
       const building = new THREE.Group();
-      const buildingMap = this.textures.concrete ? this.textures.concrete.clone() : null;
+      const wallSource = this.textures.fabWallA ?? this.textures.concrete;
+      const buildingMap = wallSource ? wallSource.clone() : null;
       if (buildingMap) {
         buildingMap.wrapS = buildingMap.wrapT = THREE.MirroredRepeatWrapping;
         buildingMap.repeat.set(5, 3);

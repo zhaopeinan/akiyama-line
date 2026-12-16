@@ -128,6 +128,8 @@ async function loadGameTextures() {
     ballast: { path: 'assets/textures/ballast.webp', mirror: true },
     grass: { path: 'assets/textures/grass_ground_v2_final.webp', mirror: true, repeat: [260, 260] },
     concrete: { path: 'assets/textures/platform_concrete.webp', mirror: true },
+    fabWallA: { path: 'assets/textures/fab_concrete_wall_1.webp', mirror: true, repeat: [3, 2] },
+    fabWallB: { path: 'assets/textures/fab_concrete_wall_2.webp', mirror: true, repeat: [3, 2] },
     posterA: { path: 'assets/posters/poster_akiyama_lake.webp' },
     posterB: { path: 'assets/posters/poster_akiyama_station.webp' },
     foliageA: { path: 'assets/textures/foliage_broadleaf.webp', mirror: true, repeat: [2, 2] },

@@ -354,6 +354,8 @@ def main():
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabSignals !== undefined", timeout=20000)
             fab_signal = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabSignals?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabSignalAssetMissing})""")
             check("track: optional Fab signal posts load or fall back", fab_signal["count"] >= 6 or fab_signal["missing"], str(fab_signal))
+            wall_tex = page.evaluate("""() => ({a:!!window.__TRAIN_DEV__.world.textures?.fabWallA, b:!!window.__TRAIN_DEV__.world.textures?.fabWallB})""")
+            check("station: Fab concrete wall textures load", wall_tex["a"] and wall_tex["b"], str(wall_tex))
             fab_lod = page.evaluate("""() => ({active:!!window.__TRAIN_DEV__.world.fabLodActive})""")
             check("fab: distant props are distance-culled", fab_lod["active"], str(fab_lod))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.seatedGlbMeshes?.length >= 2", timeout=15000)

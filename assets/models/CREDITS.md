@@ -167,3 +167,13 @@ Attribution: “Queensland Rail EMU (Low Poly)” by Joshua Grech, licensed CC B
 - **Use**: one detailed static signal post near each station behind `?fab=1`; gameplay signals remain procedural.
 
 Attribution: “Indian Railways Signal Post - Light Signal” by 3D Artistry, Fab Standard License.
+
+## Dirty leaking concrete wall (station building material)
+
+- **Author**: SKRUNDA
+- **Source**: https://www.fab.com/listings/3b5bc07b-fadb-488b-a9b8-9cf23084487a
+- **License**: Creative Commons Attribution 4.0
+- **Shipped assets**: `assets/textures/fab_concrete_wall_1.webp`, `fab_concrete_wall_2.webp` (extracted from the optimized GLB)
+- **Use**: station building wall base-colour texture, replacing the generic concrete map.
+
+Attribution: “Dirty leaking concrete wall” by SKRUNDA, licensed CC BY 4.0.
