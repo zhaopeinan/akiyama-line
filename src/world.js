@@ -3077,6 +3077,21 @@ export class World {
     );
   }
 
+  #updateFabLod(cameraPosition) {
+    if (!cameraPosition) return;
+    this.fabLodActive = true;
+    const near = 380 * 380;
+    for (const group of [this.fabBenches, this.fabBins, this.fabLamps, this.fabTrees]) {
+      for (const object of group ?? []) {
+        object.visible = object.position.distanceToSquared(cameraPosition) < near;
+      }
+    }
+    const heroNear = 180 * 180;
+    for (const hero of this.fabHeroes ?? []) {
+      hero.visible = hero.position.distanceToSquared(cameraPosition) < heroNear;
+    }
+  }
+
   #buildSignals() {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a4f4e, roughness: 0.62, metalness: 0.4 });
     const headMat = new THREE.MeshStandardMaterial({ color: 0x111416, roughness: 0.8 });
@@ -4464,6 +4479,7 @@ export class World {
     }
     this.#updateBirds(dt);
     this.#updatePigeons(dt);
+    this.#updateFabLod(cameraPosition);
 
     for (let i = 0; i < this.clouds.length; i++) {
       const cloud = this.clouds[i];

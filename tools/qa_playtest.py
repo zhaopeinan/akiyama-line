@@ -339,6 +339,8 @@ def main():
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabLamps?.length >= 6", timeout=20000)
             fab_lamp = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabLamps?.length ?? 0})""")
             check("station: Fab street lamps add a detailed light post", fab_lamp["count"] >= 6, str(fab_lamp))
+            fab_lod = page.evaluate("""() => ({active:!!window.__TRAIN_DEV__.world.fabLodActive})""")
+            check("fab: distant props are distance-culled", fab_lod["active"], str(fab_lod))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.seatedGlbMeshes?.length >= 2", timeout=15000)
             seated_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.seatedGlbMeshes.length, total:w.seatedGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.seatedHumanMeshes?.[0]?.visible}; }""")
             check("crowd: bench passengers also use sitting GLBs", seated_glb["poses"] >= 4 and seated_glb["total"] >= 30 and seated_glb["fallbackVisible"] is False, str(seated_glb))
