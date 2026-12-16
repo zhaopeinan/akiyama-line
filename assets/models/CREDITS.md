@@ -61,3 +61,13 @@ Credit (optional under CC0): *Background characters by Quaternius (CC0).*
   mesh (Poses action, frame 20), decimated and texture-compressed with
   glTF-Transform for web delivery.
 - **Attribution**: “Riya-Realistic girl” by giyas3dartist, Fab Standard License.
+
+## Bench Model Free (platform benches)
+
+- **Author**: Nicholas 3D
+- **Source**: https://www.fab.com/listings/e44502a7-c3dc-4bf2-896f-01396c5560ee
+- **License**: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+- **Shipped asset**: `crowd/fab_bench.glb` (optimized with glTF-Transform; textures compressed)
+- **Use**: one additional detailed bench per station platform, alongside the procedural benches used by seated passengers.
+
+Attribution: “Bench Model Free” by Nicholas 3D, licensed CC BY 4.0.

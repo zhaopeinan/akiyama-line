@@ -2680,6 +2680,7 @@ export class World {
     passengerBodies.forEach((agent, index) => { agent.glbPose = index % CROWD_GLB_POSES.length; });
     this.#loadCrowdGlb(passengerBodies);
     this.#loadFabHeroes();
+    this.#loadFabBench();
   }
 
   async #loadCrowdGlb(agents) {
@@ -2948,6 +2949,33 @@ export class World {
         () => { this.fabHeroAssetMissing = true; /* CC0 crowd remains the fallback */ }
       );
     }).catch(() => { this.fabHeroAssetMissing = true; });
+  }
+
+  #loadFabBench() {
+    this.fabBenches = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_bench.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+        });
+        for (const station of this.route.stations) {
+          const s = station.stopS - 44;
+          const p = this.route.offsetAt(s, 8.05, 1.25, new THREE.Vector3());
+          const bench = gltf.scene.clone(true);
+          bench.position.copy(p);
+          bench.quaternion.copy(basisQuaternion(this.route, s, true));
+          bench.scale.setScalar(0.9);
+          this.scene.add(bench);
+          this.fabBenches.push(bench);
+        }
+      },
+      undefined,
+      () => { /* procedural bench remains the fallback */ }
+    );
   }
 
   #buildSignals() {
