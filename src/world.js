@@ -1198,6 +1198,39 @@ export class World {
     platform.receiveShadow = true;
     group.add(platform);
     this.freightContainers = [];
+    this.freightDockMarkCount = 0;
+    for (let i = 0; i < 5; i++) {
+      const s = station.stopS - 148 + i * 16;
+      const mark = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 2.6), yellow);
+      mark.position.copy(this.route.offsetAt(s, -8.1, 0.47, new THREE.Vector3()));
+      mark.quaternion.copy(basisQuaternion(this.route, s, true));
+      group.add(mark);
+      this.freightDockMarkCount++;
+    }
+    this.freightBollardCount = 0;
+    for (let i = 0; i < 8; i++) {
+      const s = station.stopS - 156 + i * 18;
+      const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.82, 8), yellow);
+      bollard.position.copy(this.route.offsetAt(s, -7.4, 0.41, new THREE.Vector3()));
+      bollard.castShadow = true;
+      group.add(bollard);
+      this.freightBollardCount++;
+    }
+    this.freightFenceCount = 0;
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x596466, roughness: 0.55, metalness: 0.45 });
+    for (let i = 0; i < 9; i++) {
+      const s = station.stopS - 160 + i * 15;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 0.08), fenceMat);
+      post.position.copy(this.route.offsetAt(s, -23.5, 0.6, new THREE.Vector3()));
+      group.add(post);
+      if (i < 8) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 15), fenceMat);
+        rail.position.copy(this.route.offsetAt(s + 7.5, -23.5, 1.05, new THREE.Vector3()));
+        rail.quaternion.copy(basisQuaternion(this.route, s + 7.5, true));
+        group.add(rail);
+      }
+      this.freightFenceCount++;
+    }
     const colors = [0x7b4a37, 0x3e6975, 0x5f6a45, 0x8a6a35, 0x6b3c4d, 0x4c5b65];
     const containerGeo = new THREE.BoxGeometry(2.45, 2.6, 6.1);
     const containerMat = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.25 });

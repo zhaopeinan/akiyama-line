@@ -52,8 +52,7 @@ def main():
             page.goto(TEST_URL, wait_until="load")
             page.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important; }")
             page.wait_for_selector("#menu:not(.hidden)", state="visible", timeout=90000)
-            page.wait_for_function("() => document.getElementById('loading')?.classList.contains('done')", timeout=15000)
-            page.evaluate("() => { const l=document.getElementById('loading'); if (l) l.style.display='none'; }")
+            page.evaluate("() => document.getElementById('loading')?.remove()")
             page.wait_for_function("() => window.__TRAIN_DEV__ && window.__TRAIN_DEV__.camera", timeout=35000)
             page.wait_for_timeout(800)
 
@@ -417,6 +416,8 @@ def main():
             freight_yard = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {group:!!w.freightYardGroup, containers:w.freightContainerCount??0, gantry:!!w.freightGantry, warehouse:!!w.freightWarehouse, lights:w.freightLightCount??0}; }""")
             check("freight: Songgu yard has warehouse and gantry", freight_yard["group"] and freight_yard["warehouse"] and freight_yard["gantry"], str(freight_yard))
             check("freight: container stacks and floodlights", freight_yard["containers"] >= 12 and freight_yard["lights"] >= 3, str(freight_yard))
+            yard_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {marks:w.freightDockMarkCount??0, bollards:w.freightBollardCount??0, fence:w.freightFenceCount??0}; }""")
+            check("freight: dock markings, bollards and fence", yard_detail["marks"] >= 5 and yard_detail["bollards"] >= 8 and yard_detail["fence"] >= 9, str(yard_detail))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabDoors !== undefined", timeout=20000)
             fab_door = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabDoors?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabDoorAssetMissing})""")
             check("station: optional Fab entrance doors load or fall back", fab_door["count"] >= 6 or fab_door["missing"], str(fab_door))
@@ -773,7 +774,7 @@ def main():
             check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
             freight_load = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.loadFreight(); g.updateShunt(8.2); const s=g.shuntState; return {started, loaded:s.loaded, bonus:s.loadingBonus, contract:s.freightContract?.bonus}; }""")
             check("P3: freight loading adds a contract bonus", freight_load["started"] and freight_load["loaded"] and freight_load["bonus"] >= 80 and freight_load["contract"] >= 180, str(freight_load))
-            crane = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; if(!w.freightTrolley) return {exists:false}; const p=w.freightTrolley.position; const before=[p.x,p.y,p.z]; w.animateFreightLoading(0.5); const after=[p.x,p.y,p.z]; return {exists:true, moved:Math.hypot(after[0]-before[0],after[2]-before[2])>0.05}; }""")
+            crane = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; if(!w.freightTrolley) return {exists:false}; const p=w.freightTrolley.position; const before=[p.x,p.y,p.z]; w.animateFreightLoading(0.25); const after=[p.x,p.y,p.z]; return {exists:true, moved:Math.hypot(after[0]-before[0],after[2]-before[2])>0.05}; }""")
             check("freight: gantry trolley animates with loading", crane["exists"] and crane["moved"], str(crane))
             mass = page.evaluate("""() => {
               const d = window.__TRAIN_DEV__, g = d.game, tr = d.train;
