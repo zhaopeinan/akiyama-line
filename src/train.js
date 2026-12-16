@@ -676,6 +676,90 @@ export class Train {
     this.saloonGroup.add(gangwayMesh);
     this.saloonGangways = gangwayMesh;
     this.saloonGangwayCount = 3;
+    const routeCanvas = document.createElement('canvas');
+    routeCanvas.width = 512;
+    routeCanvas.height = 256;
+    const routeCtx = routeCanvas.getContext('2d');
+    routeCtx.fillStyle = '#142127';
+    routeCtx.fillRect(0, 0, 512, 256);
+    routeCtx.strokeStyle = '#d8a94a';
+    routeCtx.lineWidth = 7;
+    routeCtx.beginPath();
+    routeCtx.moveTo(34, 128);
+    routeCtx.lineTo(478, 128);
+    routeCtx.stroke();
+    routeCtx.font = 'bold 22px sans-serif';
+    routeCtx.textAlign = 'center';
+    routeCtx.fillStyle = '#f4e8d2';
+    const routeNames = ['青川', '茶畑', '云岭', '湖畔', '溪桥', '松谷'];
+    routeNames.forEach((name, index) => {
+      const x = 44 + index * 84;
+      routeCtx.beginPath();
+      routeCtx.fillStyle = '#f4e8d2';
+      routeCtx.arc(x, 128, 9, 0, Math.PI * 2);
+      routeCtx.fill();
+      routeCtx.fillStyle = '#1a252a';
+      routeCtx.beginPath();
+      routeCtx.arc(x, 128, 4, 0, Math.PI * 2);
+      routeCtx.fill();
+      routeCtx.fillStyle = '#f4e8d2';
+      routeCtx.fillText(name, x, 172);
+    });
+    routeCtx.fillStyle = '#d8a94a';
+    routeCtx.font = 'bold 18px sans-serif';
+    routeCtx.fillText('秋山环线 · AKIYAMA LINE', 256, 38);
+    const routeTexture = new THREE.CanvasTexture(routeCanvas);
+    routeTexture.colorSpace = THREE.SRGBColorSpace;
+    const routeMap = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.05, 0.52),
+      new THREE.MeshBasicMaterial({ map: routeTexture, toneMapped: false })
+    );
+    routeMap.position.set(-1.02, 1.95, 13.5);
+    routeMap.rotation.y = Math.PI / 2;
+    this.saloonGroup.add(routeMap);
+    this.saloonRouteMap = routeMap;
+    const posterCanvas = document.createElement('canvas');
+    posterCanvas.width = 256;
+    posterCanvas.height = 384;
+    const posterCtx = posterCanvas.getContext('2d');
+    posterCtx.fillStyle = '#c23b2e';
+    posterCtx.fillRect(0, 0, 256, 384);
+    posterCtx.fillStyle = '#f4eee0';
+    posterCtx.fillRect(14, 14, 228, 356);
+    posterCtx.fillStyle = '#c23b2e';
+    posterCtx.font = 'bold 30px sans-serif';
+    posterCtx.textAlign = 'center';
+    posterCtx.fillText('紧急出口', 128, 76);
+    posterCtx.font = 'bold 56px sans-serif';
+    posterCtx.fillText('EXIT', 128, 146);
+    posterCtx.strokeStyle = '#c23b2e';
+    posterCtx.lineWidth = 12;
+    posterCtx.beginPath();
+    posterCtx.moveTo(128, 300);
+    posterCtx.lineTo(128, 210);
+    posterCtx.moveTo(128, 210);
+    posterCtx.lineTo(90, 248);
+    posterCtx.moveTo(128, 210);
+    posterCtx.lineTo(166, 248);
+    posterCtx.stroke();
+    posterCtx.font = '18px sans-serif';
+    posterCtx.fillStyle = '#384b4c';
+    posterCtx.fillText('遇紧急情况请按门旁按钮', 128, 340);
+    const posterTexture = new THREE.CanvasTexture(posterCanvas);
+    posterTexture.colorSpace = THREE.SRGBColorSpace;
+    const posterMat = new THREE.MeshBasicMaterial({ map: posterTexture, toneMapped: false });
+    this.saloonPosters = [];
+    for (const z of [12, 36, 60]) {
+      for (const x of [-1.08, 1.08]) {
+        const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.69), posterMat);
+        poster.position.set(x, 2.0, z);
+        poster.rotation.y = x > 0 ? -Math.PI / 2 : Math.PI / 2;
+        this.saloonGroup.add(poster);
+        this.saloonPosters.push(poster);
+      }
+    }
+    this.saloonPosterCount = this.saloonPosters.length;
+    this.saloonDetailVisible = true;
     this.saloonGroup.visible = false;
   }
 
@@ -693,7 +777,7 @@ export class Train {
       for (const mesh of this.saloonHumanMeshes) mesh.setMatrixAt(i, dummy.matrix);
     }
     for (const mesh of this.saloonHumanMeshes) mesh.instanceMatrix.needsUpdate = true;
-    this.saloonGroup.visible = visible > 0;
+    this.saloonGroup.visible = visible > 0 && this.saloonDetailVisible;
   }
 
   resetComfortMetrics() {
@@ -707,6 +791,8 @@ export class Train {
   }
 
   setViewDistance(distance) {
+    this.saloonDetailVisible = distance < 160;
+    if (!this.saloonDetailVisible && this.saloonGroup) this.saloonGroup.visible = false;
     this.highSpec?.setViewDistance(distance);
     if (!this.highSpecReady || !this.highSpec) return;
     const far = distance > 450 && !this.cabViewMode;
