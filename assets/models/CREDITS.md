@@ -177,3 +177,13 @@ Attribution: “Indian Railways Signal Post - Light Signal” by 3D Artistry, Fa
 - **Use**: station building wall base-colour texture, replacing the generic concrete map.
 
 Attribution: “Dirty leaking concrete wall” by SKRUNDA, licensed CC BY 4.0.
+
+## Urban Bus Stop Shelter (Songgu waiting shelter)
+
+- **Author**: AshenCut
+- **Source**: https://www.fab.com/listings/bc19a34f-d66d-43d0-bfd2-2388b6fb3a79
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_shelter.glb` (optimized/simplified)
+- **Use**: one waiting shelter near Songgu station as a station-forecourt prop.
+
+Attribution: “Urban Bus Stop Shelter” by AshenCut, licensed CC BY 4.0.

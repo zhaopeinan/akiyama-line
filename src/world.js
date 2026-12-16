@@ -2719,6 +2719,7 @@ export class World {
     this.#loadFabVending();
     this.#loadFabPlant();
     this.#loadFabSignal();
+    this.#loadFabShelter();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3318,6 +3319,33 @@ export class World {
       },
       undefined,
       () => { this.fabSignalAssetMissing = true; }
+    );
+  }
+
+  #loadFabShelter() {
+    this.fabShelters = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_shelter.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+        });
+        const station = this.route.stations.find((entry) => entry.key === 'songgu');
+        if (!station) return;
+        const s = station.stopS + 24;
+        const p = this.route.offsetAt(s, 16.5, 1.25, new THREE.Vector3());
+        const shelter = gltf.scene.clone(true);
+        shelter.position.copy(p);
+        shelter.quaternion.copy(basisQuaternion(this.route, s, true));
+        shelter.scale.setScalar(1);
+        this.scene.add(shelter);
+        this.fabShelters.push(shelter);
+      },
+      undefined,
+      () => { /* station remains usable without the shelter */ }
     );
   }
 
