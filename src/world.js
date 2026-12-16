@@ -3014,6 +3014,10 @@ export class World {
           const p = this.route.offsetAt(s, spot.lateral, 1.25, new THREE.Vector3());
           const trackPoint = this.route.offsetAt(s, 0, 1.25, new THREE.Vector3());
           const hero = gltf.scene.clone(true);
+          hero.updateMatrixWorld(true);
+          const heroBox = new THREE.Box3().setFromObject(hero);
+          const heroHeight = heroBox.max.y - heroBox.min.y;
+          if (heroHeight > 0.01) hero.scale.setScalar(1.65 / heroHeight);
           hero.position.copy(p);
           hero.lookAt(trackPoint.x, p.y + 1.1, trackPoint.z);
           hero.traverse((object) => {
@@ -3462,11 +3466,18 @@ export class World {
         });
         for (const building of this.stationBuildings) {
           const clock = gltf.scene.clone(true);
-          clock.position.set(0, 3.25, 3.86);
           clock.rotation.y = Math.PI;
-          clock.scale.setScalar(0.32);
-          building.add(clock);
-          this.fabClocks.push(clock);
+          clock.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(clock);
+          const center = box.getCenter(new THREE.Vector3());
+          const height = box.max.y - box.min.y;
+          const holder = new THREE.Group();
+          holder.position.set(0, 3.25, 3.86);
+          holder.scale.setScalar(height > 0.01 ? 0.65 / height : 0.01);
+          clock.position.set(-center.x, -center.y, -center.z);
+          holder.add(clock);
+          building.add(holder);
+          this.fabClocks.push(holder);
         }
       },
       undefined,

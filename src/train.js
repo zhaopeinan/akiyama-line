@@ -462,7 +462,10 @@ export class Train {
         const hero = gltf.scene;
         hero.position.set(0.42, 0.86, 31.0);
         hero.rotation.y = Math.PI;
-        hero.scale.setScalar(0.82);
+        hero.updateMatrixWorld(true);
+        const heroBox = new THREE.Box3().setFromObject(hero);
+        const heroHeight = heroBox.max.y - heroBox.min.y;
+        hero.scale.setScalar(heroHeight > 0.01 ? 1.55 / heroHeight : 1);
         hero.traverse((object) => {
           if (!object.isMesh) return;
           object.castShadow = false;
