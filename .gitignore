@@ -8,3 +8,6 @@ assets/models/source/**/2.zip
 assets/models/source/**/extracted/
 assets/models/source/**/*.zip
 assets/audio/source/*.wav
+
+# Fab Standard License asset: local-only, not redistributed
+assets/models/crowd/fab_riya_hero.glb

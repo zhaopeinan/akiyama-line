@@ -2679,6 +2679,7 @@ export class World {
 
     passengerBodies.forEach((agent, index) => { agent.glbPose = index % CROWD_GLB_POSES.length; });
     this.#loadCrowdGlb(passengerBodies);
+    this.#loadFabHeroes();
   }
 
   async #loadCrowdGlb(agents) {
@@ -2904,6 +2905,49 @@ export class World {
     }
     this.pigeonsMesh.instanceMatrix.needsUpdate = true;
     if (this.pigeonShadowMesh) this.pigeonShadowMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  #loadFabHeroes() {
+    this.fabHeroes = [];
+    this.fabHeroAssetMissing = false;
+    if (!new URLSearchParams(window.location.search).has('fab')) {
+      this.fabHeroAssetMissing = true;
+      return;
+    }
+    const loader = new GLTFLoader();
+    const heroUrl = new URL('../assets/models/crowd/fab_riya_hero.glb', import.meta.url).href;
+    fetch(heroUrl, { method: 'HEAD' }).then((response) => {
+      if (!response.ok) { this.fabHeroAssetMissing = true; return; }
+      loader.load(
+        heroUrl,
+        (gltf) => {
+        const spots = [
+          { station: 0, offset: 28, lateral: 6.1, yaw: 0.6 },
+          { station: 5, offset: 34, lateral: 6.5, yaw: -0.5 },
+        ];
+        this.fabHeroes = [];
+        for (const spot of spots) {
+          const station = this.route.stations[spot.station];
+          if (!station) continue;
+          const s = station.stopS - spot.offset;
+          const p = this.route.offsetAt(s, spot.lateral, 1.25, new THREE.Vector3());
+          const trackPoint = this.route.offsetAt(s, 0, 1.25, new THREE.Vector3());
+          const hero = gltf.scene.clone(true);
+          hero.position.copy(p);
+          hero.lookAt(trackPoint.x, p.y + 1.1, trackPoint.z);
+          hero.traverse((object) => {
+            if (!object.isMesh) return;
+            object.castShadow = false;
+            object.receiveShadow = false;
+          });
+          this.scene.add(hero);
+          this.fabHeroes.push(hero);
+        }
+      },
+        undefined,
+        () => { this.fabHeroAssetMissing = true; /* CC0 crowd remains the fallback */ }
+      );
+    }).catch(() => { this.fabHeroAssetMissing = true; });
   }
 
   #buildSignals() {

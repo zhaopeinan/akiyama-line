@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 143 checks](https://img.shields.io/badge/QA-168%2F168-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 143 checks](https://img.shields.io/badge/QA-169%2F169-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -47,7 +47,7 @@ the right place.
 | **The line** | A 7.1 km hand-built loop with six stations, a tunnel, a level crossing, tight curves and a mountain lake. Speed limits change by segment. |
 | **The train** | A 235 t four-car EMU: 190 kN starting tractive effort, 2.6 MW constant-power region, Davis resistance, seven-notch air brake and emergency brake. |
 | **The stop** | Every station scores 100 points: 55% stop accuracy, 45% punctuality. A perfect stop is within 0.5 m. |
-| **The passengers** | Six CC0 posed human GLBs (Quaternius) provide the standing/walking crowd, merged to vertex colours and instanced; seated and alighting passengers use layered procedural humanoids. Demand-driven boarding and alighting, dynamic dwell, door alignment, door obstruction, assisted boarding, left-behind passengers and comfort penalties. Passenger mass affects acceleration and braking. |
+| **The passengers** | Twelve CC0 posed human GLBs (Quaternius) provide the standing/walking crowd, merged to vertex colours and instanced; two platforms add a Fab-licensed realistic hero attendant when the local optional asset is present (not redistributed); seated and alighting passengers use layered humanoids. Demand-driven boarding and alighting, dynamic dwell, door alignment, door obstruction, assisted boarding, left-behind passengers and comfort penalties. Passenger mass affects acceleration and braking. |
 | **The job** | Three-service career shifts, contracts and streaks, five driver ranks, garage upgrades, vehicle wear and repairs, maintenance costs, shunting with rotating cargo types (container/steel/fragile), brake-hose/cargo-damage/freight contracts, and elite storm/fog specials. |
 | **The network** | AI trains that stop at stations, block occupancy, selectable 1/2 platforms, dispatch choices with AI next-stop/ETA, red signals and automatic red-light protection. |
 | **The challenges** | A ten-level campaign that unlocks one stage at a time, with required goals and optional stars; date- and week-seeded services, saved custom-run presets, share codes, fault-frequency and 2/4/6-stop settings, a local top-five leaderboard for every mode, and same-device driver + dispatcher play. |
@@ -139,7 +139,7 @@ src/
 
 ## Quality
 
-The project ships with **168 headless regression checks** covering boot, the five base scenarios,
+The project ships with **169 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 
@@ -161,6 +161,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what has shipped.
 | --- | --- |
 | Transperth A-series 90s EMU | “Transperth_a-series_90s_emu” by **Mtafan**, based on work by **JoTrain**, licensed **CC BY 4.0**. Runtime livery and modifications are documented in [`assets/models/CREDITS.md`](assets/models/CREDITS.md). |
 | Background posed humans | “Background Posed Humans” by **Quaternius**, **CC0 1.0**; GLB conversions by **bstrauss23/quaternius-models**. Crowd integration notes in [`assets/models/CROWD.md`](assets/models/CROWD.md). |
+| Fab hero passenger | “Riya-Realistic girl” by **giyas3dartist**, **Fab Standard License**, downloaded through the signed-in Epic/Fab account. The optimized GLB is a local-only optional asset (`?fab=1`, not redistributed). Conversion/credits in [`assets/models/CREDITS.md`](assets/models/CREDITS.md). |
 | Generated key art, textures and posters | Produced with **magicart-image-gen**; source files under `assets/*/source/`. |
 | Generated music and result stings | Produced with **magicart-music-gen**; provenance in [`assets/audio/MANIFEST.md`](assets/audio/MANIFEST.md). |
 | Station announcements | Pre-rendered with macOS `say -v Tingting`, processed with ffmpeg. |

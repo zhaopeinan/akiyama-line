@@ -4,6 +4,7 @@
 Run from the project root:  python3 tools/qa_playtest.py
 Requires Playwright for Python and Chromium.
 """
+import os
 import subprocess
 import sys
 import time
@@ -11,6 +12,8 @@ from playwright.sync_api import sync_playwright
 
 PORT = 8137
 BASE = f"http://127.0.0.1:{PORT}/index.html"
+FAB_ASSET = "assets/models/crowd/fab_riya_hero.glb"
+TEST_URL = BASE + ("?fab=1" if os.path.exists(FAB_ASSET) else "")
 results = []
 errors = []
 
@@ -41,7 +44,7 @@ def main():
             page.add_init_script("localStorage.setItem('akiyama-quality','low'); localStorage.setItem('akiyama-coach-v1','1'); window.__AKIYAMA_QA__ = true;")
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-            page.goto(BASE, wait_until="load")
+            page.goto(TEST_URL, wait_until="load")
             page.wait_for_selector("#menu:not(.hidden)", state="visible", timeout=35000)
             page.wait_for_function("() => window.__TRAIN_DEV__ && window.__TRAIN_DEV__.camera", timeout=35000)
             page.wait_for_timeout(800)
@@ -321,6 +324,9 @@ def main():
             page.wait_for_function("() => window.__TRAIN_DEV__.world.crowdGlbMeshes?.length >= 6", timeout=15000)
             glb_crowd = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.crowdGlbMeshes.length, total:w.crowdGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.passengerHumanMeshes?.[0]?.visible}; }""")
             check("crowd: CC0 posed human GLBs replace the fallback", glb_crowd["poses"] >= 12 and glb_crowd["total"] >= 90 and glb_crowd["fallbackVisible"] is False, str(glb_crowd))
+            page.wait_for_function("() => window.__TRAIN_DEV__.world.fabHeroes !== undefined", timeout=20000)
+            fab_hero = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabHeroes?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabHeroAssetMissing})""")
+            check("crowd: optional Fab hero asset loads or falls back cleanly", fab_hero["count"] >= 2 or fab_hero["missing"], str(fab_hero))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.seatedGlbMeshes?.length >= 2", timeout=15000)
             seated_glb = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {poses:w.seatedGlbMeshes.length, total:w.seatedGlbMeshes.reduce((n,m)=>n+m.count,0), fallbackVisible:w.seatedHumanMeshes?.[0]?.visible}; }""")
             check("crowd: bench passengers also use sitting GLBs", seated_glb["poses"] >= 4 and seated_glb["total"] >= 30 and seated_glb["fallbackVisible"] is False, str(seated_glb))

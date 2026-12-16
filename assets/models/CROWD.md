@@ -54,3 +54,14 @@ free does not mean CC0.
   instanced platform crowd (target well under 10k triangles per character).
 - The current four-part instancing can be swapped for one mesh only after the
   licence and colour-variation strategy are settled; do not lose the fallback.
+
+
+## Fab hero passenger
+
+Two platforms use the Fab Standard-License **Riya-Realistic girl** asset as a
+hero attendant. The source Blender file was posed with the bundled `Poses`
+action, baked to static geometry, decimated, and compressed to
+`crowd/fab_riya_hero.glb` (~2.2 MB, optional local file). The GLB is not
+committed to the public repository: Fab requires the asset to be embedded in a
+project and not redistributed on a standalone basis. The 12 CC0 poses remain the
+scalable crowd and the public fallback.

@@ -48,3 +48,16 @@ Attribution required if this asset or a derivative is distributed:
   continues to serve seated and alighting passengers.
 
 Credit (optional under CC0): *Background characters by Quaternius (CC0).*
+
+## Riya — Realistic Girl (Fab hero passenger)
+
+- **Author**: giyas3dartist
+- **Source**: https://www.fab.com/listings/40fcda7b-ca5b-4d0a-a8d1-eef4d79867e7
+- **License**: Fab Standard License (accepted via the signed-in Epic/Fab account)
+- **Local optional asset**: `crowd/fab_riya_hero.glb` (optimized from the Blender download; kept out of the public repository because the Fab Standard License does not clearly permit standalone redistribution)
+- **Original downloads**: `assets/models/fab_riya_blend.zip` and `fab_riya_textures.zip`
+  were used only during conversion and are not committed.
+- **Use**: two hero platform passengers at Qingchuan and Songgu, static posed
+  mesh (Poses action, frame 20), decimated and texture-compressed with
+  glTF-Transform for web delivery.
+- **Attribution**: “Riya-Realistic girl” by giyas3dartist, Fab Standard License.
