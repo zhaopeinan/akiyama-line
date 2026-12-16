@@ -2995,23 +2995,33 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_bench.glb', import.meta.url).href,
       (gltf) => {
+        let source = null;
         gltf.scene.traverse((object) => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
-          object.receiveShadow = true;
+          if (!source && object.isMesh) source = object;
         });
+        if (!source) return;
+        const count = this.route.stations.length * 3;
+        const dummy = new THREE.Object3D();
+        const mesh = new THREE.InstancedMesh(source.geometry, source.material, count);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        let index = 0;
         for (const station of this.route.stations) {
           for (const offset of [30, 56, 82]) {
             const s = station.stopS - offset;
             const p = this.route.offsetAt(s, 7.35, 1.25, new THREE.Vector3());
-            const bench = gltf.scene.clone(true);
-            bench.position.copy(p);
-            bench.quaternion.copy(basisQuaternion(this.route, s, true));
-            bench.scale.setScalar(0.9);
-            this.scene.add(bench);
-            this.fabBenches.push(bench);
+            dummy.position.copy(p);
+            dummy.quaternion.copy(basisQuaternion(this.route, s, true));
+            dummy.scale.setScalar(0.9);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(index, dummy.matrix);
+            this.fabBenches.push(mesh);
+            index++;
           }
         }
+        mesh.instanceMatrix.needsUpdate = true;
+        this.fabBenchMesh = mesh;
+        this.scene.add(mesh);
         for (const object of this.extraBenches ?? []) object.visible = false;
       },
       undefined,
@@ -3112,11 +3122,12 @@ export class World {
     if (!cameraPosition) return;
     this.fabLodActive = true;
     const near = 380 * 380;
-    for (const group of [this.fabBenches, this.fabBins, this.fabLamps, this.fabTrees]) {
+    for (const group of [this.fabBins, this.fabLamps, this.fabTrees]) {
       for (const object of group ?? []) {
         object.visible = object.position.distanceToSquared(cameraPosition) < near;
       }
     }
+    if (this.fabBenchMesh) this.fabBenchMesh.visible = true;
     const heroNear = 180 * 180;
     for (const hero of this.fabHeroes ?? []) {
       hero.visible = hero.position.distanceToSquared(cameraPosition) < heroNear;
