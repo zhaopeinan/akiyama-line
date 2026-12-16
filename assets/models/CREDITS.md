@@ -101,3 +101,13 @@ Attribution: “Dead Tree Low-poly” by Max3d, Fab Standard License.
 - **Use**: one detailed lamp post per station platform.
 
 Attribution: “Street Lamp” by dimension Dazzle, licensed CC BY 4.0.
+
+## Realistic Trees Pack of 2 Free (foreground trees)
+
+- **Author**: Nicholas 3D
+- **Source**: https://www.fab.com/listings/b988606a-788e-4032-abf4-f50fccada472
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_trees2.glb` (aggressively simplified + 256px WebP textures)
+- **Use**: four foreground tree clusters beside the line.
+
+Attribution: “Realistic Trees Pack of 2 Free” by Nicholas 3D, licensed CC BY 4.0.

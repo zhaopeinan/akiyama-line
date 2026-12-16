@@ -2687,6 +2687,7 @@ export class World {
     this.#loadFabBench();
     this.#loadFabBin();
     this.#loadFabTrees();
+    this.#loadFabRealTrees();
     this.#loadFabLamp();
   }
 
@@ -3090,6 +3091,36 @@ export class World {
     for (const hero of this.fabHeroes ?? []) {
       hero.visible = hero.position.distanceToSquared(cameraPosition) < heroNear;
     }
+  }
+
+  #loadFabRealTrees() {
+    this.fabRealTrees = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_trees2.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (let k = 0; k < 4; k++) {
+          const s = 700 + k * 1550;
+          const side = k % 2 === 0 ? 1 : -1;
+          const lateral = side * (26 + (k % 3) * 8);
+          const p = this.route.offsetAt(s, lateral, 0, new THREE.Vector3());
+          const y = this.terrainHeightAt(p.x, p.z);
+          if (y < 0.8 || this.route.isInTunnel(s)) continue;
+          const tree = gltf.scene.clone(true);
+          tree.position.set(p.x, y - 0.05, p.z);
+          tree.rotation.y = k * 1.9;
+          tree.scale.setScalar(0.72 + (k % 2) * 0.16);
+          this.scene.add(tree);
+          this.fabRealTrees.push(tree);
+        }
+      },
+      undefined,
+      () => { /* billboard forest remains the fallback */ }
+    );
   }
 
   #buildSignals() {
