@@ -878,7 +878,7 @@ export class World {
     this.birdsMesh.instanceMatrix.needsUpdate = true;
   }
 
-  #buildSwept(profile, sStart, sEnd, { step = 4, closed = false, material, flat = false, receiveShadow = true, castShadow = false, uvScale = null } = {}) {
+  #buildSwept(profile, sStart, sEnd, { step = 4, closed = false, material, flat = false, receiveShadow = true, castShadow = false, uvScale = null, tag = null } = {}) {
     const route = this.route;
     const positions = [];
     const indices = [];
@@ -927,6 +927,7 @@ export class World {
     mesh.receiveShadow = receiveShadow;
     mesh.castShadow = castShadow;
     mesh.frustumCulled = false;
+    if (tag) mesh.userData.stationCanopy = tag === 'canopy';
     this.scene.add(mesh);
     return mesh;
   }
@@ -1571,6 +1572,7 @@ export class World {
             normalScale: new THREE.Vector2(0.8, 0.8),
           }),
           castShadow: true,
+          tag: 'canopy',
         }
       );
       this.#buildSwept(
@@ -1582,7 +1584,7 @@ export class World {
         ],
         sStart + 14,
         sEnd - 6,
-        { step: 4, material: new THREE.MeshStandardMaterial({ color: 0xb4ad9d, roughness: 0.9 }) }
+        { step: 4, tag: 'canopy', material: new THREE.MeshStandardMaterial({ color: 0xb4ad9d, roughness: 0.9 }) }
       );
       // 雨棚白色檐口与蓝色腰线
       this.#buildSwept(
@@ -1592,7 +1594,7 @@ export class World {
         ],
         sStart + 14,
         sEnd - 6,
-        { step: 4, material: new THREE.MeshStandardMaterial({ color: 0xe9e5d8, roughness: 0.75 }) }
+        { step: 4, tag: 'canopy', material: new THREE.MeshStandardMaterial({ color: 0xe9e5d8, roughness: 0.75 }) }
       );
       this.#buildSwept(
         [
@@ -1601,7 +1603,7 @@ export class World {
         ],
         sStart + 14,
         sEnd - 6,
-        { step: 4, material: new THREE.MeshStandardMaterial({ color: 0x2c6c9c, roughness: 0.6 }) }
+        { step: 4, tag: 'canopy', material: new THREE.MeshStandardMaterial({ color: 0x2c6c9c, roughness: 0.6 }) }
       );
 
       // 雨棚排水沟与落水管
@@ -1614,7 +1616,7 @@ export class World {
         ],
         sStart + 14,
         sEnd - 6,
-        { step: 4, closed: false, material: new THREE.MeshStandardMaterial({ color: 0x3a4242, roughness: 0.55, metalness: 0.4 }) }
+        { step: 4, closed: false, tag: 'canopy', material: new THREE.MeshStandardMaterial({ color: 0x3a4242, roughness: 0.55, metalness: 0.4 }) }
       );
       this.canopyGutters = (this.canopyGutters ?? 0) + 1;
       for (const ds of [17, Math.max(18, sEnd - sStart - 10)]) {
@@ -1633,7 +1635,7 @@ export class World {
         ],
         sStart + 14,
         sEnd - 6,
-        { step: 4, material: new THREE.MeshBasicMaterial({ color: 0xffe3b0, toneMapped: false }) }
+        { step: 4, tag: 'canopy', material: new THREE.MeshBasicMaterial({ color: 0xffe3b0, toneMapped: false }) }
       );
       this.canopyLights = (this.canopyLights ?? 0) + 1;
 
@@ -2723,7 +2725,6 @@ export class World {
     this.#loadFabVending();
     this.#loadFabPlant();
     this.#loadFabSignal();
-    this.#loadFabShelter();
     this.#loadFabGate();
     this.#loadFabClock();
     this.#loadFabDoor();
@@ -3187,6 +3188,15 @@ export class World {
         object.visible = object.position.distanceToSquared(cameraPosition) < near;
       }
     }
+    for (const mesh of this.scene.children) {
+      if (!mesh.userData?.stationCanopy) continue;
+      if (!mesh.userData.canopyBounds) {
+        mesh.geometry.computeBoundingBox();
+        mesh.userData.canopyBounds = mesh.geometry.boundingBox?.clone() ?? null;
+      }
+      const bounds = mesh.userData.canopyBounds;
+      if (bounds) mesh.visible = bounds.distanceToPoint(cameraPosition) > 12;
+    }
     const stationPoint = this._stationLodPoint ??= new THREE.Vector3();
     let stationNear = false;
     for (const station of this.route.stations) {
@@ -3390,33 +3400,6 @@ export class World {
       },
       undefined,
       () => { this.fabSignalAssetMissing = true; }
-    );
-  }
-
-  #loadFabShelter() {
-    this.fabShelters = [];
-    const loader = new GLTFLoader();
-    loader.load(
-      new URL('../assets/models/crowd/fab_shelter.glb', import.meta.url).href,
-      (gltf) => {
-        gltf.scene.traverse((object) => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
-          object.receiveShadow = true;
-        });
-        const station = this.route.stations.find((entry) => entry.key === 'songgu');
-        if (!station) return;
-        const s = station.stopS + 24;
-        const p = this.route.offsetAt(s, 16.5, 1.25, new THREE.Vector3());
-        const shelter = gltf.scene.clone(true);
-        shelter.position.copy(p);
-        shelter.quaternion.copy(basisQuaternion(this.route, s, true));
-        shelter.scale.setScalar(1);
-        this.scene.add(shelter);
-        this.fabShelters.push(shelter);
-      },
-      undefined,
-      () => { /* station remains usable without the shelter */ }
     );
   }
 
