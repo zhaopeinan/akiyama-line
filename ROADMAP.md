@@ -176,5 +176,5 @@
 | 1 | Fab “Bench Model Free” 站台长椅 | 170/170 | 本次提交 |
 | 2 | Fab “Vintage Street Trash Bin” 站台垃圾桶 | 171/171 | 本次提交 |
 | 3 | Fab “Dead Tree Low-poly” 近景枯树（本地） | 172/172 | 本次提交 |
-| 4 | Fab 灯具/站台小物 | — | — |
+| 4 | Fab “Street Lamp” 站台街灯 | 173/173 | 本次提交 |
 | 5 | Fab 列车/车厢内饰资产 | — | — |

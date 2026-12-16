@@ -2685,6 +2685,7 @@ export class World {
     this.#loadFabBench();
     this.#loadFabBin();
     this.#loadFabTrees();
+    this.#loadFabLamp();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3042,6 +3043,32 @@ export class World {
       },
       undefined,
       () => { this.fabTreeAssetMissing = true; }
+    );
+  }
+
+  #loadFabLamp() {
+    this.fabLamps = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_lamp.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (const station of this.route.stations) {
+          const s = station.stopS - 12;
+          const p = this.route.offsetAt(s, 8.45, 1.25, new THREE.Vector3());
+          const lamp = gltf.scene.clone(true);
+          lamp.position.copy(p);
+          lamp.quaternion.copy(basisQuaternion(this.route, s, true));
+          lamp.scale.setScalar(1);
+          this.scene.add(lamp);
+          this.fabLamps.push(lamp);
+        }
+      },
+      undefined,
+      () => { /* procedural lamps remain the fallback */ }
     );
   }
 

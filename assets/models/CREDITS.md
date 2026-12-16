@@ -91,3 +91,13 @@ Attribution: “Vintage Street Trash Bin” by dimension Dazzle, licensed CC BY 
 - **Use**: ten dead-tree instances near the line when running locally with `?fab=1`.
 
 Attribution: “Dead Tree Low-poly” by Max3d, Fab Standard License.
+
+## Street Lamp (platform lamps)
+
+- **Author**: dimension Dazzle
+- **Source**: https://www.fab.com/listings/fa4d389e-818e-46d3-a78b-35eaa30de5bc
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_lamp.glb` (optimized + simplified with glTF-Transform)
+- **Use**: one detailed lamp post per station platform.
+
+Attribution: “Street Lamp” by dimension Dazzle, licensed CC BY 4.0.
