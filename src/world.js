@@ -1238,6 +1238,8 @@ export class World {
     gantry.add(trolley);
     group.add(gantry);
     this.freightGantry = gantry;
+    this.freightGantryS = gantryS;
+    this.freightTrolley = trolley;
     this.freightLightCount = 0;
     for (const s of [station.stopS - 158, station.stopS - 112, station.stopS - 66]) {
       const p = this.route.offsetAt(s, -23, 3.6, new THREE.Vector3());
@@ -1250,6 +1252,15 @@ export class World {
       group.add(head);
       this.freightLightCount++;
     }
+  }
+
+  animateFreightLoading(progress = 0) {
+    if (!this.freightTrolley) return;
+    const t = Math.max(0, Math.min(1, progress));
+    const lateral = -13 + Math.sin(t * Math.PI * 2) * 4.2;
+    const p = this.route.offsetAt(this.freightGantryS - 4, lateral, 7.7, new THREE.Vector3());
+    this.freightTrolley.position.copy(p);
+    this.freightTrolley.quaternion.copy(basisQuaternion(this.route, this.freightGantryS - 4, true));
   }
 
   #buildCatenary() {

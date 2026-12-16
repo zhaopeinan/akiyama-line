@@ -1549,6 +1549,7 @@ export class Game {
     const tr = this.train.state;
     if (s.loading) {
       s.loadProgress = (s.loadProgress ?? 0) + dt;
+      this.world.animateFreightLoading?.(Math.min(1, s.loadProgress / 8));
       if (s.loadProgress >= 8) {
         s.loading = false;
         s.loaded = true;
