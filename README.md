@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 143 checks](https://img.shields.io/badge/QA-179%2F179-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 143 checks](https://img.shields.io/badge/QA-180%2F180-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -139,7 +139,7 @@ src/
 
 ## Quality
 
-The project ships with **179 headless regression checks** covering boot, the five base scenarios,
+The project ships with **180 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 
@@ -169,6 +169,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what has shipped.
 | Fab foreground trees | “Realistic Trees Pack of 2 Free” by **Nicholas 3D**, **CC BY 4.0**; simplified GLB in `assets/models/crowd/fab_trees2.glb`. |
 | Fab bicycle | “Bicycle Collection Free” by **Nicholas 3D**, **CC BY 4.0**; extracted single bike in `assets/models/crowd/fab_bike.glb`. |
 | Fab potted plants | “[FREE] Pothos Potted Plant” by **AllQuad**, **CC BY 4.0**; optimized GLB in `assets/models/crowd/fab_plant.glb`. |
+| Fab AI train | “Queensland Rail EMU (Low Poly)” by **Joshua Grech**, **CC BY 4.0**; optimized GLB in `assets/models/crowd/fab_emu.glb`. |
 | Fab dead trees (local) | “Dead Tree Low-poly” by **Max3d**, **Fab Standard License**; local-only `?fab=1` asset, not redistributed. |
 | Generated key art, textures and posters | Produced with **magicart-image-gen**; source files under `assets/*/source/`. |
 | Generated music and result stings | Produced with **magicart-music-gen**; provenance in [`assets/audio/MANIFEST.md`](assets/audio/MANIFEST.md). |

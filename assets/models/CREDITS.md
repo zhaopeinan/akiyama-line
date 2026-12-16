@@ -147,3 +147,13 @@ Attribution: “[FREE] Pothos Potted Plant - Money Plant” by AllQuad, licensed
 - Uses the same local-only `crowd/fab_riya_hero.glb` Fab Standard License asset.
 - Placed once in the high-spec saloon at aisle position (0.42, 0.86, 31), scale 0.82, behind `?fab=1`.
 - Not redistributed with the public repository.
+
+## Queensland Rail EMU (network AI train)
+
+- **Author**: Joshua Grech
+- **Source**: https://www.fab.com/listings/30085791-fb00-4e83-a3cc-f545f2659afb
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_emu.glb` (GLTF converted to GLB, optimized/simplified)
+- **Use**: replaces the procedural AI train body on the network; non-uniform scale (2.5, 2.0, 1.0) normalizes the rolling-line model to the route.
+
+Attribution: “Queensland Rail EMU (Low Poly)” by Joshua Grech, licensed CC BY 4.0.

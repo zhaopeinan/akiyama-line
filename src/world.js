@@ -1388,7 +1388,9 @@ export class World {
     this.aiHeadlightBeam = beam;
     this.aiTrainLights = 5;
     this.aiTrain = ai;
+    this.aiProcedural = [...ai.children];
     this.scene.add(ai);
+    this.#loadFabAiTrain();
   }
 
   setAITrain(visible, s = 0) {
@@ -1398,6 +1400,25 @@ export class World {
     const p = this.route.offsetAt(s, 0, 0, new THREE.Vector3());
     this.aiTrain.position.copy(p);
     this.aiTrain.quaternion.copy(basisQuaternion(this.route, s, false));
+  }
+
+  #loadFabAiTrain() {
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_emu.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.scale.set(2.5, 2.0, 1.0);
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (const child of this.aiProcedural ?? []) child.visible = false;
+        this.aiTrain.add(gltf.scene);
+        this.fabAiTrain = gltf.scene;
+      },
+      undefined,
+      () => { /* procedural AI train remains the fallback */ }
+    );
   }
 
   #buildStations() {
