@@ -66,6 +66,7 @@ export class UI {
     $('doorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
     $('cabDoorBtn')?.addEventListener('click', () => callbacks.onDoor?.());
     $('shuntActionBtn')?.addEventListener('click', () => callbacks.onShuntAction?.());
+    $('shuntLoadBtn')?.addEventListener('click', () => callbacks.onShuntLoad?.());
     $('customRunBtn')?.addEventListener('click', () => callbacks.onCustom?.());
     $('customPresetSave')?.addEventListener('click', () => {
       const name = $('customPresetName')?.value?.trim() ?? '';
@@ -707,6 +708,12 @@ export class UI {
       actionBtn.classList.toggle('hidden', !active);
       if (data.phaseKey === 'hose') actionBtn.innerHTML = '连接软管 <kbd>U</kbd>';
       else if (data.phaseKey === 'uncouple') actionBtn.innerHTML = '摘钩 <kbd>U</kbd>';
+    }
+    const loadBtn = $('shuntLoadBtn');
+    if (loadBtn) {
+      loadBtn.classList.toggle('hidden', !data.canLoad && !data.loading);
+      loadBtn.disabled = !!data.loading;
+      loadBtn.textContent = data.loading ? `装货中 ${Math.round(data.loadProgress ?? 0)} / 8 s` : data.loaded ? '装货完成' : '开始装货';
     }
     this.showShuntPanel(true);
   }

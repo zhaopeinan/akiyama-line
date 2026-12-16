@@ -771,6 +771,8 @@ def main():
               return {phase1, connected, phase2:s.phase, hoseConnected:s.hoseConnected};
             }""")
             check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
+            freight_load = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.loadFreight(); g.updateShunt(8.2); const s=g.shuntState; return {started, loaded:s.loaded, bonus:s.loadingBonus, contract:s.freightContract?.bonus}; }""")
+            check("P3: freight loading adds a contract bonus", freight_load["started"] and freight_load["loaded"] and freight_load["bonus"] >= 80 and freight_load["contract"] >= 180, str(freight_load))
             mass = page.evaluate("""() => {
               const d = window.__TRAIN_DEV__, g = d.game, tr = d.train;
               g.selectScenario('shunt'); g.startGame();
