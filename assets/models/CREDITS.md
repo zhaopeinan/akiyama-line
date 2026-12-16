@@ -222,3 +222,13 @@ Attribution: “Low poly suitcase prop pack (5 variants)” by Lizard3D, license
 - **Use**: one wall clock above each station building entrance, scaled to building size.
 
 Attribution: “Bedside Wooden Clock” by Glowbox3D, licensed CC BY 4.0.
+
+## Hinged door 03 (local optional station entrance doors)
+
+- **Author**: Simple Assets Store
+- **Source**: https://www.fab.com/listings/630481aa-f86c-439b-9aca-3e6dcfbdee2f
+- **License**: Fab Standard License (Personal tier selected)
+- **Local optional asset**: `crowd/fab_door.glb` (optimized/simplified; not committed)
+- **Use**: one entrance door mounted in front of each station building behind `?fab=1`; procedural door remains the fallback.
+
+Attribution: “Hinged door 03” by Simple Assets Store, Fab Standard License.

@@ -2726,6 +2726,7 @@ export class World {
     this.#loadFabShelter();
     this.#loadFabGate();
     this.#loadFabClock();
+    this.#loadFabDoor();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3470,6 +3471,41 @@ export class World {
       },
       undefined,
       () => { /* procedural station clock remains the fallback */ }
+    );
+  }
+
+  #loadFabDoor() {
+    this.fabDoors = [];
+    this.fabDoorAssetMissing = false;
+    if (!new URLSearchParams(window.location.search).has('fab')) {
+      this.fabDoorAssetMissing = true;
+      return;
+    }
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_door.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+        });
+        for (const building of this.stationBuildings ?? []) {
+          const door = gltf.scene.clone(true);
+          door.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(door);
+          const center = box.getCenter(new THREE.Vector3());
+          const holder = new THREE.Group();
+          holder.position.set(0, 0, 3.9);
+          holder.scale.setScalar(0.13);
+          door.position.set(-center.x, -box.min.y, -center.z);
+          holder.add(door);
+          building.add(holder);
+          this.fabDoors.push(holder);
+        }
+      },
+      undefined,
+      () => { this.fabDoorAssetMissing = true; }
     );
   }
 
