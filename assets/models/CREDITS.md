@@ -141,3 +141,9 @@ Attribution: “Vending Machine 2 LOWPOLY” by sixonetwo, Fab Standard License.
 - **Use**: two potted plants per station near the platform furniture.
 
 Attribution: “[FREE] Pothos Potted Plant - Money Plant” by AllQuad, licensed CC BY 4.0.
+
+## Riya in the saloon (local optional interior passenger)
+
+- Uses the same local-only `crowd/fab_riya_hero.glb` Fab Standard License asset.
+- Placed once in the high-spec saloon at aisle position (0.42, 0.86, 31), scale 0.82, behind `?fab=1`.
+- Not redistributed with the public repository.

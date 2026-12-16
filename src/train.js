@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { TRAIN, TUNING } from './tuning.js';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { HighSpecTrain } from './highSpecTrain.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -267,6 +268,7 @@ export class Train {
     this.saloonGroup.name = 'saloon-passengers';
     this.highSpec.group.add(this.saloonGroup);
     this.#buildSaloonPassengers();
+    this.#loadFabSaloonHero();
   }
 
   update(dt) {
@@ -418,6 +420,34 @@ export class Train {
     const n = Math.max(0, Number(count) || 0);
     this.passengerMassKg = n * 75;
     this.setSaloonOccupancy(n);
+  }
+
+  #loadFabSaloonHero() {
+    this.fabSaloonHero = null;
+    this.fabSaloonHeroMissing = false;
+    if (!new URLSearchParams(window.location.search).has('fab')) {
+      this.fabSaloonHeroMissing = true;
+      return;
+    }
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_riya_hero.glb', import.meta.url).href,
+      (gltf) => {
+        const hero = gltf.scene;
+        hero.position.set(0.42, 0.86, 31.0);
+        hero.rotation.y = Math.PI;
+        hero.scale.setScalar(0.82);
+        hero.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = false;
+          object.receiveShadow = false;
+        });
+        this.saloonGroup.add(hero);
+        this.fabSaloonHero = hero;
+      },
+      undefined,
+      () => { this.fabSaloonHeroMissing = true; }
+    );
   }
 
   #buildSaloonPassengers() {
