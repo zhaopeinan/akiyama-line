@@ -2038,7 +2038,14 @@ export class Game {
       this.notifyInterlock();
     }
     switch (action) {
-      case 'tractionUp': this.train.changeTraction(1); break;
+      case 'tractionUp':
+        if (this.train.state.emergency && this.train.state.v < 0.35) {
+          this.train.state.emergency = false;
+          this.train.state.brakeNotch = 0;
+          this.ui.toast?.('紧急制动已缓解 · 缓慢增加牵引', 'info', 2600);
+        }
+        this.train.changeTraction(1);
+        break;
       case 'tractionDown': this.train.changeTraction(-1); break;
       case 'brakeUp': this.train.changeBrake(1); break;
       case 'brakeDown': this.train.changeBrake(-1); break;

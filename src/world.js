@@ -1408,7 +1408,14 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_emu.glb', import.meta.url).href,
       (gltf) => {
-        gltf.scene.scale.set(2.5, 2.0, 1.0);
+        gltf.scene.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const size = box.getSize(new THREE.Vector3());
+        gltf.scene.scale.set(
+          size.x > 0.01 ? 3.0 / size.x : 1,
+          size.y > 0.01 ? 3.8 / size.y : 1,
+          size.z > 0.01 ? 55 / size.z : 1
+        );
         gltf.scene.traverse((object) => {
           if (!object.isMesh) return;
           object.castShadow = true;
@@ -1449,6 +1456,8 @@ export class World {
     for (const station of this.route.stations) {
       const group = new THREE.Group();
       group.name = `station-${station.key}`;
+      this.stationGroups ??= [];
+      this.stationGroups.push({ group, station });
       this.scene.add(group);
 
       const sStart = station.platformStart;
@@ -2967,7 +2976,7 @@ export class World {
           if (!source && object.isMesh) source = object;
         });
         if (!source) return;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.luggageSpots.length);
+        const mesh = this.#instancedFrom(source, this.luggageSpots.length);
         mesh.castShadow = true;
         const dummy = new THREE.Object3D();
         this.luggageSpots.forEach((spot, index) => {
@@ -3036,6 +3045,13 @@ export class World {
     }).catch(() => { this.fabHeroAssetMissing = true; });
   }
 
+  #instancedFrom(source, count) {
+    source.updateWorldMatrix(true, false);
+    const geometry = source.geometry.clone();
+    geometry.applyMatrix4(source.matrixWorld);
+    return new THREE.InstancedMesh(geometry, source.material, count);
+  }
+
   #loadFabBench() {
     this.fabBenches = [];
     const loader = new GLTFLoader();
@@ -3049,7 +3065,7 @@ export class World {
         if (!source) return;
         const count = this.route.stations.length * 3;
         const dummy = new THREE.Object3D();
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, count);
+        const mesh = this.#instancedFrom(source, count);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         let index = 0;
@@ -3087,7 +3103,7 @@ export class World {
           if (!source && object.isMesh) source = object;
         });
         if (!source) return;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        const mesh = this.#instancedFrom(source, this.route.stations.length);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         const dummy = new THREE.Object3D();
@@ -3157,7 +3173,7 @@ export class World {
           if (!source && object.isMesh) source = object;
         });
         if (!source) return;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        const mesh = this.#instancedFrom(source, this.route.stations.length);
         mesh.castShadow = true;
         const dummy = new THREE.Object3D();
         this.route.stations.forEach((station, index) => {
@@ -3195,7 +3211,15 @@ export class World {
         mesh.userData.canopyBounds = mesh.geometry.boundingBox?.clone() ?? null;
       }
       const bounds = mesh.userData.canopyBounds;
-      if (bounds) mesh.visible = bounds.distanceToPoint(cameraPosition) > 12;
+      if (bounds) mesh.visible = bounds.distanceToPoint(cameraPosition) > 30;
+    }
+    for (const entry of this.stationGroups ?? []) {
+      this.route.offsetAt(entry.station.stopS, 0, 0, this._stationLodPoint ??= new THREE.Vector3());
+      const ground = this._stationLodPoint.y;
+      const dx = cameraPosition.x - this._stationLodPoint.x;
+      const dz = cameraPosition.z - this._stationLodPoint.z;
+      const close = dx * dx + dz * dz < 30 * 30;
+      entry.group.visible = !(close && cameraPosition.y > ground + 4);
     }
     const stationPoint = this._stationLodPoint ??= new THREE.Vector3();
     let stationNear = false;
@@ -3257,7 +3281,7 @@ export class World {
           if (!source && object.isMesh) source = object;
         });
         if (!source) return;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        const mesh = this.#instancedFrom(source, this.route.stations.length);
         mesh.castShadow = true;
         const dummy = new THREE.Object3D();
         this.route.stations.forEach((station, index) => {
@@ -3339,7 +3363,7 @@ export class World {
         });
         if (!source) return;
         const count = this.route.stations.length * 2;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, count);
+        const mesh = this.#instancedFrom(source, count);
         mesh.castShadow = true;
         const dummy = new THREE.Object3D();
         let index = 0;
@@ -3381,7 +3405,7 @@ export class World {
           if (!source && object.isMesh) source = object;
         });
         if (!source) return;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        const mesh = this.#instancedFrom(source, this.route.stations.length);
         mesh.castShadow = true;
         const dummy = new THREE.Object3D();
         this.route.stations.forEach((station, index) => {
@@ -3414,7 +3438,7 @@ export class World {
           if (!source && object.isMesh) source = object;
         });
         if (!source) return;
-        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        const mesh = this.#instancedFrom(source, this.route.stations.length);
         mesh.castShadow = true;
         const dummy = new THREE.Object3D();
         this.route.stations.forEach((station, index) => {

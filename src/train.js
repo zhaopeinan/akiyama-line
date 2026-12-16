@@ -364,7 +364,7 @@ export class Train {
     }
     if (s.v < 0.35) {
       s.emergency = false;
-      s.brakeNotch = TRAIN.brakeNotches;
+      s.brakeNotch = 0;
       return 'release';
     }
     return 'blocked';
