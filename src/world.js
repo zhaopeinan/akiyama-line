@@ -1956,6 +1956,49 @@ export class World {
           this.buildingWindows++;
         }
       }
+      // 站房立面：站名牌与窗檐（模块化站房部件）
+      {
+        const plaqueCanvas = document.createElement('canvas');
+        plaqueCanvas.width = 512;
+        plaqueCanvas.height = 128;
+        const pctx = plaqueCanvas.getContext('2d');
+        pctx.fillStyle = '#172326';
+        pctx.fillRect(0, 0, 512, 128);
+        pctx.strokeStyle = '#d8a94a';
+        pctx.lineWidth = 4;
+        pctx.strokeRect(5, 5, 502, 118);
+        pctx.fillStyle = '#f4e8d2';
+        pctx.textAlign = 'center';
+        pctx.font = 'bold 46px serif';
+        pctx.fillText(station.name, 256, 62);
+        pctx.fillStyle = '#d8a94a';
+        pctx.font = 'bold 22px sans-serif';
+        pctx.fillText(station.en, 256, 96);
+        const plaqueTexture = new THREE.CanvasTexture(plaqueCanvas);
+        plaqueTexture.colorSpace = THREE.SRGBColorSpace;
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.9, 0.48),
+          new THREE.MeshBasicMaterial({ map: plaqueTexture, toneMapped: false })
+        );
+        plaque.position.set(0, 3.52, 3.82);
+        building.add(plaque);
+        this.stationPlaques ??= [];
+        this.stationPlaques.push(plaque);
+        const accents = [0x2c6c9c, 0xa75c38, 0x4c7a63, 0x7b5b8e, 0x9a7d3e, 0x3f6f78];
+        const awningParts = [];
+        for (let k = -3; k <= 3; k++) {
+          const awning = new THREE.BoxGeometry(1.42, 0.06, 0.42);
+          awning.translate(k * 1.9, 3.86, 3.95);
+          awningParts.push(awning);
+        }
+        const awningMesh = new THREE.Mesh(
+          mergeGeometries(awningParts),
+          new THREE.MeshStandardMaterial({ color: accents[station.index % accents.length], roughness: 0.62, metalness: 0.15 })
+        );
+        awningMesh.castShadow = true;
+        building.add(awningMesh);
+        this.stationAwningCount = (this.stationAwningCount ?? 0) + 7;
+      }
       // 站台自行车架
       {
         const rackMat = new THREE.MeshStandardMaterial({ color: 0x596466, roughness: 0.5, metalness: 0.55 });
