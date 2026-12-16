@@ -157,3 +157,13 @@ Attribution: “[FREE] Pothos Potted Plant - Money Plant” by AllQuad, licensed
 - **Use**: replaces the procedural AI train body on the network; non-uniform scale (2.5, 2.0, 1.0) normalizes the rolling-line model to the route.
 
 Attribution: “Queensland Rail EMU (Low Poly)” by Joshua Grech, licensed CC BY 4.0.
+
+## Indian Railways Signal Post (local optional signal scenery)
+
+- **Author**: 3D Artistry
+- **Source**: https://www.fab.com/listings/ffee8449-795c-407e-8a73-20adb20cfb77
+- **License**: Fab Standard License (Personal tier selected)
+- **Local optional asset**: `crowd/fab_signal.glb` (optimized/simplified; not committed)
+- **Use**: one detailed static signal post near each station behind `?fab=1`; gameplay signals remain procedural.
+
+Attribution: “Indian Railways Signal Post - Light Signal” by 3D Artistry, Fab Standard License.
