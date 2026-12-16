@@ -121,3 +121,13 @@ Attribution: “Realistic Trees Pack of 2 Free” by Nicholas 3D, licensed CC BY
 - **Use**: one bicycle at each platform rack; procedural bike hidden after load.
 
 Attribution: “Bicycle Collection Free” by Nicholas 3D, licensed CC BY 4.0.
+
+## Vending Machine 2 LOWPOLY (local optional vending machines)
+
+- **Author**: sixonetwo
+- **Source**: https://www.fab.com/listings/0553ddb8-8da4-4c65-8736-4219fd5220d3
+- **License**: Fab Standard License (Personal tier selected)
+- **Local optional asset**: `crowd/fab_vending.glb` (not committed or redistributed)
+- **Use**: one vending machine per station behind `?fab=1`; procedural machine hidden after load.
+
+Attribution: “Vending Machine 2 LOWPOLY” by sixonetwo, Fab Standard License.

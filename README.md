@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 143 checks](https://img.shields.io/badge/QA-176%2F176-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 143 checks](https://img.shields.io/badge/QA-177%2F177-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -139,7 +139,7 @@ src/
 
 ## Quality
 
-The project ships with **176 headless regression checks** covering boot, the five base scenarios,
+The project ships with **177 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 
@@ -164,6 +164,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what has shipped.
 | Fab hero passenger | “Riya-Realistic girl” by **giyas3dartist**, **Fab Standard License**, downloaded through the signed-in Epic/Fab account. The optimized GLB is a local-only optional asset (`?fab=1`, not redistributed). Conversion/credits in [`assets/models/CREDITS.md`](assets/models/CREDITS.md). |
 | Fab platform bench | “Bench Model Free” by **Nicholas 3D**, **CC BY 4.0**; optimized GLB in `assets/models/crowd/fab_bench.glb`. |
 | Fab platform bin | “Vintage Street Trash Bin” by **dimension Dazzle**, **CC BY 4.0**; optimized GLB in `assets/models/crowd/fab_bin.glb`. |
+| Fab vending machine (local) | “Vending Machine 2 LOWPOLY” by **sixonetwo**, **Fab Standard License**; local-only `?fab=1` asset, not redistributed. |
 | Fab street lamp | “Street Lamp” by **dimension Dazzle**, **CC BY 4.0**; optimized GLB in `assets/models/crowd/fab_lamp.glb`. |
 | Fab foreground trees | “Realistic Trees Pack of 2 Free” by **Nicholas 3D**, **CC BY 4.0**; simplified GLB in `assets/models/crowd/fab_trees2.glb`. |
 | Fab bicycle | “Bicycle Collection Free” by **Nicholas 3D**, **CC BY 4.0**; extracted single bike in `assets/models/crowd/fab_bike.glb`. |

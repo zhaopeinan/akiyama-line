@@ -1823,6 +1823,8 @@ export class World {
         machine.position.copy(vp);
         machine.quaternion.copy(basisQuaternion(this.route, vs, true));
         group.add(machine);
+        this.proceduralVending ??= [];
+        this.proceduralVending.push(machine);
         const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.72, 10), new THREE.MeshStandardMaterial({ color: 0x374240, roughness: 0.75, metalness: 0.25 }));
         const binP = this.route.offsetAt(station.stopS - 48, 7.7, 1.25, new THREE.Vector3());
         bin.position.copy(binP);
@@ -2692,6 +2694,7 @@ export class World {
     this.#loadFabRealTrees();
     this.#loadFabLamp();
     this.#loadFabBike();
+    this.#loadFabVending();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3151,6 +3154,43 @@ export class World {
       },
       undefined,
       () => { /* procedural bikes remain the fallback */ }
+    );
+  }
+
+  #loadFabVending() {
+    this.fabVending = [];
+    this.fabVendingAssetMissing = false;
+    if (!new URLSearchParams(window.location.search).has('fab')) {
+      this.fabVendingAssetMissing = true;
+      return;
+    }
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_vending.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+        });
+        for (const station of this.route.stations) {
+          const s = station.stopS - 72;
+          const p = this.route.offsetAt(s, 8.05, 1.25, new THREE.Vector3());
+          const holder = new THREE.Group();
+          holder.position.copy(p);
+          holder.quaternion.copy(basisQuaternion(this.route, s, true));
+          const vending = gltf.scene.clone(true);
+          const box = new THREE.Box3().setFromObject(vending);
+          const center = box.getCenter(new THREE.Vector3());
+          vending.position.set(-center.x, -box.min.y, -center.z);
+          vending.scale.setScalar(0.86);
+          holder.add(vending);
+          this.scene.add(holder);
+          this.fabVending.push(holder);
+        }
+        for (const object of this.proceduralVending ?? []) object.visible = false;
+      },
+      undefined,
+      () => { this.fabVendingAssetMissing = true; }
     );
   }
 
