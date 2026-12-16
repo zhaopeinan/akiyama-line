@@ -2720,6 +2720,7 @@ export class World {
     this.#loadFabPlant();
     this.#loadFabSignal();
     this.#loadFabShelter();
+    this.#loadFabGate();
   }
 
   async #loadCrowdGlb(agents) {
@@ -3152,7 +3153,7 @@ export class World {
       }
     }
     this.fabStationPropsVisible = stationNear;
-    for (const mesh of [this.fabBenchMesh, this.fabBinMesh, this.fabLampMesh, this.fabBikeMesh, this.fabPlantMesh, this.fabVendingMesh, this.fabSignalMesh]) {
+    for (const mesh of [this.fabBenchMesh, this.fabBinMesh, this.fabLampMesh, this.fabBikeMesh, this.fabPlantMesh, this.fabVendingMesh, this.fabSignalMesh, this.fabGateMesh]) {
       if (mesh) mesh.visible = stationNear;
     }
     const heroNear = 180 * 180;
@@ -3372,6 +3373,39 @@ export class World {
       },
       undefined,
       () => { /* station remains usable without the shelter */ }
+    );
+  }
+
+  #loadFabGate() {
+    this.fabGates = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_gate.glb', import.meta.url).href,
+      (gltf) => {
+        let source = null;
+        gltf.scene.traverse((object) => {
+          if (!source && object.isMesh) source = object;
+        });
+        if (!source) return;
+        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        mesh.castShadow = true;
+        const dummy = new THREE.Object3D();
+        this.route.stations.forEach((station, index) => {
+          const s = station.stopS - 100;
+          const p = this.route.offsetAt(s, 9.4, 1.25, new THREE.Vector3());
+          dummy.position.copy(p);
+          dummy.quaternion.copy(basisQuaternion(this.route, s, true));
+          dummy.scale.setScalar(20);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          this.fabGates.push(mesh);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        this.fabGateMesh = mesh;
+        this.scene.add(mesh);
+      },
+      undefined,
+      () => { /* station remains usable without fare gates */ }
     );
   }
 

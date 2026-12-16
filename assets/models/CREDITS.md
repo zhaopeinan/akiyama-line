@@ -187,3 +187,13 @@ Attribution: “Dirty leaking concrete wall” by SKRUNDA, licensed CC BY 4.0.
 - **Use**: one waiting shelter near Songgu station as a station-forecourt prop.
 
 Attribution: “Urban Bus Stop Shelter” by AshenCut, licensed CC BY 4.0.
+
+## Train Ticket Gate (station entrances)
+
+- **Author**: nheitzman
+- **Source**: https://www.fab.com/listings/f5a534ea-e532-4bcc-8782-d4920300a1e2
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_gate.glb` (optimized/simplified)
+- **Use**: one ticket gate per station entrance, instanced and scaled from the model's centimetre-like units.
+
+Attribution: “Train Ticket Gate” by nheitzman, licensed CC BY 4.0.
