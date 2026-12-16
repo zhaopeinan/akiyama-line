@@ -405,6 +405,7 @@ export class World {
     this.#buildBirds();
     this.#buildTrack();
     this.#buildSiding();
+    this.#buildFreightYard();
     this.#buildCatenary();
     this.#buildStations();
     this.#buildShuntWagon();
@@ -1153,6 +1154,102 @@ export class World {
     this.scene.add(buffer);
 
     this.siding = { sStart, sEnd, offset, sleeperCount, buffer };
+  }
+
+  #buildFreightYard() {
+    const station = this.route.stations[5];
+    if (!station) return;
+    const group = new THREE.Group();
+    group.name = 'songgu-freight-yard';
+    this.freightYardGroup = group;
+    this.scene.add(group);
+    const concrete = new THREE.MeshStandardMaterial({
+      color: this.textures.fabWallB ? 0xffffff : 0x8c877c,
+      map: this.textures.fabWallB ?? null,
+      roughness: 0.92,
+    });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x414a49, roughness: 0.6, metalness: 0.3 });
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xd7a93f, roughness: 0.55, metalness: 0.25 });
+    const warehouseS = station.stopS - 128;
+    const warehouseP = this.route.offsetAt(warehouseS, -18, 2.7, new THREE.Vector3());
+    const warehouse = new THREE.Mesh(new THREE.BoxGeometry(10, 5.4, 24), concrete);
+    warehouse.position.copy(warehouseP);
+    warehouse.quaternion.copy(basisQuaternion(this.route, warehouseS, true));
+    warehouse.castShadow = true;
+    warehouse.receiveShadow = true;
+    group.add(warehouse);
+    this.freightWarehouse = warehouse;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.22, 24.8), dark);
+    roof.position.copy(warehouseP);
+    roof.position.y += 2.8;
+    roof.quaternion.copy(warehouse.quaternion);
+    group.add(roof);
+    for (const offset of [-7, 0, 7]) {
+      const p = this.route.offsetAt(warehouseS + offset, -12.7, 1.5, new THREE.Vector3());
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.0, 3.2), dark);
+      door.position.copy(p);
+      door.quaternion.copy(basisQuaternion(this.route, warehouseS + offset, true));
+      group.add(door);
+    }
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.45, 40), concrete);
+    const platformP = this.route.offsetAt(station.stopS - 112, -11.2, 0.23, new THREE.Vector3());
+    platform.position.copy(platformP);
+    platform.quaternion.copy(basisQuaternion(this.route, station.stopS - 112, true));
+    platform.receiveShadow = true;
+    group.add(platform);
+    this.freightContainers = [];
+    const colors = [0x7b4a37, 0x3e6975, 0x5f6a45, 0x8a6a35, 0x6b3c4d, 0x4c5b65];
+    const containerGeo = new THREE.BoxGeometry(2.45, 2.6, 6.1);
+    const containerMat = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.25 });
+    for (let i = 0; i < 12; i++) {
+      const s = station.stopS - 155 + (i % 6) * 19;
+      const lateral = i < 6 ? -9.4 : -13.2;
+      const stack = i >= 6 && i % 2 === 0 ? 1 : 0;
+      const p = this.route.offsetAt(s, lateral, 1.55 + stack * 2.65, new THREE.Vector3());
+      const container = new THREE.Mesh(containerGeo, containerMat.clone());
+      container.material.color.setHex(colors[i % colors.length]);
+      container.position.copy(p);
+      container.quaternion.copy(basisQuaternion(this.route, s, true));
+      container.castShadow = true;
+      group.add(container);
+      this.freightContainers.push(container);
+    }
+    this.freightContainerCount = this.freightContainers.length;
+    const gantryS = station.stopS - 92;
+    const gantry = new THREE.Group();
+    gantry.name = 'freight-gantry';
+    for (const lateral of [-7.5, -18.5]) {
+      const p = this.route.offsetAt(gantryS, lateral, 4.3, new THREE.Vector3());
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, 8.6, 0.42), yellow);
+      post.position.copy(p);
+      post.quaternion.copy(basisQuaternion(this.route, gantryS, true));
+      post.castShadow = true;
+      gantry.add(post);
+    }
+    const beamP = this.route.offsetAt(gantryS, -13, 8.5, new THREE.Vector3());
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.55, 0.7), yellow);
+    beam.position.copy(beamP);
+    beam.quaternion.copy(basisQuaternion(this.route, gantryS, true));
+    beam.castShadow = true;
+    gantry.add(beam);
+    const trolley = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.4), dark);
+    trolley.position.copy(this.route.offsetAt(gantryS - 4, -11, 7.7, new THREE.Vector3()));
+    trolley.quaternion.copy(basisQuaternion(this.route, gantryS - 4, true));
+    gantry.add(trolley);
+    group.add(gantry);
+    this.freightGantry = gantry;
+    this.freightLightCount = 0;
+    for (const s of [station.stopS - 158, station.stopS - 112, station.stopS - 66]) {
+      const p = this.route.offsetAt(s, -23, 3.6, new THREE.Vector3());
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 7.2, 8), dark);
+      pole.position.copy(p);
+      group.add(pole);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.32), yellow);
+      head.position.copy(this.route.offsetAt(s, -23, 7.2, new THREE.Vector3()));
+      head.quaternion.copy(basisQuaternion(this.route, s, true));
+      group.add(head);
+      this.freightLightCount++;
+    }
   }
 
   #buildCatenary() {
