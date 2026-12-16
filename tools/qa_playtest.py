@@ -52,6 +52,40 @@ def main():
             check("boot: menu visible", page.is_visible("#menu"))
             menu_cam = page.evaluate("() => { const T=window.__TRAIN_DEV__; return {dist:T.camera.position.distanceTo(T.train.root.position)}; }")
             check("menu: camera frames the train", 10 < menu_cam["dist"] < 40, str(menu_cam))
+            spawn_audit = page.evaluate("""async () => {
+              const THREE = await import('/vendor/three.module.js');
+              const T = window.__TRAIN_DEV__;
+              const cam = T.camera.position;
+              const oversized = [];
+              const near = [];
+              const canopyNear = [];
+              T.world.scene.traverse((o) => {
+                if (!o.isMesh || !o.visible || !o.geometry) return;
+                o.geometry.computeBoundingBox?.();
+                const bb = o.geometry.boundingBox;
+                if (!bb) return;
+                const world = new THREE.Box3().copy(bb).applyMatrix4(o.matrixWorld);
+                const size = new THREE.Vector3();
+                world.getSize(size);
+                const maxDim = Math.max(size.x, size.y, size.z);
+                let ancestor = o;
+                const chain = [];
+                while (ancestor) { chain.push(ancestor.name || ''); ancestor = ancestor.parent; }
+                const inTrain = chain.some((name) => /train/i.test(name));
+                const fab = chain.includes('Sketchfab_Scene') || chain.includes('Scene');
+                if (fab && !inTrain && maxDim > 20) oversized.push({ name: o.name, dim: +maxDim.toFixed(1), chain: chain.slice(0, 3) });
+                if (!inTrain && maxDim < 2000 && world.distanceToPoint(cam) < 6 && maxDim > 8) {
+                  near.push({ name: o.name, dim: +maxDim.toFixed(1), chain: chain.slice(0, 3) });
+                }
+                if (o.userData?.stationCanopy) {
+                  if (world.distanceToPoint(cam) < 12) canopyNear.push({ dim: +maxDim.toFixed(1) });
+                }
+              });
+              return { oversized, near, canopyNear };
+            }""")
+            check("assets: Fab meshes stay within the size cap", not spawn_audit["oversized"], str(spawn_audit["oversized"][:3]))
+            check("spawn: no oversized prop within 6 m of camera", not spawn_audit["near"], str(spawn_audit["near"][:3]))
+            check("station: overhead canopy is culled around the camera", not spawn_audit["canopyNear"], str(spawn_audit["canopyNear"][:3]))
             check("boot: scenario picker", page.is_visible('.scenario-chip[data-scenario="express"]'))
             picker = page.evaluate("""() => {
               const p = document.querySelector('.scenario-picker');
@@ -1070,6 +1104,10 @@ def main():
             mobile_campaign = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.ui.showCampaign(g.campaignUiData()); const p=document.querySelector('.campaign-panel').getBoundingClientRect(), b=document.getElementById('campaignStartBtn').getBoundingClientRect(), l=document.getElementById('campaignList').getBoundingClientRect(); const result={startBottom:Math.round(b.bottom), panelBottom:Math.round(p.bottom), listH:Math.round(l.height)}; g.ui.hideCampaign(); return result; }""")
             check("mobile: campaign start stays visible in short landscape", mobile_campaign["listH"] > 0 and mobile_campaign["startBottom"] <= mobile_campaign["panelBottom"] + 1, str(mobile_campaign))
 
+            brake_start = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); return {brake:g.train.state.brakeNotch, emergency:g.train.state.emergency}; }""")
+            check("brake: a new service starts released", brake_start["brake"] == 0 and not brake_start["emergency"], str(brake_start))
+            brake_release = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.emergency=true; g.train.state.brakeNotch=7; g.train.state.v=0; g.handleTouchAction('tractionUp'); return {brake:g.train.state.brakeNotch, emergency:g.train.state.emergency, traction:g.train.state.tractionNotch}; }""")
+            check("brake: EB release and traction clear the brake", brake_release["brake"] == 0 and not brake_release["emergency"] and brake_release["traction"] > 0, str(brake_release))
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))
             browser.close()
     finally:

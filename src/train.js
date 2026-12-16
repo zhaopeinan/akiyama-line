@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeomet
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { HighSpecTrain } from './highSpecTrain.js';
+import { normalizeObjectToHeight } from './assetScale.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _f = new THREE.Vector3();
@@ -462,10 +463,7 @@ export class Train {
         const hero = gltf.scene;
         hero.position.set(0.42, 0.86, 31.0);
         hero.rotation.y = Math.PI;
-        hero.updateMatrixWorld(true);
-        const heroBox = new THREE.Box3().setFromObject(hero);
-        const heroHeight = heroBox.max.y - heroBox.min.y;
-        hero.scale.setScalar(heroHeight > 0.01 ? 1.55 / heroHeight : 1);
+        normalizeObjectToHeight(hero, 1.55);
         hero.traverse((object) => {
           if (!object.isMesh) return;
           object.castShadow = false;

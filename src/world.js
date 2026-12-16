@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { ROUTE, SPEED_FEATURES, TUNING } from './tuning.js';
+import { bakeSourceGeometry, normalizeObjectToHeight, normalizeObjectToSize } from './assetScale.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _f = new THREE.Vector3();
@@ -1408,14 +1409,7 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_emu.glb', import.meta.url).href,
       (gltf) => {
-        gltf.scene.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(gltf.scene);
-        const size = box.getSize(new THREE.Vector3());
-        gltf.scene.scale.set(
-          size.x > 0.01 ? 3.0 / size.x : 1,
-          size.y > 0.01 ? 3.8 / size.y : 1,
-          size.z > 0.01 ? 55 / size.z : 1
-        );
+        normalizeObjectToSize(gltf.scene, { x: 3, y: 3.8, z: 55 });
         gltf.scene.traverse((object) => {
           if (!object.isMesh) return;
           object.castShadow = true;
@@ -3024,10 +3018,7 @@ export class World {
           const p = this.route.offsetAt(s, spot.lateral, 1.25, new THREE.Vector3());
           const trackPoint = this.route.offsetAt(s, 0, 1.25, new THREE.Vector3());
           const hero = gltf.scene.clone(true);
-          hero.updateMatrixWorld(true);
-          const heroBox = new THREE.Box3().setFromObject(hero);
-          const heroHeight = heroBox.max.y - heroBox.min.y;
-          if (heroHeight > 0.01) hero.scale.setScalar(1.65 / heroHeight);
+          normalizeObjectToHeight(hero, 1.65);
           hero.position.copy(p);
           hero.lookAt(trackPoint.x, p.y + 1.1, trackPoint.z);
           hero.traverse((object) => {
@@ -3046,10 +3037,7 @@ export class World {
   }
 
   #instancedFrom(source, count) {
-    source.updateWorldMatrix(true, false);
-    const geometry = source.geometry.clone();
-    geometry.applyMatrix4(source.matrixWorld);
-    return new THREE.InstancedMesh(geometry, source.material, count);
+    return new THREE.InstancedMesh(bakeSourceGeometry(source), source.material, count);
   }
 
   #loadFabBench() {
