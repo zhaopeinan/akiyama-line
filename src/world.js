@@ -2057,6 +2057,8 @@ export class World {
         bench.quaternion.copy(basisQuaternion(this.route, s, false));
         bench.rotateY(-Math.PI / 2);
         group.add(bench);
+        this.extraBenches ??= [];
+        this.extraBenches.push(seat, back, legs);
       }
 
       // 站台海报灯箱
@@ -2968,15 +2970,18 @@ export class World {
           object.receiveShadow = true;
         });
         for (const station of this.route.stations) {
-          const s = station.stopS - 44;
-          const p = this.route.offsetAt(s, 8.05, 1.25, new THREE.Vector3());
-          const bench = gltf.scene.clone(true);
-          bench.position.copy(p);
-          bench.quaternion.copy(basisQuaternion(this.route, s, true));
-          bench.scale.setScalar(0.9);
-          this.scene.add(bench);
-          this.fabBenches.push(bench);
+          for (const offset of [30, 56, 82]) {
+            const s = station.stopS - offset;
+            const p = this.route.offsetAt(s, 7.35, 1.25, new THREE.Vector3());
+            const bench = gltf.scene.clone(true);
+            bench.position.copy(p);
+            bench.quaternion.copy(basisQuaternion(this.route, s, true));
+            bench.scale.setScalar(0.9);
+            this.scene.add(bench);
+            this.fabBenches.push(bench);
+          }
         }
+        for (const object of this.extraBenches ?? []) object.visible = false;
       },
       undefined,
       () => { /* procedural bench remains the fallback */ }

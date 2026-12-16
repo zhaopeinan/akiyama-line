@@ -329,7 +329,7 @@ def main():
             check("crowd: optional Fab hero asset loads or falls back cleanly", fab_hero["count"] >= 2 or fab_hero["missing"], str(fab_hero))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabBenches?.length >= 6", timeout=20000)
             fab_bench = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabBenches?.length ?? 0})""")
-            check("station: Fab bench replaces the plain bench silhouette", fab_bench["count"] >= 6, str(fab_bench))
+            check("station: Fab bench replaces the plain bench silhouette", fab_bench["count"] >= 18, str(fab_bench))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabBins?.length >= 6", timeout=20000)
             fab_bin = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabBins?.length ?? 0})""")
             check("station: Fab trash bin replaces the cylinder bin", fab_bin["count"] >= 6, str(fab_bin))
