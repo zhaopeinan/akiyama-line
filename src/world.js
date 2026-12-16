@@ -1836,6 +1836,8 @@ export class World {
         binSlot.position.copy(binLid.position);
         binSlot.position.y += 0.035;
         group.add(binSlot);
+        this.proceduralBins ??= [];
+        this.proceduralBins.push(bin, binLid, binSlot);
         this.binLids = (this.binLids ?? 0) + 1;
       }
 
@@ -2681,6 +2683,7 @@ export class World {
     this.#loadCrowdGlb(passengerBodies);
     this.#loadFabHeroes();
     this.#loadFabBench();
+    this.#loadFabBin();
   }
 
   async #loadCrowdGlb(agents) {
@@ -2975,6 +2978,34 @@ export class World {
       },
       undefined,
       () => { /* procedural bench remains the fallback */ }
+    );
+  }
+
+  #loadFabBin() {
+    this.fabBins = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_bin.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+        });
+        for (const station of this.route.stations) {
+          const s = station.stopS - 48;
+          const p = this.route.offsetAt(s, 7.7, 1.25, new THREE.Vector3());
+          const bin = gltf.scene.clone(true);
+          bin.position.copy(p);
+          bin.quaternion.copy(basisQuaternion(this.route, s, true));
+          bin.scale.setScalar(1);
+          this.scene.add(bin);
+          this.fabBins.push(bin);
+        }
+        for (const object of this.proceduralBins ?? []) object.visible = false;
+      },
+      undefined,
+      () => { /* procedural bins remain the fallback */ }
     );
   }
 

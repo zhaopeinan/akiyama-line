@@ -71,3 +71,13 @@ Credit (optional under CC0): *Background characters by Quaternius (CC0).*
 - **Use**: one additional detailed bench per station platform, alongside the procedural benches used by seated passengers.
 
 Attribution: “Bench Model Free” by Nicholas 3D, licensed CC BY 4.0.
+
+## Vintage Street Trash Bin (platform bins)
+
+- **Author**: dimension Dazzle
+- **Source**: https://www.fab.com/listings/12b2c3c9-1edd-4e91-acd4-df2ebaf3c4fa
+- **License**: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+- **Shipped asset**: `crowd/fab_bin.glb` (optimized with glTF-Transform)
+- **Use**: replaces the procedural cylinder bin at each station platform.
+
+Attribution: “Vintage Street Trash Bin” by dimension Dazzle, licensed CC BY 4.0.
