@@ -2089,6 +2089,43 @@ export class World {
       const step = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 0.72), new THREE.MeshStandardMaterial({ color: 0xb7b1a4, roughness: 0.9 }));
       step.position.set(0, 0.08, 4.05);
       building.add(step);
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x5d4b37, roughness: 0.52, metalness: 0.22 });
+      for (const x of [-0.94, 0.94]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.62, 0.14), trimMat);
+        jamb.position.set(x, 1.31, 3.83);
+        building.add(jamb);
+      }
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.15), trimMat);
+      lintel.position.set(0, 2.62, 3.83);
+      building.add(lintel);
+      this.stationDoorTrimCount = (this.stationDoorTrimCount ?? 0) + 3;
+      const lampHousing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.16, 0.16),
+        new THREE.MeshStandardMaterial({ color: 0x2d3534, roughness: 0.5, metalness: 0.3 })
+      );
+      lampHousing.position.set(0, 3.12, 4.02);
+      building.add(lampHousing);
+      const lampBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.075, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd79a, toneMapped: false })
+      );
+      lampBulb.position.set(0, 3.03, 4.06);
+      building.add(lampBulb);
+      const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+        color: 0xffd79a, transparent: true, opacity: 0.5, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false,
+      }));
+      lampGlow.scale.set(0.75, 0.55, 1);
+      lampGlow.position.set(0, 3.03, 4.08);
+      building.add(lampGlow);
+      this.stationEntranceLampCount = (this.stationEntranceLampCount ?? 0) + 1;
+      const gutter = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.07, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a4242, roughness: 0.55, metalness: 0.35 }));
+      gutter.position.set(0, 2.86, 4.85);
+      building.add(gutter);
+      const downpipe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 7), new THREE.MeshStandardMaterial({ color: 0x4a5252, roughness: 0.5, metalness: 0.4 }));
+      downpipe.position.set(1.08, 1.55, 4.85);
+      building.add(downpipe);
+      this.stationCanopyTrimCount = (this.stationCanopyTrimCount ?? 0) + 1;
       this.buildingDoors = (this.buildingDoors ?? 0) + 1;
 
       building.position.copy(buildingP);

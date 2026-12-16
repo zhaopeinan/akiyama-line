@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 143 checks](https://img.shields.io/badge/QA-200%2F200-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 143 checks](https://img.shields.io/badge/QA-203%2F203-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#运行)
 
 ---
@@ -213,7 +213,7 @@ __TRAIN_DEV__.startAt(2, 60)              // 从湖畔站开始
 - **P3 货运调车**：松谷调车任务，换向手柄（R）、挂车、连接制动软管（U）、牵出、推送对位、制动试验、摘钩（U）；松谷站场新增并行侧线、道砟、轨枕与车挡；货物在集装箱/钢卷/精密设备之间轮换，质量、货损阈值与合同奖金不同；客运/职业服务中换向被锁定；挂车后货车质量计入列车动力学，摘钩后恢复；调车完成后按得分结算职业资金/经验，并按货物完好度与用时结算货运合同（完好送达 +¥120 / 未达成 -¥40）；车钩冲击和推送越标会损伤货物并降低调车得分。
 - **P4 网络层**：AI 列车按站停靠运行，占用区间；站台分配、调度冲突；可选择跟随、侧线待避或减速等待，并可在调度台切换本务 1/2 站台。前方列车距离过近会告警，24 m 内自动紧急制动并罚款；调度台显示 AI 下一站、距离与停站倒计时。
 - **P5 自定义/每日/本地双人**：自定义运行（起点、普通/急行、晴雨/雾、黄昏/深夜、标准/紧凑、故障标准/高发/关闭、2/4/6 站）与命名预设保存/载入/删除、分享码生成/导入、按日期生成的每日挑战、按周生成的每周挑战、本地排行榜（每项服务/专列保留前 5）、司机 + 调度同屏本地双人；G 打开本地调度台管理 AI 列车。
-- **QA**：`python3 tools/qa_playtest.py` 共 200 项，覆盖 P0 职业排班/三班链路/车库支出/失败中止、P1 发车时刻、P1–P5 全链路、高模列车加载/涂装/门动画/轮对旋转与菜单任务卡布局。
+- **QA**：`python3 tools/qa_playtest.py` 共 203 项，覆盖 P0 职业排班/三班链路/车库支出/失败中止、P1 发车时刻、P1–P5 全链路、高模列车加载/涂装/门动画/轮对旋转与菜单任务卡布局。
 
 ### P0 职业班次与经济
 
@@ -243,7 +243,7 @@ __TRAIN_DEV__.startAt(2, 60)              // 从湖畔站开始
 
 ## 版本
 
-当前基线 **v4.36.0**；完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前基线 **v4.37.0**；完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 素材与许可
 
