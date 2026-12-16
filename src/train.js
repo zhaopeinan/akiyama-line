@@ -614,6 +614,68 @@ export class Train {
     carpet.position.set(0, 0.805, 39);
     this.saloonGroup.add(carpet);
     this.saloonAisleCarpet = carpet;
+    const redMat = new THREE.MeshBasicMaterial({ color: 0xc23b2e, toneMapped: false });
+    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf4eee0, toneMapped: false });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xe0b23c, roughness: 0.6, metalness: 0.15 });
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1c2224, roughness: 0.9, metalness: 0.1 });
+    const carStarts = [0, 24.6, 49.8, 74.4];
+    const cabinetGeo = new THREE.BoxGeometry(0.22, 0.32, 0.07);
+    const cabinets = new THREE.InstancedMesh(cabinetGeo, redMat, carStarts.length * 2);
+    const crossParts = [new THREE.BoxGeometry(0.12, 0.035, 0.01), new THREE.BoxGeometry(0.035, 0.12, 0.01)];
+    const crossGeo = mergeGeometries(crossParts);
+    const crosses = new THREE.InstancedMesh(crossGeo, whiteMat, carStarts.length * 2);
+    const handleGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.25, 8);
+    const handles = new THREE.InstancedMesh(handleGeo, yellowMat, carStarts.length * 2);
+    const signGeo = new THREE.BoxGeometry(0.28, 0.16, 0.018);
+    const signs = new THREE.InstancedMesh(signGeo, redMat, carStarts.length * 2);
+    const thresholdGeo = new THREE.BoxGeometry(0.5, 0.018, 0.34);
+    const thresholds = new THREE.InstancedMesh(thresholdGeo, yellowMat, carStarts.length);
+    const doorDummy = new THREE.Object3D();
+    let doorIndex = 0;
+    for (const start of carStarts) {
+      for (const x of [-0.72, 0.72]) {
+        doorDummy.position.set(x, 1.52, start + 6.1);
+        doorDummy.rotation.set(0, x > 0 ? -Math.PI / 2 : Math.PI / 2, 0);
+        doorDummy.updateMatrix();
+        cabinets.setMatrixAt(doorIndex, doorDummy.matrix);
+        doorDummy.position.set(x + (x > 0 ? -0.035 : 0.035), 1.52, start + 6.1);
+        doorDummy.updateMatrix();
+        crosses.setMatrixAt(doorIndex, doorDummy.matrix);
+        doorDummy.position.set(x, 1.62, start + 2.25);
+        doorDummy.rotation.set(0, 0, 0);
+        doorDummy.updateMatrix();
+        handles.setMatrixAt(doorIndex, doorDummy.matrix);
+        doorDummy.position.set(x * 0.55, 2.42, start + 2.25);
+        doorDummy.updateMatrix();
+        signs.setMatrixAt(doorIndex, doorDummy.matrix);
+        doorIndex++;
+      }
+      doorDummy.position.set(0, 0.822, start + 2.25);
+      doorDummy.rotation.set(0, 0, 0);
+      doorDummy.updateMatrix();
+      thresholds.setMatrixAt(carStarts.indexOf(start), doorDummy.matrix);
+    }
+    for (const mesh of [cabinets, crosses, handles, signs, thresholds]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = false;
+      this.saloonGroup.add(mesh);
+    }
+    this.saloonEmergencyCabinets = cabinets;
+    this.saloonEmergencySigns = signs;
+    this.saloonDoorHandles = handles;
+    this.saloonEmergencyCount = carStarts.length * 2;
+    this.saloonDoorHandleCount = carStarts.length * 2;
+    this.saloonThresholds = thresholds;
+    const gangwayParts = [];
+    for (const z of [24.2, 49.4, 74.0]) {
+      const ring = new THREE.TorusGeometry(0.43, 0.055, 8, 20);
+      ring.translate(0, 1.66, z);
+      gangwayParts.push(ring);
+    }
+    const gangwayMesh = new THREE.Mesh(mergeGeometries(gangwayParts), rubberMat);
+    this.saloonGroup.add(gangwayMesh);
+    this.saloonGangways = gangwayMesh;
+    this.saloonGangwayCount = 3;
     this.saloonGroup.visible = false;
   }
 
