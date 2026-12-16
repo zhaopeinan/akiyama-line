@@ -197,3 +197,18 @@ Attribution: “Urban Bus Stop Shelter” by AshenCut, licensed CC BY 4.0.
 - **Use**: one ticket gate per station entrance, instanced and scaled from the model's centimetre-like units.
 
 Attribution: “Train Ticket Gate” by nheitzman, licensed CC BY 4.0.
+
+## Low poly suitcase prop pack (station luggage)
+
+- **Author**: Lizard3D
+- **Source**: https://www.fab.com/listings/1b967312-b5f3-4b6b-8a5f-5bcd12f5f89d
+- **License**: Creative Commons Attribution 4.0
+- **Shipped asset**: `crowd/fab_suitcase.glb` (one suitcase exported from the FBX pack and optimized)
+- **Use**: replaces the procedural station luggage instances, scaled to platform size.
+
+Attribution: “Low poly suitcase prop pack (5 variants)” by Lizard3D, licensed CC BY 4.0.
+
+## Low poly suitcase in the saloon
+
+- Uses the same CC BY 4.0 `crowd/fab_suitcase.glb` asset as the platform luggage.
+- Two instances are placed in the high-spec saloon at aisle positions (0.58, 0.86, 30.2) and (-0.52, 0.86, 32.1), scale 0.42.

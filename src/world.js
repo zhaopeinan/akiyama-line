@@ -2681,6 +2681,7 @@ export class World {
     this.seatedShadowMesh = seatedShadows;
     this.scene.add(seatedShadows);
 
+    this.luggageSpots = luggageSpots;
     if (luggageSpots.length) {
       const caseBox = new THREE.BoxGeometry(0.26, 0.34, 0.16);
       const handle = new THREE.BoxGeometry(0.16, 0.04, 0.04);
@@ -2710,6 +2711,7 @@ export class World {
     passengerBodies.forEach((agent, index) => { agent.glbPose = index % CROWD_GLB_POSES.length; });
     this.#loadCrowdGlb(passengerBodies);
     this.#loadFabHeroes();
+    this.#loadFabLuggage();
     this.#loadFabBench();
     this.#loadFabBin();
     this.#loadFabTrees();
@@ -2948,6 +2950,40 @@ export class World {
     if (this.pigeonShadowMesh) this.pigeonShadowMesh.instanceMatrix.needsUpdate = true;
   }
 
+  #loadFabLuggage() {
+    this.fabLuggage = [];
+    if (!this.luggageSpots?.length) return;
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_suitcase.glb', import.meta.url).href,
+      (gltf) => {
+        let source = null;
+        gltf.scene.traverse((object) => {
+          if (!source && object.isMesh) source = object;
+        });
+        if (!source) return;
+        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.luggageSpots.length);
+        mesh.castShadow = true;
+        const dummy = new THREE.Object3D();
+        this.luggageSpots.forEach((spot, index) => {
+          dummy.position.copy(spot.position);
+          dummy.position.y += 0.005;
+          dummy.rotation.set(0, spot.rotation, 0);
+          dummy.scale.setScalar(0.45 * spot.scale);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          this.fabLuggage.push(mesh);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (this.luggageMesh) this.luggageMesh.visible = false;
+        this.fabLuggageMesh = mesh;
+        this.scene.add(mesh);
+      },
+      undefined,
+      () => { /* procedural luggage remains the fallback */ }
+    );
+  }
+
   #loadFabHeroes() {
     this.fabHeroes = [];
     this.fabHeroAssetMissing = false;
@@ -3153,7 +3189,7 @@ export class World {
       }
     }
     this.fabStationPropsVisible = stationNear;
-    for (const mesh of [this.fabBenchMesh, this.fabBinMesh, this.fabLampMesh, this.fabBikeMesh, this.fabPlantMesh, this.fabVendingMesh, this.fabSignalMesh, this.fabGateMesh]) {
+    for (const mesh of [this.fabBenchMesh, this.fabBinMesh, this.fabLampMesh, this.fabBikeMesh, this.fabPlantMesh, this.fabVendingMesh, this.fabSignalMesh, this.fabGateMesh, this.fabLuggageMesh]) {
       if (mesh) mesh.visible = stationNear;
     }
     const heroNear = 180 * 180;

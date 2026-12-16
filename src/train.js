@@ -269,6 +269,7 @@ export class Train {
     this.highSpec.group.add(this.saloonGroup);
     this.#buildSaloonPassengers();
     this.#loadFabSaloonHero();
+    this.#loadFabSaloonLuggage();
   }
 
   update(dt) {
@@ -420,6 +421,31 @@ export class Train {
     const n = Math.max(0, Number(count) || 0);
     this.passengerMassKg = n * 75;
     this.setSaloonOccupancy(n);
+  }
+
+  #loadFabSaloonLuggage() {
+    this.fabSaloonLuggage = [];
+    const loader = new GLTFLoader();
+    loader.load(
+      new URL('../assets/models/crowd/fab_suitcase.glb', import.meta.url).href,
+      (gltf) => {
+        gltf.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          object.castShadow = false;
+          object.receiveShadow = false;
+        });
+        for (const [x, y, z, rot] of [[0.58, 0.86, 30.2, 0.2], [-0.52, 0.86, 32.1, -0.3]]) {
+          const bag = gltf.scene.clone(true);
+          bag.position.set(x, y, z);
+          bag.rotation.y = rot;
+          bag.scale.setScalar(0.42);
+          this.saloonGroup.add(bag);
+          this.fabSaloonLuggage.push(bag);
+        }
+      },
+      undefined,
+      () => { /* saloon remains usable without the bags */ }
+    );
   }
 
   #loadFabSaloonHero() {
