@@ -3142,9 +3142,19 @@ export class World {
         object.visible = object.position.distanceToSquared(cameraPosition) < near;
       }
     }
-    if (this.fabBenchMesh) this.fabBenchMesh.visible = true;
-    if (this.fabBinMesh) this.fabBinMesh.visible = true;
-    if (this.fabLampMesh) this.fabLampMesh.visible = true;
+    const stationPoint = this._stationLodPoint ??= new THREE.Vector3();
+    let stationNear = false;
+    for (const station of this.route.stations) {
+      this.route.offsetAt(station.stopS, 0, 0, stationPoint);
+      if (stationPoint.distanceToSquared(cameraPosition) < near) {
+        stationNear = true;
+        break;
+      }
+    }
+    this.fabStationPropsVisible = stationNear;
+    for (const mesh of [this.fabBenchMesh, this.fabBinMesh, this.fabLampMesh, this.fabBikeMesh, this.fabPlantMesh, this.fabVendingMesh, this.fabSignalMesh]) {
+      if (mesh) mesh.visible = stationNear;
+    }
     const heroNear = 180 * 180;
     for (const hero of this.fabHeroes ?? []) {
       hero.visible = hero.position.distanceToSquared(cameraPosition) < heroNear;
