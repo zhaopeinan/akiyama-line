@@ -243,7 +243,7 @@ __TRAIN_DEV__.startAt(2, 60)              // 从湖畔站开始
 
 ## 版本
 
-当前基线 **v4.21.0**；完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前基线 **v4.22.0**；完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 素材与许可
 

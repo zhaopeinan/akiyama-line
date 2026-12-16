@@ -3186,21 +3186,28 @@ export class World {
     loader.load(
       new URL('../assets/models/crowd/fab_bike.glb', import.meta.url).href,
       (gltf) => {
+        let source = null;
         gltf.scene.traverse((object) => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
+          if (!source && object.isMesh) source = object;
         });
-        for (const station of this.route.stations) {
+        if (!source) return;
+        const mesh = new THREE.InstancedMesh(source.geometry, source.material, this.route.stations.length);
+        mesh.castShadow = true;
+        const dummy = new THREE.Object3D();
+        this.route.stations.forEach((station, index) => {
           const s = station.stopS - 34;
           const p = this.route.offsetAt(s, 8.15, 1.25, new THREE.Vector3());
-          const bike = gltf.scene.clone(true);
-          bike.position.copy(p);
-          bike.quaternion.copy(basisQuaternion(this.route, s, true));
-          bike.rotateY(Math.PI / 2);
-          bike.scale.setScalar(1);
-          this.scene.add(bike);
-          this.fabBikes.push(bike);
-        }
+          dummy.position.copy(p);
+          dummy.quaternion.copy(basisQuaternion(this.route, s, true));
+          dummy.rotateY(Math.PI / 2);
+          dummy.scale.setScalar(1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          this.fabBikes.push(mesh);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        this.fabBikeMesh = mesh;
+        this.scene.add(mesh);
         for (const object of this.proceduralBikes ?? []) object.visible = false;
       },
       undefined,
