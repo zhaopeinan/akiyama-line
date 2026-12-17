@@ -361,6 +361,7 @@ export class Game {
       onShuntAction: () => this.shuntAction(),
       onShuntLoad: () => this.loadFreight(),
       onShuntUnload: () => this.unloadFreight(),
+      onJunction: () => this.tryBranchJunction(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onCustom: () => this.openCustom(),
       onCustomSavePreset: (name, settings) => this.saveCustomPreset(name, settings),
@@ -1469,6 +1470,53 @@ export class Game {
     };
   }
 
+  junctionAvailable() {
+    if (!this.world.branch) return false;
+    const near = Math.abs(this.route.signedDelta(this.train.state.s, this.world.branch.startS)) < 28;
+    return near && this.train.state.v < 1.5 && (this.mode === 'running' || this.mode === 'doors');
+  }
+
+  tryBranchJunction() {
+    if (this.branchMode) {
+      if (this.train.state.s > 22 || this.train.state.v > 1.5) {
+        this.ui.toast('请退行至支线起点并停稳后再返回主线', 'warn', 3000);
+        return false;
+      }
+      this.train.route = this.route;
+      this.train.state.s = this.world.branch.startS;
+      this.branchMode = false;
+      this.branchTask = null;
+      this.targetStation = this.route.stations[5] ?? this.route.stations[0];
+      this.targetIndex = this.targetStation.index;
+      this.world.branch.branchTrain.visible = true;
+      this.ui.toast('已返回秋山环线 · 注意主线信号', 'good', 3800);
+      this.updateHud(this.signalStates());
+      return true;
+    }
+    if (!this.junctionAvailable()) {
+      this.ui.toast('靠近松谷支线道岔并停稳后进入支线', 'warn', 3000);
+      return false;
+    }
+    this.train.route = this.world.branch.asRoute();
+    this.train.state.s = 0.5;
+    this.branchMode = true;
+    this.branchTask = {
+      startS: 0.5,
+      startedAt: this.clockElapsed,
+      targetS: Math.max(1, this.train.route.length - 35),
+      complete: false,
+      result: null,
+    };
+    this.stopSequence = [];
+    this.targetStation = null;
+    this.targetIndex = 0;
+    this.scheduleArrivals = [];
+    this.world.branch.branchTrain.visible = false;
+    this.ui.toast('已进入松谷支线 · 前往矿口停车结算', 'good', 4200);
+    this.updateBranchHud();
+    return true;
+  }
+
   startBranchMode() {
     this.stopSequence = [];
     this.targetStation = null;
@@ -1523,6 +1571,8 @@ export class Game {
       passedStationKeys: new Set(),
       careerShift: null,
       safety: '支线 ATP',
+      junction: this.branchMode && st.s < 22 && st.v < 1.5,
+      junctionLabel: '返回主线',
     };
   }
 
@@ -3377,6 +3427,8 @@ export class Game {
       passedStationKeys: passKeys,
       signal,
       limit,
+      junction: !this.branchMode && this.junctionAvailable(),
+      junctionLabel: '进入支线',
       nextLimit,
       speedKmh: this.train.speedKmh,
       grade: this.route.gradeAt(this.train.state.s),

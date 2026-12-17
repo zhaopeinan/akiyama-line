@@ -68,6 +68,7 @@ export class UI {
     $('shuntActionBtn')?.addEventListener('click', () => callbacks.onShuntAction?.());
     $('shuntLoadBtn')?.addEventListener('click', () => callbacks.onShuntLoad?.());
     $('shuntUnloadBtn')?.addEventListener('click', () => callbacks.onShuntUnload?.());
+    $('junctionBtn')?.addEventListener('click', () => callbacks.onJunction?.());
     $('customRunBtn')?.addEventListener('click', () => callbacks.onCustom?.());
     $('customPresetSave')?.addEventListener('click', () => {
       const name = $('customPresetName')?.value?.trim() ?? '';
@@ -708,6 +709,10 @@ export class UI {
     if ($('shuntDock')) $('shuntDock').textContent = data.dock ? `货位 ${data.dock}` : '—';
     if ($('shuntQueue')) $('shuntQueue').textContent = `${data.queue ?? 0}`;
     if ($('shuntCrane')) $('shuntCrane').textContent = data.craneBusy ? '占用' : '空闲';
+    if ($('junctionBtn')) {
+      $('junctionBtn').classList.toggle('hidden', !data.junction);
+      $('junctionBtn').textContent = data.junctionLabel ?? '进入支线';
+    }
     if ($('shuntBaseFreight')) $('shuntBaseFreight').textContent = `¥${data.baseFreight ?? 0}`;
     if ($('shuntLoadBonus')) $('shuntLoadBonus').textContent = `¥${data.loadBonus ?? 0}`;
     if ($('shuntUnloadBonus')) $('shuntUnloadBonus').textContent = `¥${data.unloadBonus ?? 0}`;
