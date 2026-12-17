@@ -364,13 +364,15 @@ export class UI {
     const entries = data.entries ?? [];
     for (const entry of entries) {
       const card = document.createElement('div');
-      card.className = 'codex-card';
-      card.innerHTML = `<span>${entry.tag ?? 'ARCHIVE'}</span><b>${entry.title ?? ''}</b><p>${entry.desc ?? ''}</p>`;
+      const unlocked = entry.unlocked !== false;
+      card.className = `codex-card${unlocked ? '' : ' locked'}`;
+      card.innerHTML = `<span>${unlocked ? entry.tag ?? 'ARCHIVE' : 'UNDISCOVERED'}</span><b>${unlocked ? entry.title ?? '' : '未记录'}</b><p>${unlocked ? entry.desc ?? '' : '继续运营或探索以记录此条目。'}</p>`;
       list.appendChild(card);
     }
-    if ($('codexProgress')) $('codexProgress').textContent = `${entries.length} / ${entries.length}`;
-    if ($('codexBar')) $('codexBar').style.width = '100%';
-    if ($('codexCount')) $('codexCount').textContent = `${entries.length} / ${entries.length}`;
+    const found = entries.filter((entry) => entry.unlocked !== false).length;
+    if ($('codexProgress')) $('codexProgress').textContent = `${found} / ${entries.length}`;
+    if ($('codexBar')) $('codexBar').style.width = `${entries.length ? Math.round((found / entries.length) * 100) : 0}%`;
+    if ($('codexCount')) $('codexCount').textContent = `${found} / ${entries.length}`;
     this.show($('codexModal'));
     this.#guardPanel?.('.codex-panel');
   }
@@ -838,8 +840,27 @@ export class UI {
     if ($('specialBtn')) $('specialBtn').classList.toggle('hidden', (data.bestContractStreak ?? 0) < 3);
   }
 
+  showAchievementUnlock(def) {
+    const el = $('achievementUnlock');
+    if (!el) return;
+    if ($('achievementUnlockName')) $('achievementUnlockName').textContent = def?.name ?? '成就解锁';
+    if ($('achievementUnlockDesc')) $('achievementUnlockDesc').textContent = def?.desc ?? '';
+    el.classList.remove('hidden');
+    if (this.achievementUnlockTimer) clearTimeout(this.achievementUnlockTimer);
+    requestAnimationFrame(() => el.classList.add('show'));
+    this.achievementUnlockTimer = setTimeout(() => {
+      el.classList.remove('show');
+      this.achievementUnlockTimer = setTimeout(() => el.classList.add('hidden'), 260);
+    }, 3800);
+  }
+
   setAchievementCount(count, total) {
     const el = $('achievementCount');
+    if (el) el.textContent = `${count} / ${total}`;
+  }
+
+  setCodexCount(count, total) {
+    const el = $('codexCount');
     if (el) el.textContent = `${count} / ${total}`;
   }
 

@@ -1475,3 +1475,17 @@ button { font-family: inherit; }
 .menu-guide span.active::before { background: var(--amber); box-shadow: 0 0 8px rgba(232,197,122,0.6); }
 .scenario-extra { display: flex; flex-wrap: wrap; gap: 8px; }
 .scenario-extra.hidden { display: none; }
+
+.achievement-unlock {
+  position: absolute; top: calc(22px + var(--safe-top)); left: 50%; transform: translate(-50%, -16px);
+  z-index: 60; display: flex; align-items: center; gap: 12px; min-width: 280px; max-width: 420px;
+  padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(232,197,122,0.55);
+  background: rgba(8,14,18,0.94); box-shadow: 0 18px 44px rgba(0,0,0,0.35);
+  opacity: 0; pointer-events: none; transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.achievement-unlock.show { opacity: 1; transform: translate(-50%, 0); }
+.achievement-unlock i { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--amber); color: #172014; font-style: normal; font-weight: 700; }
+.achievement-unlock div { display: flex; flex-direction: column; gap: 3px; }
+.achievement-unlock span { color: var(--amber); font-size: 8px; letter-spacing: 0.16em; }
+.achievement-unlock b { color: var(--ink); font-size: 13px; }
+.achievement-unlock p { margin: 0; color: var(--muted); font-size: 10px; }
