@@ -420,6 +420,8 @@ def main():
             check("freight: dock markings, bollards and fence", yard_detail["marks"] >= 5 and yard_detail["bollards"] >= 8 and yard_detail["fence"] >= 9, str(yard_detail))
             yard_staff = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {forklifts:w.freightForkliftCount??0, workers:w.freightWorkerCount??0, sign:!!w.freightYardSign}; }""")
             check("freight: forklifts, dock workers and yard sign", yard_staff["forklifts"] >= 2 and yard_staff["workers"] >= 3 and yard_staff["sign"], str(yard_staff))
+            branch = page.evaluate("""() => { const b=window.__TRAIN_DEV__.world.branch; return {length:b?.length??0, rails:b?.railMeshes?.length??0, sleepers:b?.sleeperCount??0, terminus:!!b?.terminusGroup}; }""")
+            check("branch: Songgu branch has track and terminus", branch["length"] > 300 and branch["rails"] >= 2 and branch["sleepers"] > 400 and branch["terminus"], str(branch))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabDoors !== undefined", timeout=20000)
             fab_door = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabDoors?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabDoorAssetMissing})""")
             check("station: optional Fab entrance doors load or fall back", fab_door["count"] >= 6 or fab_door["missing"], str(fab_door))

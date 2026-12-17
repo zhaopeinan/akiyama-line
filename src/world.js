@@ -3,6 +3,7 @@ import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { ROUTE, SPEED_FEATURES, TUNING } from './tuning.js';
 import { bakeSourceGeometry, normalizeObjectToHeight, normalizeObjectToSize } from './assetScale.js';
+import { BranchLine } from './branch.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _f = new THREE.Vector3();
@@ -406,6 +407,7 @@ export class World {
     this.#buildTrack();
     this.#buildSiding();
     this.#buildFreightYard();
+    this.branch = new BranchLine(this.scene, this.route);
     this.#buildCatenary();
     this.#buildStations();
     this.#buildShuntWagon();
