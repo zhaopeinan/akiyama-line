@@ -17,7 +17,7 @@ passenger operations · timetables and stop precision · career progression
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 [![Three.js r187](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=three.js)](https://threejs.org/)
-[![QA: 143 checks](https://img.shields.io/badge/QA-236%2F236-2ea44f?style=flat-square)](tools/qa_playtest.py)
+[![QA: 143 checks](https://img.shields.io/badge/QA-237%2F237-2ea44f?style=flat-square)](tools/qa_playtest.py)
 [![Build: none](https://img.shields.io/badge/build-none-4c8eda?style=flat-square)](#quick-start)
 [![QA workflow](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml/badge.svg)](https://github.com/zhaopeinan/akiyama-line/actions/workflows/qa.yml)
 
@@ -139,7 +139,7 @@ src/
 
 ## Quality
 
-The project ships with **236 headless regression checks** covering boot, the five base scenarios,
+The project ships with **237 headless regression checks** covering boot, the five base scenarios,
 career shifts, garage upgrades, save/restore, night and photo modes, passenger/door operations,
 shunting, AI dispatch, red-light protection, leaderboards and maintenance costs.
 

@@ -1540,3 +1540,7 @@ button { font-family: inherit; }
 .combo-badge { position: absolute; top: -9px; right: -7px; padding: 3px 7px; border-radius: 999px; border: 1px solid rgba(232,197,122,0.5); background: rgba(9,15,18,0.9); color: var(--amber-soft); font-size: 9px; font-weight: 700; letter-spacing: 0.04em; }
 .combo-badge.hot { color: #172014; background: var(--amber); border-color: var(--amber); box-shadow: 0 0 14px rgba(232,197,122,0.35); }
 .speed-card { position: relative; }
+
+.line-station.medal-gold .dot { box-shadow: 0 0 0 3px rgba(242,182,75,0.55), 0 0 12px rgba(242,182,75,0.55); }
+.line-station.medal-silver .dot { box-shadow: 0 0 0 3px rgba(210,220,225,0.5); }
+.line-station.medal-bronze .dot { box-shadow: 0 0 0 3px rgba(190,125,70,0.5); }

@@ -61,6 +61,8 @@ const BRANCH_CARGO = [
   { name: '矿用设备', bonus: 220, unloadSec: 6, codex: 'cargo-precision' },
 ];
 
+const MEDAL_THRESHOLDS = [{ key: 'gold', max: 0.45 }, { key: 'silver', max: 0.9 }, { key: 'bronze', max: 1.5 }];
+
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
 const TRAIN_CAPACITY = 520;
 const CAREER_RANKS = [
@@ -306,6 +308,7 @@ export class Game {
     this.clockBase = this.scenario.clockBase ?? 16 * 3600 + 20 * 60;
     this.achievements = this.loadAchievements();
     this.career = this.loadCareer();
+    this.stationMedals = this.loadStationMedals();
     this.codex = this.loadCodex();
     this.codexRewards = this.loadCodexRewards();
     this.unlockCodex('vehicle-transperth', true);
@@ -326,6 +329,7 @@ export class Game {
     this.ui.setWeatherLabel(this.rainMode ? 'rain' : this.fogMode ? 'fog' : false);
     this.ui.setScenario(this.scenarioId);
     this.ui.setAchievementCount?.(this.achievements.size, Object.keys(ACHIEVEMENTS).length);
+    this.ui.setStationMedals?.(this.stationMedals);
     this.ui.setCareerButton?.(this.careerUiData());
     this.train.setRouteInfo(this.routeInfo());
   }
@@ -1424,7 +1428,7 @@ export class Game {
     return true;
   }
 
-  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0, contractMet = null, contractLabel = null, contractBonus = 0, specialBonus = 0, specialTier = null }) {
+  awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy, failed = false, leftBehindTotal = 0, dwellOverruns = 0, contractMet = null, contractLabel = null, contractBonus = 0, specialBonus = 0, specialTier = null, comboBonus = 0 }) {
     const avg = scoreMax > 0 ? (total / scoreMax) * 100 : 0;
     const ecoFactor = this.career.upgrades?.includes('eco') ? 0.70 : 1;
     const energyCost = Math.max(0, Math.round((energy ?? 0) * 0.25 * ecoFactor));
@@ -1436,7 +1440,7 @@ export class Game {
     const maintenance = failed ? 0 : Math.max(0, Math.round(20 + emergencies * 8 + overspeedEvents * 3));
     const payout = failed ? 0 : Math.max(0, Math.round(
       (base + avg * 2.1 + (passengerAvg ?? 100) * 0.8 - overspeedEvents * 10 - emergencies * 15 - energyCost - maintenance) * rankBonus
-    ) + (contractBonus ?? 0) + streakBonus + (specialBonus ?? 0));
+    ) + (contractBonus ?? 0) + streakBonus + (specialBonus ?? 0) + (comboBonus ?? 0));
     const xp = failed ? 0 : Math.round(30 + avg * 1.15 + (passengerAvg ?? 100) * 0.35);
     const beforeRank = this.rankInfo();
     this.career.credits += payout;
@@ -2661,6 +2665,7 @@ export class Game {
     this.stationResults.push(result);
     this.totalScore += stationScore;
     if (absErr <= 0.5) this.unlockAchievement('perfect_stop');
+    this.recordStationMedal(station.key, absErr);
     this.arrivalDelta = punc;
     this.arrivedThisStop = result;
     this.dwellTime = 0;
@@ -2810,7 +2815,10 @@ export class Game {
     const contractMet = contract ? !!contract.check(metrics) : null;
     const contractBonus = contract ? (contractMet ? contract.bonus : -contract.penalty) : 0;
     const specialBonus = this.specialTier === 'night-fog' ? 320 : this.specialTier === 'storm' ? 180 : 0;
-    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0, contractMet, contractLabel: contract?.label ?? null, contractBonus, specialBonus, specialTier: this.specialTier });
+    const bestCombo = this.bestCombo ?? 0;
+    const comboBonus = Math.min(300, Math.max(0, bestCombo - 1) * 30);
+    if (comboBonus > 0) sub += ` 连击 ×${bestCombo} · 奖金 +¥${comboBonus}。`;
+    const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0, contractMet, contractLabel: contract?.label ?? null, contractBonus, specialBonus, specialTier: this.specialTier, comboBonus });
     this.audio.playCue?.(failed || grade === 'D' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
     const best = this.bestScore();
     if (total > best) {
@@ -3010,6 +3018,29 @@ export class Game {
       desc: '秋山环线停靠站。', hint: `在${station.name}完成一次停靠。`,
     }));
     return [...CODEX_ENTRIES, ...stations];
+  }
+
+  loadStationMedals() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-station-medals') || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  medalFor(error) {
+    return MEDAL_THRESHOLDS.find((row) => error <= row.max)?.key ?? null;
+  }
+
+  recordStationMedal(key, error) {
+    if (!key || !Number.isFinite(error)) return;
+    const previous = this.stationMedals?.[key];
+    if (previous != null && previous <= error) return;
+    this.stationMedals ??= {};
+    this.stationMedals[key] = error;
+    try { localStorage.setItem('akiyama-station-medals', JSON.stringify(this.stationMedals)); } catch { /* ignore */ }
+    this.ui.setStationMedals?.(this.stationMedals);
   }
 
   loadCodex() {

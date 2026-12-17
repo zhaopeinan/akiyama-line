@@ -951,6 +951,20 @@ export class UI {
     if (el) el.textContent = `${count} / ${total}`;
   }
 
+  setStationMedals(medals = {}) {
+    this.stationMedals = medals;
+    for (const dot of this.stationDots ?? []) {
+      const key = dot.station.key;
+      const error = medals?.[key];
+      dot.el.classList.remove('medal-gold', 'medal-silver', 'medal-bronze');
+      if (Number.isFinite(error)) {
+        const medal = error <= 0.45 ? 'gold' : error <= 0.9 ? 'silver' : error <= 1.5 ? 'bronze' : null;
+        if (medal) dot.el.classList.add(`medal-${medal}`);
+        dot.el.title = Number.isFinite(error) ? `最佳停车 ${error.toFixed(2)} m` : '';
+      }
+    }
+  }
+
   setCodexCount(count, total) {
     const el = $('codexCount');
     if (el) el.textContent = `${count} / ${total}`;
