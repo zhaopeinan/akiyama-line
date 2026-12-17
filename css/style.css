@@ -1509,3 +1509,21 @@ button { font-family: inherit; }
 .achievement-filters button.active { border-color: rgba(232,197,122,0.55); color: var(--amber-soft); background: rgba(232,197,122,0.1); }
 .codex-card.locked { opacity: 0.58; border-style: dashed; }
 .codex-card.locked p { color: rgba(232,238,238,0.45); }
+
+.tutorial-panel {
+  position: absolute; left: 50%; bottom: calc(154px + var(--safe-bottom)); transform: translateX(-50%);
+  z-index: 35; width: min(430px, 78vw); padding: 12px 14px; border-radius: 12px;
+  border-color: rgba(232,197,122,0.42); display: flex; align-items: center; gap: 12px;
+}
+.tutorial-panel > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tutorial-panel span { color: var(--amber); font-size: 8px; letter-spacing: 0.14em; }
+.tutorial-panel b { color: var(--ink); font-size: 13px; }
+.tutorial-panel p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.tutorial-actions { display: flex; flex-direction: column; gap: 5px; flex: none; }
+.tutorial-actions .btn { min-height: 28px; padding: 0 9px; font-size: 9px; }
+@media (max-height: 560px) { .tutorial-panel { bottom: calc(96px + var(--safe-bottom)); width: min(360px, 60vw); } }
+
+.codex-detail-panel { width: min(460px, 88vw); padding: 24px 26px 20px; }
+.codex-detail-hint { margin: 8px 0 0; padding: 9px 11px; border-radius: 8px; background: rgba(232,197,122,0.08); color: var(--amber-soft); font-size: 10px; line-height: 1.5; }
+.codex-card { cursor: pointer; }
+.codex-card:focus-visible { outline: 1px solid var(--amber); }

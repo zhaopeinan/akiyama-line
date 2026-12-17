@@ -69,6 +69,8 @@ export class UI {
     $('shuntLoadBtn')?.addEventListener('click', () => callbacks.onShuntLoad?.());
     $('shuntUnloadBtn')?.addEventListener('click', () => callbacks.onShuntUnload?.());
     $('junctionBtn')?.addEventListener('click', () => callbacks.onJunction?.());
+    $('tutorialNextBtn')?.addEventListener('click', () => callbacks.onTutorialNext?.());
+    $('tutorialSkipBtn')?.addEventListener('click', () => callbacks.onTutorialSkip?.());
     $('customRunBtn')?.addEventListener('click', () => callbacks.onCustom?.());
     $('customPresetSave')?.addEventListener('click', () => {
       const name = $('customPresetName')?.value?.trim() ?? '';
@@ -407,11 +409,17 @@ export class UI {
     if (!list) return;
     list.innerHTML = '';
     const entries = data.entries ?? [];
+    this.codexEntriesData = entries;
     for (const entry of entries) {
       const card = document.createElement('div');
       const unlocked = entry.unlocked !== false;
       card.className = `codex-card${unlocked ? '' : ' locked'}`;
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
       card.innerHTML = `<span>${unlocked ? entry.tag ?? 'ARCHIVE' : 'UNDISCOVERED'}</span><b>${unlocked ? entry.title ?? '' : '未记录'}</b><p>${unlocked ? entry.desc ?? '' : entry.hint ?? '继续运营或探索以记录此条目。'}</p>`;
+      const open = () => this.showCodexDetail(entry);
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
       list.appendChild(card);
     }
     const found = entries.filter((entry) => entry.unlocked !== false).length;
@@ -420,6 +428,15 @@ export class UI {
     if ($('codexCount')) $('codexCount').textContent = `${found} / ${entries.length}`;
     this.show($('codexModal'));
     this.#guardPanel?.('.codex-panel');
+  }
+
+  showCodexDetail(entry) {
+    if ($('codexDetailTag')) $('codexDetailTag').textContent = entry.tag ?? 'ARCHIVE';
+    if ($('codexDetailTitle')) $('codexDetailTitle').textContent = entry.title ?? '图鉴条目';
+    if ($('codexDetailDesc')) $('codexDetailDesc').textContent = entry.desc ?? '';
+    if ($('codexDetailHint')) $('codexDetailHint').textContent = entry.unlocked === false ? `解锁方式：${entry.hint ?? '继续运营或探索。'}` : '已记录 · 秋山线档案';
+    this.show($('codexDetailModal'));
+    this.#guardPanel?.('.codex-detail-panel');
   }
 
   setScenario(id) {
@@ -902,6 +919,17 @@ export class UI {
     if ($('careerBtn')) $('careerBtn').title = `资金 ¥${data.credits} · ${data.rank} · 已完成 ${data.services} 班服务`;
     if ($('specialBtn')) $('specialBtn').classList.toggle('hidden', (data.bestContractStreak ?? 0) < 3);
   }
+
+  showTutorial(data = {}) {
+    const panel = $('tutorialPanel');
+    if (!panel) return;
+    if ($('tutorialCount')) $('tutorialCount').textContent = `新手 ${data.index + 1} / ${data.total}`;
+    if ($('tutorialTitle')) $('tutorialTitle').textContent = data.title ?? '';
+    if ($('tutorialText')) $('tutorialText').textContent = data.text ?? '';
+    panel.classList.remove('hidden');
+  }
+
+  hideTutorial() { $('tutorialPanel')?.classList.add('hidden'); }
 
   showAchievementUnlock(def) {
     const el = $('achievementUnlock');

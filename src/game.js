@@ -49,6 +49,18 @@ const CODEX_REWARDS = [
   { count: 13, credits: 500, label: '秋山全书' },
 ];
 
+const TUTORIAL_STEPS = [
+  { title: '按住 W 起步', text: '按住 W 增加牵引；速度到 5 km/h 左右松开。S 减小牵引。' },
+  { title: '看信号，提前制动', text: '右上角是信号与限速；接近车站时按 A 制动，D 缓解。停车误差尽量小于 0.5 m。' },
+  { title: '停稳后开门', text: '列车停稳后按 T 开门；乘客上下车时注意左侧停站时间。' },
+  { title: '关门出发', text: '上下客完成后按 T 关门，再按 W 起步。随时按 ? 查看提示。' },
+];
+
+const BRANCH_CARGO = [
+  { name: '矿石', bonus: 180, unloadSec: 5, codex: 'cargo-coil' },
+  { name: '矿用设备', bonus: 220, unloadSec: 6, codex: 'cargo-precision' },
+];
+
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
 const TRAIN_CAPACITY = 520;
 const CAREER_RANKS = [
@@ -395,6 +407,8 @@ export class Game {
       onShuntLoad: () => this.loadFreight(),
       onShuntUnload: () => this.unloadFreight(),
       onJunction: () => this.tryBranchJunction(),
+      onTutorialNext: () => this.nextTutorial(),
+      onTutorialSkip: () => this.finishTutorial(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onCustom: () => this.openCustom(),
       onCustomSavePreset: (name, settings) => this.saveCustomPreset(name, settings),
@@ -535,6 +549,7 @@ export class Game {
     this.stopCueStage = 0;
     const lead = this.scenarioId === 'express' ? `${startName}站，车门关闭，急行列车即将发车。` : `${startName}站，车门关闭，列车即将发车。`;
     this.scheduleAnnouncement(`${lead}下一站，${this.targetStation.name}。`, 700, this.scenario.custom ? null : this.scenario.departStart);
+    this.maybeStartTutorial();
     this.startNetworkService();
   }
 
@@ -1543,13 +1558,7 @@ export class Game {
     this.ui.setLineMap?.('branch', this.world.branch);
     this.unlockCodex('line-branch');
     this.unlockCodex('vehicle-branch');
-    this.branchTask = {
-      startS: 0.5,
-      startedAt: this.clockElapsed,
-      targetS: Math.max(1, this.train.route.length - 35),
-      complete: false,
-      result: null,
-    };
+    this.branchTask = this.makeBranchTask(0.5, this.clockElapsed);
     this.stopSequence = [];
     this.targetStation = null;
     this.targetIndex = 0;
@@ -1558,6 +1567,22 @@ export class Game {
     this.ui.toast('已进入松谷支线 · 前往矿口停车结算', 'good', 4200);
     this.updateBranchHud();
     return true;
+  }
+
+  makeBranchTask(startS, startedAt) {
+    this.branchCargoIndex = ((this.branchCargoIndex ?? -1) + 1) % BRANCH_CARGO.length;
+    const cargo = BRANCH_CARGO[this.branchCargoIndex];
+    return {
+      startS,
+      startedAt,
+      targetS: Math.max(1, this.train.route.length - 35),
+      plannedSec: Math.max(45, Math.round(this.train.route.length / 7)),
+      cargo,
+      unloading: false,
+      unloadProgress: 0,
+      complete: false,
+      result: null,
+    };
   }
 
   startBranchMode() {
@@ -1572,13 +1597,7 @@ export class Game {
     this.doorsMinDwell = 0;
     this.dwellTime = 0;
     this.lastBranchHud = -1;
-    this.branchTask = {
-      startS: this.train.state.s,
-      startedAt: this.clockElapsed,
-      targetS: Math.max(1, this.train.route.length - 35),
-      complete: false,
-      result: null,
-    };
+    this.branchTask = this.makeBranchTask(this.train.state.s, this.clockElapsed);
     this.ui.hideDoors();
     this.ui.showHud();
     this.ui.setScenario('branch');
@@ -1613,13 +1632,38 @@ export class Game {
       brakePipe: st.brakePipe,
       brakeCylinder: st.brakeCylinder,
       score: 0,
-      scheduleDelta: null,
+      scheduleDelta: this.branchTask && !this.branchTask.complete ? this.branchTask.plannedSec - (this.clockElapsed - this.branchTask.startedAt) : null,
       passedStationKeys: new Set(),
       careerShift: null,
       safety: '支线 ATP',
       junction: this.branchMode && st.s < 22 && st.v < 1.5,
       junctionLabel: '返回主线',
     };
+  }
+
+  maybeStartTutorial() {
+    let seen = false;
+    try { seen = !!localStorage.getItem('akiyama-tutorial-v2'); } catch { /* ignore */ }
+    if (seen) return;
+    this.tutorialActive = true;
+    this.tutorialIndex = 0;
+    this.ui.showTutorial?.({ ...TUTORIAL_STEPS[0], index: 0, total: TUTORIAL_STEPS.length });
+  }
+
+  nextTutorial() {
+    if (!this.tutorialActive) return;
+    this.tutorialIndex = (this.tutorialIndex ?? 0) + 1;
+    if (this.tutorialIndex >= TUTORIAL_STEPS.length) {
+      this.finishTutorial();
+      return;
+    }
+    this.ui.showTutorial?.({ ...TUTORIAL_STEPS[this.tutorialIndex], index: this.tutorialIndex, total: TUTORIAL_STEPS.length });
+  }
+
+  finishTutorial() {
+    this.tutorialActive = false;
+    this.ui.hideTutorial?.();
+    try { localStorage.setItem('akiyama-tutorial-v2', '1'); } catch { /* ignore */ }
   }
 
   startShuntMode() {
@@ -3363,17 +3407,30 @@ export class Game {
       this.train.update(dt);
       const st = this.train.state;
       const task = this.branchTask;
-      if (task && !task.complete && st.s >= task.targetS && st.v < 0.3) {
-        task.complete = true;
-        const overshoot = Math.max(0, st.s - task.targetS);
-        const elapsed = this.clockElapsed - task.startedAt;
-        const score = Math.max(0, Math.round(100 - overshoot * 4 - Math.max(0, elapsed - 120) * 0.3));
-        task.result = { score, elapsed, overshoot };
-        this.career.credits = (this.career.credits ?? 0) + 150;
-        this.unlockAchievement('branch_runner');
-        this.ui.toast(`支线任务完成 · 停车误差 ${overshoot.toFixed(1)} m · ${Math.round(elapsed)} s · +¥150`, 'good', 6500);
-        this.ui.setCareerButton?.(this.careerUiData());
-        this.updateBranchHud();
+      if (task && !task.complete) {
+        if (!task.unloading && st.s >= task.targetS && st.v < 0.3) {
+          task.unloading = true;
+          task.unloadProgress = 0;
+          this.ui.toast(`到达矿口 · 开始卸下${task.cargo.name} · ${task.cargo.unloadSec} 秒`, 'info', 3600);
+        }
+        if (task.unloading) {
+          task.unloadProgress += dt;
+          if (task.unloadProgress >= task.cargo.unloadSec) {
+            task.complete = true;
+            const overshoot = Math.max(0, st.s - task.targetS);
+            const elapsed = this.clockElapsed - task.startedAt;
+            const delta = elapsed - task.plannedSec;
+            const score = Math.max(0, Math.round(100 - overshoot * 3 - Math.max(0, delta) * 1.4 - task.unloadProgress * 0));
+            task.result = { score, elapsed, overshoot, delta, plannedSec: task.plannedSec, cargo: task.cargo.name };
+            const payout = 150 + task.cargo.bonus;
+            this.career.credits = (this.career.credits ?? 0) + payout;
+            this.unlockCodex(task.cargo.codex);
+            this.unlockAchievement('branch_runner');
+            this.ui.toast(`支线任务完成 · ${task.cargo.name} · 误差 ${overshoot.toFixed(1)} m · ${Math.round(elapsed)} s · +¥${payout}`, 'good', 6500);
+            this.ui.setCareerButton?.(this.careerUiData());
+            this.updateBranchHud();
+          }
+        }
       }
       if (this.clockElapsed - (this.lastBranchHud ?? -1) > 0.25) {
         this.lastBranchHud = this.clockElapsed;

@@ -157,6 +157,12 @@ def main():
             check("codex: collection milestones grant credits", 3 in codex_reward["rewards"] and codex_reward["credits"] >= 80, str(codex_reward))
             codex_complete = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.codex=new Set(g.codexEntries().map((entry)=>entry.id)); g.claimCodexRewards(); const root=document.getElementById('celebration'); const result={visible:!root.classList.contains('hidden'), eyebrow:document.getElementById('celebrationEyebrow')?.textContent}; root.classList.add('hidden'); return result; }""")
             check("codex: completing the book shows a celebration", codex_complete["visible"] and codex_complete["eyebrow"] == 'CODEX COMPLETE', str(codex_complete))
+            page.evaluate("() => document.querySelector('#codexList .codex-card').click()")
+            page.wait_for_timeout(150)
+            codex_detail = page.evaluate("""() => ({ open:!document.getElementById('codexDetailModal').classList.contains('hidden'), title:document.getElementById('codexDetailTitle').textContent, desc:document.getElementById('codexDetailDesc').textContent })""")
+            check("codex: card opens a detail page", codex_detail["open"] and "Transperth" in codex_detail["title"] and len(codex_detail["desc"]) > 4, str(codex_detail))
+            js_click(page, '[data-close="codexDetailModal"]')
+            page.wait_for_timeout(100)
             js_click(page, '[data-close="codexModal"]')
             page.wait_for_timeout(120)
             check("codex: closes back to menu", page.evaluate("() => document.getElementById('codexModal').classList.contains('hidden')"))
@@ -183,6 +189,13 @@ def main():
                 "() => ({cine: !document.getElementById('cinematic').classList.contains('hidden'), hud: !document.getElementById('hud').classList.contains('hidden')})"
             )
             check("intro: cinematic ended, HUD restored", not intro_state["cine"] and intro_state["hud"], str(intro_state))
+            tutorial = page.evaluate("""() => ({ open:!document.getElementById('tutorialPanel').classList.contains('hidden'), title:document.getElementById('tutorialTitle').textContent, count:document.getElementById('tutorialCount').textContent })""")
+            check("tutorial: first run starts with a guided step", tutorial["open"] and "W" in tutorial["title"] and "1 / 4" in tutorial["count"], str(tutorial))
+            for _ in range(4):
+                page.evaluate("document.getElementById('tutorialNextBtn').click()")
+                page.wait_for_timeout(40)
+            tutorial_done = page.evaluate("""() => ({ hidden:document.getElementById('tutorialPanel').classList.contains('hidden'), seen:!!localStorage.getItem('akiyama-tutorial-v2') })""")
+            check("tutorial: four steps dismiss and persist", tutorial_done["hidden"] and tutorial_done["seen"], str(tutorial_done))
             page.wait_for_function("document.body.dataset.trainModel === 'transperth'", timeout=45000)
             high_spec = page.evaluate("""() => {
               const t = window.__TRAIN_DEV__.train;
@@ -455,8 +468,8 @@ def main():
             check("branch: signals and branch freight train", branch_life["signals"] >= 3 and branch_life["train"] and branch_life["moved"], str(branch_life))
             branch_drive = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('branch'); g.startGame(); const r=g.train.route; const before=g.train.state.s; g.handleTouchAction('tractionUp'); g.update(2.0); return {mode:g.branchMode, length:r.length, before, after:g.train.state.s, speed:g.train.speedKmh, lineMode:g.ui.lineMode, dots:g.ui.stationDots?.length??0, labels:g.ui.stationDots?.map((dot)=>dot.station.name)??[]}; }""")
             check("branch: player train enters branch mode", branch_drive["mode"] and branch_drive["length"] > 300 and branch_drive["after"] > branch_drive["before"] and branch_drive["lineMode"] == "branch" and branch_drive["dots"] == 2 and "矿口" in branch_drive["labels"], str(branch_drive))
-            branch_task = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('branch'); g.startGame(); const t=g.branchTask; g.train.state.s=t.targetS; g.train.state.v=0; g.update(0.1); return {complete:!!t.complete, score:t.result?.score ?? 0, credits:g.career.credits, ach:g.achievements.has('branch_runner')}; }""")
-            check("branch: mine-stop task completes and pays", branch_task["complete"] and branch_task["score"] > 0 and branch_task["credits"] >= 150 and branch_task["ach"], str(branch_task))
+            branch_task = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('branch'); g.startGame(); const t=g.branchTask; g.train.state.s=t.targetS; g.train.state.v=0; g.update(0.1); g.update((t.cargo?.unloadSec ?? 6) + 0.2); return {complete:!!t.complete, score:t.result?.score ?? 0, credits:g.career.credits, ach:g.achievements.has('branch_runner'), cargo:t.cargo?.name, planned:t.plannedSec, delta:t.result?.delta}; }""")
+            check("branch: mine-stop task completes and pays", branch_task["complete"] and branch_task["score"] > 0 and branch_task["credits"] >= 150 and branch_task["ach"] and branch_task["cargo"] and branch_task["planned"] >= 45, str(branch_task))
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")
             junction = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.s=g.world.branch.startS; g.train.state.v=0; g.update(0.1); const near=g.junctionAvailable(); const entered=g.tryBranchJunction(); const inBranch=g.branchMode; g.train.state.s=0; g.train.state.v=0; const left=g.tryBranchJunction(); return {near, entered, inBranch, left, back:g.branchMode, s:g.train.state.s, start:g.world.branch.startS, lineMode:g.ui.lineMode}; }""")
             check("branch: junction switches into and out of the branch", junction["near"] and junction["entered"] and junction["inBranch"] and junction["left"] and not junction["back"] and abs(junction["s"] - junction["start"]) < 2 and junction["lineMode"] == "main", str(junction))

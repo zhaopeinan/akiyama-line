@@ -122,6 +122,10 @@
     <!-- 驾驶 HUD -->
     <div id="hud" class="hud hidden">
       <button id="junctionBtn" class="hud-junction hidden" type="button">进入支线</button>
+      <div id="tutorialPanel" class="tutorial-panel glass hidden" role="dialog" aria-live="polite">
+        <div><span id="tutorialCount">新手 1 / 4</span><b id="tutorialTitle"></b><p id="tutorialText"></p></div>
+        <div class="tutorial-actions"><button id="tutorialNextBtn" class="btn primary small" type="button">下一步</button><button id="tutorialSkipBtn" class="btn ghost small" type="button">跳过</button></div>
+      </div>
       <div class="hud-top">
         <div class="line-card glass">
           <div class="line-head">
@@ -502,6 +506,19 @@
         <div class="achievement-progress"><span>已记录</span><b id="codexProgress">0 / 0</b><div class="achievement-bar"><i id="codexBar"></i></div></div>
         <div id="codexList" class="codex-grid"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="codexModal">返回</button></div>
+      </div>
+    </div>
+
+    <!-- 图鉴详情 -->
+    <div id="codexDetailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="codexDetailTitle">
+      <div class="modal-panel codex-detail-panel">
+        <div class="modal-head">
+          <div><span class="modal-eyebrow" id="codexDetailTag">ARCHIVE</span><h2 id="codexDetailTitle">图鉴条目</h2></div>
+          <button class="modal-close" data-close="codexDetailModal" aria-label="关闭">×</button>
+        </div>
+        <p id="codexDetailDesc" class="pause-sub"></p>
+        <p id="codexDetailHint" class="codex-detail-hint"></p>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="codexDetailModal">返回图鉴</button></div>
       </div>
     </div>
 
