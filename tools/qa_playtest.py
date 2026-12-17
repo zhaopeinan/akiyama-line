@@ -418,6 +418,8 @@ def main():
             check("freight: container stacks and floodlights", freight_yard["containers"] >= 12 and freight_yard["lights"] >= 3, str(freight_yard))
             yard_detail = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {marks:w.freightDockMarkCount??0, bollards:w.freightBollardCount??0, fence:w.freightFenceCount??0}; }""")
             check("freight: dock markings, bollards and fence", yard_detail["marks"] >= 5 and yard_detail["bollards"] >= 8 and yard_detail["fence"] >= 9, str(yard_detail))
+            yard_staff = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; return {forklifts:w.freightForkliftCount??0, workers:w.freightWorkerCount??0, sign:!!w.freightYardSign}; }""")
+            check("freight: forklifts, dock workers and yard sign", yard_staff["forklifts"] >= 2 and yard_staff["workers"] >= 3 and yard_staff["sign"], str(yard_staff))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabDoors !== undefined", timeout=20000)
             fab_door = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabDoors?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabDoorAssetMissing})""")
             check("station: optional Fab entrance doors load or fall back", fab_door["count"] >= 6 or fab_door["missing"], str(fab_door))

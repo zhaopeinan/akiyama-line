@@ -1170,6 +1170,7 @@ export class World {
     });
     const dark = new THREE.MeshStandardMaterial({ color: 0x414a49, roughness: 0.6, metalness: 0.3 });
     const yellow = new THREE.MeshStandardMaterial({ color: 0xd7a93f, roughness: 0.55, metalness: 0.25 });
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1c2224, roughness: 0.9, metalness: 0.1 });
     const warehouseS = station.stopS - 128;
     const warehouseP = this.route.offsetAt(warehouseS, -18, 2.7, new THREE.Vector3());
     const warehouse = new THREE.Mesh(new THREE.BoxGeometry(10, 5.4, 24), concrete);
@@ -1231,6 +1232,83 @@ export class World {
       }
       this.freightFenceCount++;
     }
+    this.freightForkliftCount = 0;
+    for (const [sOffset, lateral] of [[34, -10.2], [58, -13.4]]) {
+      const fs = warehouseS + sOffset;
+      const fp = this.route.offsetAt(fs, lateral, 0.55, new THREE.Vector3());
+      const forklift = new THREE.Group();
+      forklift.position.copy(fp);
+      forklift.quaternion.copy(basisQuaternion(this.route, fs, true));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 1.65), yellow);
+      body.position.y = 0.52;
+      forklift.add(body);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.85, 0.72), dark);
+      cab.position.set(0, 1.18, -0.18);
+      forklift.add(cab);
+      const mast = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 0.12), dark);
+      mast.position.set(0, 1.02, 0.95);
+      forklift.add(mast);
+      for (const x of [-0.28, 0.28]) {
+        const fork = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.0), dark);
+        fork.position.set(x, 0.25, 1.35);
+        forklift.add(fork);
+      }
+      for (const [x, z] of [[-0.55, -0.5], [0.55, -0.5], [-0.55, 0.5], [0.55, 0.5]]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 10), rubberMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.24, z);
+        forklift.add(wheel);
+      }
+      forklift.traverse((object) => { if (object.isMesh) object.castShadow = true; });
+      group.add(forklift);
+      this.freightForkliftCount++;
+    }
+    this.freightWorkerCount = 0;
+    for (const [sOffset, lateral, vest] of [[48, -9.4, 0xe0b23c], [62, -12.3, 0xd75a37], [76, -9.8, 0xe0b23c]]) {
+      const ws = warehouseS + sOffset;
+      const wp = this.route.offsetAt(ws, lateral, 0.6, new THREE.Vector3());
+      const worker = new THREE.Group();
+      worker.position.copy(wp);
+      worker.quaternion.copy(basisQuaternion(this.route, ws, true));
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.5, 6), dark);
+      legs.position.y = 0.25;
+      worker.add(legs);
+      const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.24), new THREE.MeshStandardMaterial({ color: vest, roughness: 0.8 }));
+      vestMesh.position.y = 0.72;
+      worker.add(vestMesh);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0xc7a58a, roughness: 0.9 }));
+      head.position.y = 1.08;
+      worker.add(head);
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.5), yellow);
+      helmet.position.y = 1.15;
+      worker.add(helmet);
+      group.add(worker);
+      this.freightWorkerCount++;
+    }
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 512;
+    signCanvas.height = 128;
+    const sctx = signCanvas.getContext('2d');
+    sctx.fillStyle = '#20302f';
+    sctx.fillRect(0, 0, 512, 128);
+    sctx.strokeStyle = '#d7a93f';
+    sctx.lineWidth = 5;
+    sctx.strokeRect(5, 5, 502, 118);
+    sctx.fillStyle = '#f4e8d2';
+    sctx.font = 'bold 42px serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('松谷货场', 256, 58);
+    sctx.font = 'bold 22px sans-serif';
+    sctx.fillStyle = '#d7a93f';
+    sctx.fillText('SONGGU FREIGHT YARD', 256, 94);
+    const signTexture = new THREE.CanvasTexture(signCanvas);
+    signTexture.colorSpace = THREE.SRGBColorSpace;
+    const yardSign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }));
+    yardSign.position.copy(this.route.offsetAt(warehouseS - 3, -12.8, 4.6, new THREE.Vector3()));
+    yardSign.quaternion.copy(basisQuaternion(this.route, warehouseS - 3, true));
+    yardSign.rotateY(Math.PI / 2);
+    group.add(yardSign);
+    this.freightYardSign = yardSign;
     const colors = [0x7b4a37, 0x3e6975, 0x5f6a45, 0x8a6a35, 0x6b3c4d, 0x4c5b65];
     const containerGeo = new THREE.BoxGeometry(2.45, 2.6, 6.1);
     const containerMat = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.25 });
