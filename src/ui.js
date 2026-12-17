@@ -212,6 +212,8 @@ export class UI {
   buildLineMap() {
     const map = $('lineMap');
     if (!map) return;
+    this.lineMode = 'main';
+    this.lineLength = this.route.length;
     map.innerHTML = '';
     const L = this.route.length;
     const track = document.createElement('div');
@@ -250,6 +252,48 @@ export class UI {
     train.className = 'train-dot';
     map.appendChild(train);
     this.trainDot = train;
+  }
+
+  buildBranchLineMap(branch) {
+    const map = $('lineMap');
+    if (!map || !branch) return;
+    this.lineMode = 'branch';
+    this.lineLength = branch.length;
+    map.innerHTML = '';
+    const track = document.createElement('div');
+    track.className = 'line-track';
+    const fill = document.createElement('i');
+    track.appendChild(fill);
+    map.appendChild(track);
+    this.lineFill = fill;
+    this.stationDots = [];
+    for (const station of [
+      { key: 'songgu', name: '松谷', stopS: 0, index: 0 },
+      { key: 'branch-mine', name: '矿口', stopS: branch.length, index: 1 },
+    ]) {
+      const el = document.createElement('div');
+      el.className = 'line-station';
+      el.style.left = `${(station.stopS / branch.length) * 100}%`;
+      el.dataset.station = station.index;
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      el.appendChild(dot);
+      const label = document.createElement('div');
+      label.className = 'tick';
+      label.textContent = station.name;
+      el.appendChild(label);
+      map.appendChild(el);
+      this.stationDots.push({ el, station });
+    }
+    const train = document.createElement('div');
+    train.className = 'train-dot';
+    map.appendChild(train);
+    this.trainDot = train;
+  }
+
+  setLineMap(mode, branch = null) {
+    if (mode === 'branch') this.buildBranchLineMap(branch);
+    else this.buildLineMap();
   }
 
   buildNotches() {
@@ -977,8 +1021,9 @@ export class UI {
         $('careerShiftPlan').textContent = cs.plan?.join(' → ') ?? '';
       }
     }
-    if (this.trainDot) this.trainDot.style.left = `${(data.s / this.route.length) * 100}%`;
-    if (this.lineFill) this.lineFill.style.width = `${(data.s / this.route.length) * 100}%`;
+    const lineLength = this.lineLength ?? this.route.length;
+    if (this.trainDot) this.trainDot.style.left = `${(data.s / lineLength) * 100}%`;
+    if (this.lineFill) this.lineFill.style.width = `${(data.s / lineLength) * 100}%`;
     for (const dot of this.stationDots) {
       const isNext = data.nextStation && dot.station.key === data.nextStation.key;
       const passed = data.passedStationKeys?.has(dot.station.key);

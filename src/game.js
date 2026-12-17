@@ -432,6 +432,7 @@ export class Game {
 
   startGame({ keepCareerShift = false, campaign = null } = {}) {
     this.branchMode = this.scenario?.type === 'branch';
+    this.ui.setLineMap?.(this.branchMode ? 'branch' : 'main', this.world.branch);
     this.train.route = this.branchMode ? this.world.branch.asRoute() : this.route;
     if (this.world.branch?.branchTrain) this.world.branch.branchTrain.visible = !this.branchMode;
     if (!keepCareerShift) this.clearCareerShift();
@@ -1524,6 +1525,7 @@ export class Game {
       this.train.state.s = this.world.branch.startS;
       this.branchMode = false;
       this.branchTask = null;
+      this.ui.setLineMap?.('main');
       this.targetStation = this.route.stations[5] ?? this.route.stations[0];
       this.targetIndex = this.targetStation.index;
       this.world.branch.branchTrain.visible = true;
@@ -1538,6 +1540,7 @@ export class Game {
     this.train.route = this.world.branch.asRoute();
     this.train.state.s = 0.5;
     this.branchMode = true;
+    this.ui.setLineMap?.('branch', this.world.branch);
     this.unlockCodex('line-branch');
     this.unlockCodex('vehicle-branch');
     this.branchTask = {
@@ -1558,6 +1561,7 @@ export class Game {
   }
 
   startBranchMode() {
+    this.ui.setLineMap?.('branch', this.world.branch);
     this.unlockCodex('line-branch');
     this.unlockCodex('vehicle-branch');
     this.stopSequence = [];
@@ -1595,7 +1599,7 @@ export class Game {
       speedKmh: this.train.speedKmh,
       limit: 40,
       nextLimit: null,
-      nextStation: this.branchTask ? { name: '矿口', stopS: this.branchTask.targetS } : null,
+      nextStation: this.branchTask ? { name: '矿口', key: 'branch-mine', stopS: this.branchTask.targetS } : null,
       platform: null,
       nextStationDistance: this.branchTask ? Math.max(0, this.branchTask.targetS - st.s) : Math.max(0, route.length - st.s),
       signal: { aspect: 'green', distance: 0 },
