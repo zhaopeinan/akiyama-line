@@ -187,6 +187,13 @@ const SCENARIOS = {
     departStart: 'pa_depart_0',
     departFiles: { 0: 'pa_depart_0', 1: 'pa_depart_1', 2: 'pa_depart_2', 3: 'pa_depart_3', 4: 'pa_depart_4', 5: 'pa_depart_5' },
   },
+  branch: {
+    id: 'branch', type: 'branch', name: '松谷支线', stops: [], speedFactor: 1, rain: false, night: false,
+    clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 0,
+    intro: '松谷—矿口支线 · 单线试驾 · 终点前注意车挡',
+    departStart: null,
+    departFiles: {},
+  },
   shunt: {
     id: 'shunt', type: 'shunt', name: '松谷调车', stops: [5], speedFactor: 1, rain: false, night: false,
     clockBase: 16 * 3600 + 20 * 60, timeLabel: '16:20', demandFactor: 0,
@@ -390,6 +397,9 @@ export class Game {
   }
 
   startGame({ keepCareerShift = false, campaign = null } = {}) {
+    this.branchMode = this.scenario?.type === 'branch';
+    this.train.route = this.branchMode ? this.world.branch.asRoute() : this.route;
+    if (this.world.branch?.branchTrain) this.world.branch.branchTrain.visible = !this.branchMode;
     if (!keepCareerShift) this.clearCareerShift();
     this.campaignLevel = campaign?.level ?? null;
     this.campaignIndex = campaign?.index ?? -1;
@@ -436,8 +446,12 @@ export class Game {
 
     this.resetLapState();
     const startStation = this.route.stations[this.scenario.startIndex ?? 0] ?? this.route.stations[0];
-    this.train.reset({ s: startStation.stopS, doorsOpen: false, speed: 0 });
+    this.train.reset({ s: this.branchMode ? 12 : startStation.stopS, doorsOpen: false, speed: 0 });
     this.mode = 'running';
+    if (this.branchMode) {
+      this.startBranchMode();
+      return;
+    }
     if (this.scenario.type === 'shunt') {
       this.startShuntMode();
       return;
@@ -1452,6 +1466,56 @@ export class Game {
       rankBonus,
       failed,
       shift: shiftInfo,
+    };
+  }
+
+  startBranchMode() {
+    this.stopSequence = [];
+    this.targetStation = null;
+    this.targetIndex = 0;
+    this.targetArrival = null;
+    this.scheduleArrivals = [];
+    this.doorsMinDwell = 0;
+    this.dwellTime = 0;
+    this.lastBranchHud = -1;
+    this.ui.hideDoors();
+    this.ui.showHud();
+    this.ui.setScenario('branch');
+    this.ui.toast('松谷支线试驾 · 单线至矿口 · 终点车挡前停车', 'info', 5200);
+    this.updateBranchHud();
+  }
+
+  updateBranchHud() {
+    this.ui.updateHud(this.branchHudData());
+  }
+
+  branchHudData() {
+    const route = this.train.route;
+    const st = this.train.state;
+    return {
+      clock: this.clockBase + this.clockElapsed,
+      s: st.s,
+      speedKmh: this.train.speedKmh,
+      limit: 40,
+      nextLimit: null,
+      nextStation: null,
+      platform: null,
+      nextStationDistance: Math.max(0, route.length - st.s),
+      signal: { aspect: 'green', distance: 0 },
+      grade: route.gradeAt(st.s),
+      tractiveForce: st.tractiveForce,
+      tractionNotch: st.tractionNotch,
+      brakeNotch: st.brakeNotch,
+      brakeDecel: st.brakeDecel,
+      emergency: st.emergency,
+      doorsOpen: st.doorsOpen,
+      brakePipe: st.brakePipe,
+      brakeCylinder: st.brakeCylinder,
+      score: 0,
+      scheduleDelta: null,
+      passedStationKeys: new Set(),
+      careerShift: null,
+      safety: '支线 ATP',
     };
   }
 
@@ -3119,6 +3183,15 @@ export class Game {
   }
 
   update(dt) {
+    if (this.branchMode && (this.mode === 'running' || this.mode === 'doors')) {
+      this.clockElapsed += dt;
+      this.train.update(dt);
+      if (this.clockElapsed - (this.lastBranchHud ?? -1) > 0.25) {
+        this.lastBranchHud = this.clockElapsed;
+        this.updateBranchHud();
+      }
+      return;
+    }
     if (this.mode === 'running' || this.mode === 'doors') {
       this.clockElapsed += dt;
       const tractionCut = this.clockElapsed < (this.tractionCutUntil ?? 0);

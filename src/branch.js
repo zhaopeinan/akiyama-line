@@ -34,7 +34,10 @@ export class BranchLine {
     this.#buildSignals();
     this.#buildTrain();
     this.#buildTerminus();
+    this.route = new BranchRoute(this);
   }
+
+  asRoute() { return this.route; }
 
   #buildSignals() {
     this.signalCount = 0;
@@ -101,7 +104,7 @@ export class BranchLine {
   }
 
   #buildBallast() {
-    const segments = 140;
+    const segments = 80;
     const positions = [];
     const uvs = [];
     const indices = [];
@@ -138,7 +141,7 @@ export class BranchLine {
     const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa1a2, roughness: 0.34, metalness: 0.9 });
     for (const side of [-0.7175, 0.7175]) {
       const railPoints = [];
-      for (let i = 0; i <= 140; i++) {
+      for (let i = 0; i <= 80; i++) {
         const t = i / 140;
         const p = this.curve.getPointAt(t);
         const tangent = this.curve.getTangentAt(t).normalize();
@@ -146,7 +149,7 @@ export class BranchLine {
         railPoints.push(p.clone().addScaledVector(right, side).setY(p.y + 0.16));
       }
       const railCurve = new THREE.CatmullRomCurve3(railPoints, false, 'catmullrom', 0.5);
-      const rail = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 180, 0.065, 6, false), railMat);
+      const rail = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 72, 0.065, 4, false), railMat);
       rail.castShadow = true;
       this.group.add(rail);
       this.railMeshes.push(rail);
@@ -154,7 +157,7 @@ export class BranchLine {
   }
 
   #buildSleepers() {
-    const spacing = 0.7;
+    const spacing = 1.1;
     const count = Math.floor(this.length / spacing);
     this.sleeperCount = count;
     this.sleepers = new THREE.InstancedMesh(
@@ -251,4 +254,63 @@ export class BranchLine {
     this.group.add(group);
     this.terminusShed = shed;
   }
+}
+
+export class BranchRoute {
+  constructor(branch) {
+    this.branch = branch;
+    this.length = branch.length;
+    this.stations = [{ key: 'branch-mine', name: '矿口', en: 'MINE', stopS: branch.length - 28, index: 0 }];
+    this.speedSegments = [];
+    this.signals = [];
+    this.limitBoards = [];
+    this.tunnel = { startS: Infinity, endS: -Infinity };
+  }
+
+  wrapS(s) { return Math.max(0, Math.min(this.length, s)); }
+  ahead(from, to) { return to - from; }
+  signedDelta(a, b) { return a - b; }
+  pointAt(s, out = new THREE.Vector3()) {
+    return this.branch.curve.getPointAt(this.wrapS(s) / this.length, out);
+  }
+  tangentAt(s, out = new THREE.Vector3()) {
+    return this.branch.curve.getTangentAt(Math.min(0.9999, this.wrapS(s) / this.length), out).normalize();
+  }
+  rightAt(s, out = new THREE.Vector3()) {
+    return out.crossVectors(UP, this.tangentAt(s, out)).normalize();
+  }
+  offsetAt(s, lateral, vertical, out = new THREE.Vector3()) {
+    this.pointAt(s, out);
+    const right = this.rightAt(s, new THREE.Vector3());
+    out.addScaledVector(right, lateral);
+    out.y += vertical;
+    return out;
+  }
+  gradeAt(s) {
+    const d = 4;
+    const a = this.pointAt(this.wrapS(s - d), new THREE.Vector3());
+    const b = this.pointAt(this.wrapS(s + d), new THREE.Vector3());
+    return ((b.y - a.y) / (d * 2)) * 1000;
+  }
+  curvatureAt(s) {
+    const d = 6;
+    const t0 = this.tangentAt(this.wrapS(s - d), new THREE.Vector3());
+    const t1 = this.tangentAt(this.wrapS(s + d), new THREE.Vector3());
+    let dy = Math.atan2(t1.x, t1.z) - Math.atan2(t0.x, t0.z);
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    return dy / (d * 2);
+  }
+  frameAt(s, out = {}) {
+    const pos = this.pointAt(s, out.position || (out.position = new THREE.Vector3()));
+    const forward = this.tangentAt(s, out.forward || (out.forward = new THREE.Vector3()));
+    const right = out.right || (out.right = new THREE.Vector3());
+    right.crossVectors(UP, forward).normalize();
+    const up = out.up || (out.up = new THREE.Vector3());
+    up.crossVectors(forward, right).normalize();
+    out.s = this.wrapS(s);
+    return out;
+  }
+  tunnelFactor() { return 1; }
+  isInTunnel() { return false; }
 }
