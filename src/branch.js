@@ -135,6 +135,46 @@ export class BranchLine {
     const buffer = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, 0.5), new THREE.MeshStandardMaterial({ color: 0xb23a2e, roughness: 0.7 }));
     buffer.position.set(0, 0.9, 1);
     group.add(buffer);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.18, 14), dark);
+    canopy.position.set(3.3, 4.05, 8);
+    canopy.castShadow = true;
+    group.add(canopy);
+    this.terminusCanopy = canopy;
+    this.terminusLampCount = 0;
+    for (const z of [3, 8, 13]) {
+      for (const x of [1.4, 5.2]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.0, 7), dark);
+        post.position.set(x, 2.0, z);
+        group.add(post);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd79a, toneMapped: false }));
+        lamp.position.set(x, 3.95, z);
+        group.add(lamp);
+        this.terminusLampCount++;
+      }
+    }
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 512;
+    signCanvas.height = 128;
+    const sctx = signCanvas.getContext('2d');
+    sctx.fillStyle = '#172326';
+    sctx.fillRect(0, 0, 512, 128);
+    sctx.strokeStyle = '#d8a94a';
+    sctx.lineWidth = 4;
+    sctx.strokeRect(5, 5, 502, 118);
+    sctx.fillStyle = '#f4e8d2';
+    sctx.font = 'bold 42px serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('松谷支线', 256, 60);
+    sctx.fillStyle = '#d8a94a';
+    sctx.font = 'bold 22px sans-serif';
+    sctx.fillText('SONGGU BRANCH · MINE', 256, 96);
+    const signTexture = new THREE.CanvasTexture(signCanvas);
+    signTexture.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }));
+    sign.position.set(3.3, 2.75, 2.4);
+    sign.rotation.y = Math.PI;
+    group.add(sign);
+    this.terminusSign = sign;
     const portal = new THREE.Mesh(new THREE.BoxGeometry(7, 5.5, 1.2), new THREE.MeshStandardMaterial({ color: 0x3b3934, roughness: 0.95 }));
     portal.position.set(-2.5, 2.75, 18);
     group.add(portal);
