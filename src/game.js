@@ -408,6 +408,7 @@ export class Game {
       onShuntUnload: () => this.unloadFreight(),
       onJunction: () => this.tryBranchJunction(),
       onTutorialNext: () => this.nextTutorial(),
+      onTutorialGuide: () => this.showTutorialGuide(),
       onTutorialSkip: () => this.finishTutorial(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onCustom: () => this.openCustom(),
@@ -1639,6 +1640,13 @@ export class Game {
       junction: this.branchMode && st.s < 22 && st.v < 1.5,
       junctionLabel: '返回主线',
     };
+  }
+
+  showTutorialGuide() {
+    this.ui.showCoach?.({
+      onStart: () => { this.ui.hideCoach?.(); this.startGame(); },
+      onSkip: () => { this.ui.hideCoach?.(); },
+    });
   }
 
   maybeStartTutorial() {

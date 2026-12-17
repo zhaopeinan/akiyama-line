@@ -124,6 +124,7 @@ export class UI {
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('codexBtn')?.addEventListener('click', () => callbacks.onCodex?.());
+    $('tutorialBtn')?.addEventListener('click', () => callbacks.onTutorialGuide?.());
     document.querySelectorAll('[data-achievement-filter]').forEach((button) => button.addEventListener('click', () => this.filterAchievements(button.dataset.achievementFilter)));
     $('morePlayBtn')?.addEventListener('click', () => { const extra=$('scenarioExtra'); const open=extra?.classList.toggle('hidden') === false; const btn=$('morePlayBtn'); if (btn) { btn.textContent = open ? '收起玩法 ▴' : '更多玩法 ▾'; btn.setAttribute('aria-expanded', String(open)); } });
     $('codexFactBtn')?.addEventListener('click', () => callbacks.onCodex?.());

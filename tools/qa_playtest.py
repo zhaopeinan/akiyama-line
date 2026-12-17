@@ -106,6 +106,12 @@ def main():
             check("menu: mode selector trims the scenario list", menu_modes["modes"] == 3 and menu_modes["visible"] == 2, str(menu_modes))
             guide = page.evaluate("""() => ({ guide:document.querySelectorAll('.menu-guide span').length, extraHidden:document.getElementById('scenarioExtra')?.classList.contains('hidden') })""")
             check("menu: three-step guide and collapsed advanced actions", guide["guide"] == 3 and guide["extraHidden"], str(guide))
+            js_click(page, "#tutorialBtn")
+            page.wait_for_timeout(120)
+            coach = page.evaluate("""() => ({ open:!document.getElementById('coachModal').classList.contains('hidden'), steps:document.querySelectorAll('#coachModal .coach-steps > div').length, title:document.getElementById('coachTitle').textContent })""")
+            check("menu: new-player guide can be reopened", coach["open"] and coach["steps"] == 4 and "四件事" in coach["title"], str(coach))
+            js_click(page, "#coachSkipBtn")
+            page.wait_for_timeout(80)
             js_click(page, "#morePlayBtn")
             page.wait_for_timeout(80)
             more_open = page.evaluate("() => !document.getElementById('scenarioExtra').classList.contains('hidden')")
@@ -1178,7 +1184,7 @@ def main():
             check("P0: abandoning shift starts single service", abandon_state["mode"] == "running" and abandon_state["shift"] is None, str(abandon_state))
 
             coach = page.evaluate("""() => { const ui=window.__TRAIN_DEV__.game.ui; ui.showCoach({onStart:()=>{}, onSkip:()=>{}}); const result={visible:!document.getElementById('coachModal').classList.contains('hidden'), steps:document.querySelectorAll('.coach-steps > div').length, text:document.getElementById('coachModal').textContent}; ui.hideCoach(); return result; }""")
-            check("onboarding: coach explains starting, stopping and doors", coach["visible"] and coach["steps"] == 3 and "起步" in coach["text"] and "停车" in coach["text"] and "开门" in coach["text"], str(coach))
+            check("onboarding: coach explains starting, stopping and doors", coach["visible"] and coach["steps"] == 4 and "起步" in coach["text"] and "信号" in coach["text"] and "停车" in coach["text"] and "开门" in coach["text"], str(coach))
 
             select = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const data=g.campaignUiData(); g.ui.showCampaign(data); return {count:data.levels.length, unlocked:data.unlocked, first:data.levels[0].title, secondLocked:!data.levels[1].unlocked, modal:!document.getElementById('campaignModal').classList.contains('hidden')}; }""")
             check("campaign: ten ordered levels with locks", select["count"] == 10 and select["unlocked"] == 1 and select["first"] == "初次发车" and select["secondLocked"] and select["modal"], str(select))
