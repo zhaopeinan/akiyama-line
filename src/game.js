@@ -341,6 +341,10 @@ export class Game {
     this.targetArrival = null;
     this.arrivalDelta = null;
     this.stationResults = [];
+    this.combo = 0;
+    this.bestCombo = 0;
+    this.comboOverspeed = 0;
+    this.comboEmergency = 0;
     this.incidentHistory = [];
     this.apologyBonus = 0;
     this.apologyCooldownUntil = 0;
@@ -2610,11 +2614,20 @@ export class Game {
     this.world.setAlightingDemand?.(station.index, alighting);
     this.passengersServed += boarding;
     const passengerScore = satisfaction;
-    const stationScore = clamp(
+    const cleanCombo = absErr <= 1.2 && absPunc <= 45 &&
+      this.overspeedEvents === (this.comboOverspeed ?? 0) &&
+      this.emergencyCount === (this.comboEmergency ?? 0);
+    this.combo = cleanCombo ? (this.combo ?? 0) + 1 : 0;
+    this.bestCombo = Math.max(this.bestCombo ?? 0, this.combo);
+    this.comboOverspeed = this.overspeedEvents;
+    this.comboEmergency = this.emergencyCount;
+    const comboBonus = Math.min(15, Math.max(0, this.combo - 1) * 3);
+    let stationScore = clamp(
       (Number.isFinite(stopScore) ? stopScore : 0) * 0.35 +
       (Number.isFinite(puncScore) ? puncScore : 0) * 0.35 +
       passengerScore * 0.30 -
-      (Number.isFinite(penalties) ? penalties : 0),
+      (Number.isFinite(penalties) ? penalties : 0) +
+      comboBonus,
       0, 100
     );
 
@@ -2629,6 +2642,7 @@ export class Game {
       puncScore,
       penalties,
       score: stationScore,
+      combo: this.combo,
       overspeedEvents: this.overspeedEvents,
       overspeedTime: this.overspeedTime,
       emergencyCount: this.emergencyCount,
@@ -2659,8 +2673,9 @@ export class Game {
     this.stopCueStage = 0;
     this.showDoorsPanel();
     this.scheduleAnnouncement(`${station.name}站到了。请从左侧车门下车，注意站台间隙。`, 900, `pa_arrive_${station.index}`);
+    const comboText = this.combo >= 2 ? ` · 连击 ×${this.combo}` : '';
     this.ui.toast(
-      `停车 ${stopError >= 0 ? '+' : ''}${stopError.toFixed(1)} m · 准点 ${punc >= 0 ? '+' : ''}${Math.round(punc)} s · 本站 ${Math.round(stationScore)} 分`,
+      `停车 ${stopError >= 0 ? '+' : ''}${stopError.toFixed(1)} m · 准点 ${punc >= 0 ? '+' : ''}${Math.round(punc)} s · 本站 ${Math.round(stationScore)} 分${comboText}`,
       absErr <= 2 && absPunc <= 20 ? 'good' : absErr <= 5 ? 'warn' : 'bad',
       4200
     );
@@ -3620,6 +3635,7 @@ export class Game {
       tractionNotch: st.tractionNotch,
       brakeNotch: st.brakeNotch,
       reverser: st.reverser,
+      combo: this.combo ?? 0,
       emergency: st.emergency,
       doorsOpen: st.doorsOpen,
       safety: st.emergency ? '紧急制动' : this.clockElapsed < (this.tractionCutUntil ?? 0) ? '接触网失电' : this.clockElapsed < (this.derateUntil ?? 0) ? '功率受限' : this.atpBraking ? 'ATP 制动' : 'ATP 监控',
@@ -3704,6 +3720,7 @@ export class Game {
       tractionNotch: st.tractionNotch,
       brakeNotch: st.brakeNotch,
       reverser: st.reverser,
+      combo: this.combo ?? 0,
       emergency: st.emergency,
       doorsOpen: st.doorsOpen,
       brakePipe: Number(st.brakePipe.toFixed(0)),

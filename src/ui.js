@@ -1089,6 +1089,12 @@ export class UI {
     if ($('speedLimitMark')) $('speedLimitMark').style.left = `${Math.min(100, (limit / TRAIN.maxSpeedKmh) * 100)}%`;
     if ($('gradeText')) $('gradeText').textContent = `坡度 ${signed(data.grade, 1)}‰`;
     if ($('teText')) $('teText').textContent = `牵引力 ${Math.round(data.tractiveForce / 1000)} kN`;
+    if ($('comboBadge')) {
+      const combo = Number(data.combo ?? 0);
+      $('comboBadge').textContent = `连击 ×${combo}`;
+      $('comboBadge').classList.toggle('hidden', combo < 1);
+      $('comboBadge').classList.toggle('hot', combo >= 3);
+    }
 
     // 档位
     if ($('tractionNotch')) $('tractionNotch').textContent = String(data.tractionNotch);
