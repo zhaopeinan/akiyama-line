@@ -1485,7 +1485,10 @@ export class Game {
       freightContract: { label: `${cargo.name} · 完好送达（货损 ≤ ${cargo.damageLimit}% 且用时 ≤ 240 秒）`, bonus: cargo.bonus, penalty: cargo.penalty },
       impactPenalty: 0,
       coupled: false,
-      loadDuration: cargo.loadSec ?? 8,
+      dock: (this.shuntCargoIndex % 2) + 1,
+      queue: (this.shuntCargoIndex + 2) % 3,
+      craneBusy: false,
+      loadDuration: (cargo.loadSec ?? 8) + ((this.shuntCargoIndex + 2) % 3) * 1.5,
       unloadDuration: cargo.unloadSec ?? 6,
       loading: false,
       loadProgress: 0,
@@ -1553,6 +1556,9 @@ export class Game {
       unloadDuration: s.unloadDuration ?? 6,
       unloaded: !!s.unloaded,
       canUnload: !!s.loaded && !s.unloading && !s.unloaded && this.train.state.v < 0.3,
+      dock: s.dock ?? 1,
+      queue: s.queue ?? 0,
+      craneBusy: !!s.craneBusy,
       baseFreight: s.cargo?.bonus ?? 0,
       loadBonus: s.loadingBonus ?? 0,
       unloadBonus: s.unloadingBonus ?? 0,
@@ -1570,6 +1576,7 @@ export class Game {
       this.world.animateFreightLoading?.(Math.min(1, s.loadProgress / (s.loadDuration ?? 8)));
       if (s.loadProgress >= (s.loadDuration ?? 8)) {
         s.loading = false;
+        s.craneBusy = false;
         s.loaded = true;
         s.loadingBonus = 80;
         s.freightContract.bonus = (s.freightContract.bonus ?? 0) + s.loadingBonus;
@@ -1581,6 +1588,7 @@ export class Game {
       this.world.animateFreightLoading?.(Math.max(0, 1 - s.unloadProgress / (s.unloadDuration ?? 6)));
       if (s.unloadProgress >= (s.unloadDuration ?? 6)) {
         s.unloading = false;
+        s.craneBusy = false;
         s.unloaded = true;
         s.unloadingBonus = 120;
         s.freightContract.bonus = (s.freightContract.bonus ?? 0) + s.unloadingBonus;
@@ -1659,6 +1667,7 @@ export class Game {
       return false;
     }
     s.loading = true;
+    s.craneBusy = true;
     s.loadProgress = 0;
     this.ui.toast(`开始装货 · ${s.cargo?.name ?? '货物'} · 约 ${s.loadDuration ?? 8} 秒`, 'info', 3200);
     this.ui.updateShuntPanel?.(this.shuntPanelData());
@@ -1673,6 +1682,7 @@ export class Game {
       return false;
     }
     s.unloading = true;
+    s.craneBusy = true;
     s.unloadProgress = 0;
     this.ui.toast(`开始卸货交付 · 约 ${s.unloadDuration ?? 6} 秒`, 'info', 3000);
     this.ui.updateShuntPanel?.(this.shuntPanelData());

@@ -705,6 +705,9 @@ export class UI {
     if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
     if ($('shuntLoaded')) $('shuntLoaded').textContent = data.loading ? '装货中' : data.loaded ? '已装' : '未装';
     if ($('shuntDelivered')) $('shuntDelivered').textContent = data.unloading ? '卸货中' : data.unloaded ? '已交付' : '未交付';
+    if ($('shuntDock')) $('shuntDock').textContent = data.dock ? `货位 ${data.dock}` : '—';
+    if ($('shuntQueue')) $('shuntQueue').textContent = `${data.queue ?? 0}`;
+    if ($('shuntCrane')) $('shuntCrane').textContent = data.craneBusy ? '占用' : '空闲';
     if ($('shuntBaseFreight')) $('shuntBaseFreight').textContent = `¥${data.baseFreight ?? 0}`;
     if ($('shuntLoadBonus')) $('shuntLoadBonus').textContent = `¥${data.loadBonus ?? 0}`;
     if ($('shuntUnloadBonus')) $('shuntUnloadBonus').textContent = `¥${data.unloadBonus ?? 0}`;
