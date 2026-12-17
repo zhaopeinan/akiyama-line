@@ -498,7 +498,7 @@
           <div><span class="modal-eyebrow">CODEX · 图鉴</span><h2 id="codexTitle">秋山线图鉴</h2></div>
           <button class="modal-close" data-close="codexModal" aria-label="关闭">×</button>
         </div>
-        <p class="pause-sub">车辆、车站、货物与线路的收集记录。</p>
+        <p class="pause-sub">车辆、车站、货物与线路的收集记录。收集 3 / 6 / 9 / 13 条可领取资金奖励。</p>
         <div class="achievement-progress"><span>已记录</span><b id="codexProgress">0 / 0</b><div class="achievement-bar"><i id="codexBar"></i></div></div>
         <div id="codexList" class="codex-grid"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="codexModal">返回</button></div>
@@ -514,8 +514,15 @@
         </div>
         <p class="pause-sub">每一次精准停车、准点运行和特殊任务，都会记录在这里。</p>
         <div class="achievement-progress">
-          <span>已完成</span><b id="achievementsProgress">0 / 15</b>
+          <span>已完成</span><b id="achievementsProgress">0 / 18</b>
           <div class="achievement-bar"><i id="achievementsBar"></i></div>
+        </div>
+        <div class="achievement-filters" role="group" aria-label="成就分类">
+          <button type="button" class="active" data-achievement-filter="all">全部</button>
+          <button type="button" data-achievement-filter="line">环线</button>
+          <button type="button" data-achievement-filter="freight">货运</button>
+          <button type="button" data-achievement-filter="career">成长</button>
+          <button type="button" data-achievement-filter="codex">图鉴</button>
         </div>
         <div id="achievementsList" class="achievement-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="achievementsModal">返回</button></div>

@@ -25,14 +25,28 @@ const ACHIEVEMENTS = {
   codex_collector: { name: '秋山图鉴', desc: '翻开完整的秋山线图鉴' },
 };
 
+const ACHIEVEMENT_CATEGORY = {
+  line: ['first_lap', 's_grade', 'perfect_stop', 'rain_master', 'express', 'no_emergency', 'all_stops', 'night_owl', 'passenger_star'],
+  freight: ['shunter', 'freight_delivery', 'freight_loader', 'branch_runner'],
+  career: ['weekly_champion', 'master_mechanic', 'campaign_first', 'campaign_all'],
+  codex: ['codex_collector'],
+};
+
 const CODEX_ENTRIES = [
   { id: 'vehicle-transperth', tag: 'VEHICLE', title: 'Transperth A-series', desc: '四节编组通勤电车，本线主力。' },
-  { id: 'vehicle-branch', tag: 'VEHICLE', title: '松谷支线货列', desc: '两节编组，往返松谷与矿口。' },
+  { id: 'vehicle-branch', tag: 'VEHICLE', title: '松谷支线货列', desc: '两节编组，往返松谷与矿口。', hint: '在松谷道岔进入支线。' },
   { id: 'line-main', tag: 'LINE', title: '秋山环线', desc: '六站环湖线，黄昏 16:20 起行。' },
-  { id: 'line-branch', tag: 'LINE', title: '松谷支线', desc: '松谷—矿口单线，430 m。' },
-  { id: 'cargo-container', tag: 'CARGO', title: '集装箱', desc: '标准货柜，装卸 8 / 6 秒。' },
-  { id: 'cargo-coil', tag: 'CARGO', title: '钢卷', desc: '重货，装卸 10 / 8 秒，冲击阈值更低。' },
-  { id: 'cargo-precision', tag: 'CARGO', title: '精密设备', desc: '轻货，装卸 12 / 10 秒，禁止冲击。' },
+  { id: 'line-branch', tag: 'LINE', title: '松谷支线', desc: '松谷—矿口单线，430 m。', hint: '在松谷道岔进入支线。' },
+  { id: 'cargo-container', tag: 'CARGO', title: '集装箱', desc: '标准货柜，装卸 8 / 6 秒。', hint: '完成一次集装箱装货。' },
+  { id: 'cargo-coil', tag: 'CARGO', title: '钢卷', desc: '重货，装卸 10 / 8 秒，冲击阈值更低。', hint: '完成一次钢卷装货。' },
+  { id: 'cargo-precision', tag: 'CARGO', title: '精密设备', desc: '轻货，装卸 12 / 10 秒，禁止冲击。', hint: '完成一次精密设备装货。' },
+];
+
+const CODEX_REWARDS = [
+  { count: 3, credits: 80, label: '初识秋山' },
+  { count: 6, credits: 160, label: '线路熟客' },
+  { count: 9, credits: 260, label: '货运档案' },
+  { count: 13, credits: 500, label: '秋山全书' },
 ];
 
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
@@ -279,11 +293,12 @@ export class Game {
     this.fogMode = !!this.scenario.fog;
     this.clockBase = this.scenario.clockBase ?? 16 * 3600 + 20 * 60;
     this.achievements = this.loadAchievements();
+    this.career = this.loadCareer();
     this.codex = this.loadCodex();
+    this.codexRewards = this.loadCodexRewards();
     this.unlockCodex('vehicle-transperth', true);
     this.unlockCodex('line-main', true);
     this.unlockCodex('station-qingchuan', true);
-    this.career = this.loadCareer();
     this.audio.setMusicTrack?.('menu');
     this.train.setUpgrades?.(this.career.upgrades);
     this.resetLapState();
@@ -1103,10 +1118,15 @@ export class Game {
   }
 
   achievementSummary() {
+    const categories = Object.entries(ACHIEVEMENT_CATEGORY).reduce((map, [category, ids]) => {
+      for (const id of ids) map[id] = category;
+      return map;
+    }, {});
     return Object.entries(ACHIEVEMENTS).map(([id, def]) => ({
       id,
       name: def.name,
       desc: def.desc,
+      category: categories[id] ?? 'career',
       unlocked: this.achievements?.has(id) ?? false,
     }));
   }
@@ -2916,7 +2936,7 @@ export class Game {
   codexEntries() {
     const stations = this.route.stations.map((station) => ({
       id: `station-${station.key}`, tag: 'STATION', title: `${station.name} · ${station.en}`,
-      desc: '秋山环线停靠站。',
+      desc: '秋山环线停靠站。', hint: `在${station.name}完成一次停靠。`,
     }));
     return [...CODEX_ENTRIES, ...stations];
   }
@@ -2937,12 +2957,35 @@ export class Game {
     this.ui.setCodexCount?.(this.codex.size, total);
   }
 
+  loadCodexRewards() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-codex-rewards') || '[]');
+      return new Set(Array.isArray(raw) ? raw.map(Number) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  claimCodexRewards(silent = false) {
+    if (!this.codexRewards) this.codexRewards = new Set();
+    for (const reward of CODEX_REWARDS) {
+      if (this.codex.size < reward.count || this.codexRewards.has(reward.count)) continue;
+      this.codexRewards.add(reward.count);
+      this.career.credits = (this.career.credits ?? 0) + reward.credits;
+      this.saveCareer();
+      this.ui.setCareerButton?.(this.careerUiData());
+      if (!silent) this.ui.toast(`图鉴收集奖励 · ${reward.label} · +¥${reward.credits}`, 'good', 4200);
+    }
+    try { localStorage.setItem('akiyama-codex-rewards', JSON.stringify([...this.codexRewards])); } catch { /* ignore */ }
+  }
+
   unlockCodex(id, silent = false) {
     const valid = this.codexEntries().some((entry) => entry.id === id);
     if (!valid || this.codex?.has(id)) return;
     this.codex ??= new Set();
     this.codex.add(id);
     this.saveCodex();
+    this.claimCodexRewards(silent);
     if (this.codex.size >= this.codexEntries().length) this.unlockAchievement('codex_collector');
     if (!silent) this.ui.toast(`图鉴记录 · ${this.codexEntries().find((entry) => entry.id === id)?.title ?? id}`, 'info', 2600);
   }

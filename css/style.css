@@ -1503,3 +1503,9 @@ button { font-family: inherit; }
   .scenario-desc { margin-bottom: 4px; }
   .scenario-actions { margin-top: 6px; }
 }
+
+.achievement-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.achievement-filters button { min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(8,13,16,0.35); color: var(--muted); font: inherit; font-size: 9px; cursor: pointer; }
+.achievement-filters button.active { border-color: rgba(232,197,122,0.55); color: var(--amber-soft); background: rgba(232,197,122,0.1); }
+.codex-card.locked { opacity: 0.58; border-style: dashed; }
+.codex-card.locked p { color: rgba(232,238,238,0.45); }

@@ -128,6 +128,10 @@ def main():
                 fits: panel.width <= window.innerWidth + 1 && panel.height <= window.innerHeight + 1};
             }""")
             check("achievements: gallery lists all 18", ach0["open"] and ach0["rows"] == 18 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and "每周之星" in ach0["text"] and "货运达人" in ach0["text"] and "保养大师" in ach0["text"] and ach0["fits"], str(ach0))
+            js_click(page, '[data-achievement-filter="freight"]')
+            filter_count = page.evaluate("""() => [...document.querySelectorAll('#achievementsList .achievement-item')].filter((row) => row.style.display !== 'none').length""")
+            check("achievements: category filters narrow the gallery", filter_count == 4, str(filter_count))
+            js_click(page, '[data-achievement-filter="all"]')
             page.evaluate("""() => { const g = window.__TRAIN_DEV__.game; g.achievements = new Set(['first_lap','perfect_stop']); g.openAchievements(); }""")
             page.wait_for_timeout(200)
             ach1 = page.evaluate("""() => {
@@ -146,8 +150,10 @@ def main():
             check("achievements: unlock banner slides in", achievement_banner["visible"] and "支线司机" in achievement_banner["text"] and achievement_banner["counted"], str(achievement_banner))
             js_click(page, "#codexBtn")
             page.wait_for_timeout(200)
-            codex = page.evaluate("""() => ({ open:!document.getElementById('codexModal').classList.contains('hidden'), cards:document.querySelectorAll('#codexList .codex-card').length, progress:document.getElementById('codexProgress').textContent, ach:window.__TRAIN_DEV__.game.achievements.has('codex_collector') })""")
-            check("codex: gallery lists vehicles, lines, cargo and stations", codex["open"] and codex["cards"] >= 13 and codex["progress"].endswith("/ 13") and not codex["ach"], str(codex))
+            codex = page.evaluate("""() => ({ open:!document.getElementById('codexModal').classList.contains('hidden'), cards:document.querySelectorAll('#codexList .codex-card').length, progress:document.getElementById('codexProgress').textContent, ach:window.__TRAIN_DEV__.game.achievements.has('codex_collector'), text:document.getElementById('codexList').textContent })""")
+            check("codex: gallery lists vehicles, lines, cargo and stations", codex["open"] and codex["cards"] >= 13 and codex["progress"].endswith("/ 13") and not codex["ach"] and "在松谷道岔进入支线" in codex["text"], str(codex))
+            codex_reward = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; return {rewards:[...g.codexRewards], credits:g.career.credits}; }""")
+            check("codex: collection milestones grant credits", 3 in codex_reward["rewards"] and codex_reward["credits"] >= 80, str(codex_reward))
             js_click(page, '[data-close="codexModal"]')
             page.wait_for_timeout(120)
             check("codex: closes back to menu", page.evaluate("() => document.getElementById('codexModal').classList.contains('hidden')"))

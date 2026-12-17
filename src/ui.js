@@ -122,6 +122,7 @@ export class UI {
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('codexBtn')?.addEventListener('click', () => callbacks.onCodex?.());
+    document.querySelectorAll('[data-achievement-filter]').forEach((button) => button.addEventListener('click', () => this.filterAchievements(button.dataset.achievementFilter)));
     $('morePlayBtn')?.addEventListener('click', () => { const extra=$('scenarioExtra'); const open=extra?.classList.toggle('hidden') === false; const btn=$('morePlayBtn'); if (btn) { btn.textContent = open ? '收起玩法 ▴' : '更多玩法 ▾'; btn.setAttribute('aria-expanded', String(open)); } });
     $('codexFactBtn')?.addEventListener('click', () => callbacks.onCodex?.());
     document.querySelectorAll('[data-menu-mode]').forEach((button) => button.addEventListener('click', () => this.setMenuMode(button.dataset.menuMode, true)));
@@ -366,7 +367,7 @@ export class UI {
       const card = document.createElement('div');
       const unlocked = entry.unlocked !== false;
       card.className = `codex-card${unlocked ? '' : ' locked'}`;
-      card.innerHTML = `<span>${unlocked ? entry.tag ?? 'ARCHIVE' : 'UNDISCOVERED'}</span><b>${unlocked ? entry.title ?? '' : '未记录'}</b><p>${unlocked ? entry.desc ?? '' : '继续运营或探索以记录此条目。'}</p>`;
+      card.innerHTML = `<span>${unlocked ? entry.tag ?? 'ARCHIVE' : 'UNDISCOVERED'}</span><b>${unlocked ? entry.title ?? '' : '未记录'}</b><p>${unlocked ? entry.desc ?? '' : entry.hint ?? '继续运营或探索以记录此条目。'}</p>`;
       list.appendChild(card);
     }
     const found = entries.filter((entry) => entry.unlocked !== false).length;
@@ -466,13 +467,23 @@ export class UI {
         const row = document.createElement('div');
         row.className = `achievement-item${item.unlocked ? ' unlocked' : ''}`;
         row.dataset.achievement = item.id;
+        row.dataset.category = item.category ?? 'career';
         row.innerHTML = `<i class="achievement-mark" aria-hidden="true">${item.unlocked ? '✓' : '·'}</i>
           <div><b>${item.name}</b><span>${item.desc}</span></div>`;
         container.appendChild(row);
       }
     }
+    this.achievementItems = list;
+    this.filterAchievements('all');
     this.show($('achievementsModal'));
     this.#guardPanel('.achievements-panel');
+  }
+
+  filterAchievements(category = 'all') {
+    document.querySelectorAll('[data-achievement-filter]').forEach((button) => button.classList.toggle('active', button.dataset.achievementFilter === category));
+    document.querySelectorAll('#achievementsList .achievement-item').forEach((row) => {
+      row.style.display = category === 'all' || row.dataset.category === category ? '' : 'none';
+    });
   }
 
   hideAchievements() { this.hide($('achievementsModal')); }
