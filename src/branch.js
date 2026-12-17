@@ -31,7 +31,73 @@ export class BranchLine {
     this.#buildBallast();
     this.#buildRails();
     this.#buildSleepers();
+    this.#buildSignals();
+    this.#buildTrain();
     this.#buildTerminus();
+  }
+
+  #buildSignals() {
+    this.signalCount = 0;
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a4f4e, roughness: 0.62, metalness: 0.4 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0x111416, roughness: 0.8 });
+    for (const t of [0.22, 0.52, 0.8]) {
+      const p = this.curve.getPointAt(t);
+      const tangent = this.curve.getTangentAt(t).normalize();
+      const right = new THREE.Vector3().crossVectors(UP, tangent).normalize();
+      const group = new THREE.Group();
+      group.position.copy(p).addScaledVector(right, 3.0);
+      group.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.4, 7), poleMat);
+      pole.position.y = 1.7;
+      group.add(pole);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.18), headMat);
+      head.position.y = 3.0;
+      group.add(head);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), new THREE.MeshBasicMaterial({ color: 0x43e07f, toneMapped: false }));
+      lens.position.set(0, 3.0, 0.1);
+      group.add(lens);
+      this.group.add(group);
+      this.signalCount++;
+    }
+  }
+
+  #buildTrain() {
+    const train = new THREE.Group();
+    train.name = 'branch-freight-train';
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd8d3c2, roughness: 0.55, metalness: 0.15 });
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0x2c6c9c, roughness: 0.55, metalness: 0.2 });
+    for (let i = 0; i < 2; i++) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.9, 20), bodyMat);
+      body.position.set(0, 1.9, i * 21.2);
+      body.castShadow = true;
+      train.add(body);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.18, 20.1), stripeMat);
+      stripe.position.set(0, 2.45, i * 21.2);
+      train.add(stripe);
+      for (let w = 0; w < 4; w++) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.7), new THREE.MeshStandardMaterial({ color: 0x162a30, roughness: 0.25, metalness: 0.5 }));
+        win.position.set(1.51, 2.7, i * 21.2 - 6 + w * 3.4);
+        win.rotation.y = Math.PI / 2;
+        train.add(win);
+      }
+    }
+    this.group.add(train);
+    this.branchTrain = train;
+    this.trainT = 0.18;
+    this.trainDirection = 1;
+    this.update(0);
+  }
+
+  update(dt) {
+    if (!this.branchTrain) return;
+    this.trainT += dt * 0.004 * this.trainDirection;
+    if (this.trainT > 0.88) { this.trainT = 0.88; this.trainDirection = -1; }
+    if (this.trainT < 0.12) { this.trainT = 0.12; this.trainDirection = 1; }
+    const p = this.curve.getPointAt(this.trainT);
+    const tangent = this.curve.getTangentAt(this.trainT).normalize();
+    this.branchTrain.position.set(p.x, p.y + 0.18, p.z);
+    this.branchTrain.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+    if (this.trainDirection < 0) this.branchTrain.rotateY(Math.PI);
   }
 
   #buildBallast() {

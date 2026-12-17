@@ -424,6 +424,8 @@ def main():
             check("branch: Songgu branch has track and terminus", branch["length"] > 300 and branch["rails"] >= 2 and branch["sleepers"] > 400 and branch["terminus"], str(branch))
             branch_stop = page.evaluate("""() => { const b=window.__TRAIN_DEV__.world.branch; return {canopy:!!b?.terminusCanopy, lamps:b?.terminusLampCount??0, sign:!!b?.terminusSign}; }""")
             check("branch: mine terminus has canopy, lamps and sign", branch_stop["canopy"] and branch_stop["lamps"] >= 6 and branch_stop["sign"], str(branch_stop))
+            branch_life = page.evaluate("""() => { const b=window.__TRAIN_DEV__.world.branch; const t0=b.trainT; b.update(3); return {signals:b.signalCount??0, train:!!b.branchTrain, moved:b.trainT !== t0}; }""")
+            check("branch: signals and branch freight train", branch_life["signals"] >= 3 and branch_life["train"] and branch_life["moved"], str(branch_life))
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabDoors !== undefined", timeout=20000)
             fab_door = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabDoors?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabDoorAssetMissing})""")
             check("station: optional Fab entrance doors load or fall back", fab_door["count"] >= 6 or fab_door["missing"], str(fab_door))

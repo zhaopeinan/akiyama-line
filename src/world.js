@@ -5204,6 +5204,7 @@ export class World {
     this.#updateBirds(dt);
     this.#updatePigeons(dt);
     this.#updateFabLod(cameraPosition);
+    this.branch?.update?.(dt);
 
     for (let i = 0; i < this.clouds.length; i++) {
       const cloud = this.clouds[i];
