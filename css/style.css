@@ -1183,6 +1183,9 @@ button { font-family: inherit; }
 .shunt-panel p { margin: 6px 0 8px; color: var(--ink-soft); font-size: 10.5px; line-height: 1.55; }
 .shunt-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.08); color: var(--faint); font-size: 9px; }
 .shunt-meta b { color: var(--amber-soft); font-family: var(--mono); font-weight: 500; }
+.shunt-contract { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.08); color: var(--faint); font-size: 9px; }
+.shunt-contract b { color: var(--amber-soft); font-family: var(--mono); font-weight: 500; }
+.shunt-contract span:last-child { grid-column: 1 / -1; color: var(--ink-soft); }
 .hud.cab-view .shunt-panel { top: calc(200px + var(--safe-top)); }
 @media (max-width: 860px) {
   .shunt-panel { width: min(250px, 42vw); top: calc(160px + var(--safe-top)); padding: 8px 10px; }

@@ -1549,6 +1549,11 @@ export class Game {
       unloadProgress: s.unloadProgress ?? 0,
       unloaded: !!s.unloaded,
       canUnload: !!s.loaded && !s.unloading && !s.unloaded && this.train.state.v < 0.3,
+      baseFreight: s.cargo?.bonus ?? 0,
+      loadBonus: s.loadingBonus ?? 0,
+      unloadBonus: s.unloadingBonus ?? 0,
+      damagePenalty: Math.round(Math.max(0, s.cargoDamage ?? 0) * (s.cargo?.penalty ?? 40) / Math.max(1, s.cargo?.damageLimit ?? 10)),
+      estimatedPayout: Math.max(0, (s.cargo?.bonus ?? 0) + (s.loadingBonus ?? 0) + (s.unloadingBonus ?? 0) - Math.round(Math.max(0, s.cargoDamage ?? 0) * (s.cargo?.penalty ?? 40) / Math.max(1, s.cargo?.damageLimit ?? 10))),
     };
   }
 

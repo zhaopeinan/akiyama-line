@@ -780,6 +780,9 @@ def main():
             check("P3: freight unloading completes the delivery", freight_unload["started"] and freight_unload["unloaded"] and freight_unload["bonus"] >= 120 and freight_unload["contract"] >= 300 and freight_unload["delivered"], str(freight_unload))
             load_hud = page.evaluate("""() => ({ load:document.getElementById('shuntLoaded')?.textContent, deliver:document.getElementById('shuntDelivered')?.textContent })""")
             check("freight: shunt HUD shows loaded and delivered state", load_hud["load"] == '已装' and load_hud["deliver"] == '已交付', str(load_hud))
+            contract_hud = page.evaluate("""() => ({ base:document.getElementById('shuntBaseFreight')?.textContent, load:document.getElementById('shuntLoadBonus')?.textContent, unload:document.getElementById('shuntUnloadBonus')?.textContent, estimated:document.getElementById('shuntEstimated')?.textContent })""")
+            contract_text = " ".join(str(contract_hud.get(k, "")) for k in ("base", "load", "unload", "estimated"))
+            check("freight: contract panel shows freight and bonuses", all(str(contract_hud.get(k, "")).startswith("¥") for k in ("base", "load", "unload", "estimated")), contract_text)
             crane = page.evaluate("""() => { const w=window.__TRAIN_DEV__.world; if(!w.freightTrolley) return {exists:false}; const p=w.freightTrolley.position; const before=[p.x,p.y,p.z]; w.animateFreightLoading(0.25); const after=[p.x,p.y,p.z]; return {exists:true, moved:Math.hypot(after[0]-before[0],after[2]-before[2])>0.05}; }""")
             check("freight: gantry trolley animates with loading", crane["exists"] and crane["moved"], str(crane))
             mass = page.evaluate("""() => {

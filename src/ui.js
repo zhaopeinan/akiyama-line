@@ -705,6 +705,11 @@ export class UI {
     if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
     if ($('shuntLoaded')) $('shuntLoaded').textContent = data.loading ? '装货中' : data.loaded ? '已装' : '未装';
     if ($('shuntDelivered')) $('shuntDelivered').textContent = data.unloading ? '卸货中' : data.unloaded ? '已交付' : '未交付';
+    if ($('shuntBaseFreight')) $('shuntBaseFreight').textContent = `¥${data.baseFreight ?? 0}`;
+    if ($('shuntLoadBonus')) $('shuntLoadBonus').textContent = `¥${data.loadBonus ?? 0}`;
+    if ($('shuntUnloadBonus')) $('shuntUnloadBonus').textContent = `¥${data.unloadBonus ?? 0}`;
+    if ($('shuntDamagePenalty')) $('shuntDamagePenalty').textContent = `-¥${data.damagePenalty ?? 0}`;
+    if ($('shuntEstimated')) $('shuntEstimated').textContent = `¥${data.estimatedPayout ?? 0}`;
     const actionBtn = $('shuntActionBtn');
     if (actionBtn) {
       const active = data.phaseKey === 'hose' || data.phaseKey === 'uncouple';
