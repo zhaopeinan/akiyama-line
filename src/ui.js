@@ -121,6 +121,9 @@ export class UI {
     $('leaderboardBtn')?.addEventListener('click', () => callbacks.onLeaderboard?.());
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
+    $('codexBtn')?.addEventListener('click', () => callbacks.onCodex?.());
+    $('codexFactBtn')?.addEventListener('click', () => callbacks.onCodex?.());
+    document.querySelectorAll('[data-menu-mode]').forEach((button) => button.addEventListener('click', () => this.setMenuMode(button.dataset.menuMode, true)));
     $('customStartBtn')?.addEventListener('click', () => {
       callbacks.onCustomStart?.(this.customFormSettings());
     });
@@ -341,6 +344,36 @@ export class UI {
     if ($('factSpacing') && spacingLabel) $('factSpacing').innerHTML = `${spacingLabel} <small>km</small>`;
   }
 
+  setMenuMode(mode = 'line', selectFirst = false) {
+    this.menuMode = mode;
+    document.querySelectorAll('[data-menu-mode]').forEach((button) => button.classList.toggle('active', button.dataset.menuMode === mode));
+    document.querySelectorAll('.scenario-chip').forEach((chip) => {
+      chip.classList.toggle('chip-hidden', (chip.dataset.group ?? 'line') !== mode);
+    });
+    if (selectFirst) {
+      const first = document.querySelector('.scenario-chip.chip-hidden') ? null : document.querySelector('.scenario-chip.active:not(.chip-hidden)') ?? document.querySelector('.scenario-chip:not(.chip-hidden)');
+      if (first) callbacks.onScenario?.(first.dataset.scenario);
+    }
+  }
+
+  openCodex(data) {
+    const list = $('codexList');
+    if (!list) return;
+    list.innerHTML = '';
+    const entries = data.entries ?? [];
+    for (const entry of entries) {
+      const card = document.createElement('div');
+      card.className = 'codex-card';
+      card.innerHTML = `<span>${entry.tag ?? 'ARCHIVE'}</span><b>${entry.title ?? ''}</b><p>${entry.desc ?? ''}</p>`;
+      list.appendChild(card);
+    }
+    if ($('codexProgress')) $('codexProgress').textContent = `${entries.length} / ${entries.length}`;
+    if ($('codexBar')) $('codexBar').style.width = '100%';
+    if ($('codexCount')) $('codexCount').textContent = `${entries.length} / ${entries.length}`;
+    this.show($('codexModal'));
+    this.#guardPanel?.('.codex-panel');
+  }
+
   setScenario(id) {
     const chips = document.querySelectorAll('.scenario-chip');
     let description = '';
@@ -352,6 +385,7 @@ export class UI {
     if ($('scenarioDesc')) $('scenarioDesc').textContent = description;
     const activeChip = document.querySelector('.scenario-chip.active');
     if (activeChip?.dataset.eyebrow && $('menuEyebrow')) $('menuEyebrow').textContent = activeChip.dataset.eyebrow;
+    if (activeChip?.dataset.group) this.setMenuMode(activeChip.dataset.group, false);
   }
 
   showGarage(data) {

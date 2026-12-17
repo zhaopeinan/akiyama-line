@@ -1453,3 +1453,17 @@ button { font-family: inherit; }
   backdrop-filter: blur(10px);
 }
 .hud-junction:hover { background: rgba(232,197,122,0.16); }
+
+.menu-mode { display: flex; gap: 6px; margin: 24px 0 10px; }
+.menu-mode-btn {
+  min-height: 32px; padding: 0 13px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(8,13,16,0.42); color: var(--muted); font: inherit; font-size: 10px; cursor: pointer;
+}
+.menu-mode-btn.active { border-color: rgba(232,197,122,0.58); color: var(--amber-soft); background: rgba(232,197,122,0.1); }
+.scenario-chip.chip-hidden { display: none; }
+.codex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 52vh; overflow: auto; margin-top: 12px; }
+.codex-card { padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); display: flex; flex-direction: column; gap: 4px; }
+.codex-card span { color: var(--amber); font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; }
+.codex-card b { color: var(--ink); font-size: 12px; }
+.codex-card p { margin: 0; color: var(--muted); font-size: 9.5px; line-height: 1.5; }
+@media (max-width: 720px) { .codex-grid { grid-template-columns: 1fr; } }

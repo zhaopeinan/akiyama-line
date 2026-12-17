@@ -357,6 +357,7 @@ export class Game {
       onHorn: (on) => this.setHorn(on),
       onVolumeChange: (key, value) => this.setVolume(key, value),
       onScenario: (id) => this.selectScenario(id),
+      onCodex: () => this.openCodex(),
       onIncidentChoice: (index) => this.resolveIncident(index),
       onShuntAction: () => this.shuntAction(),
       onShuntLoad: () => this.loadFreight(),
@@ -2162,6 +2163,21 @@ export class Game {
     this.audio.setMuted(this.muted);
     this.ui.setSoundLabel(this.muted);
     try { localStorage.setItem('akiyama-muted', this.muted ? '1' : '0'); } catch {}
+  }
+
+  openCodex() {
+    const stations = this.route.stations.map((station) => ({ tag: 'STATION', title: `${station.name} · ${station.en}`, desc: '秋山环线停靠站。' }));
+    const entries = [
+      { tag: 'VEHICLE', title: 'Transperth A-series', desc: '四节编组通勤电车，本线主力。' },
+      { tag: 'VEHICLE', title: '松谷支线货列', desc: '两节编组，往返松谷与矿口。' },
+      { tag: 'LINE', title: '秋山环线', desc: '六站环湖线，黄昏 16:20 起行。' },
+      { tag: 'LINE', title: '松谷支线', desc: '松谷—矿口单线，430 m。' },
+      { tag: 'CARGO', title: '集装箱', desc: '标准货柜，装卸 8 / 6 秒。' },
+      { tag: 'CARGO', title: '钢卷', desc: '重货，装卸 10 / 8 秒，冲击阈值更低。' },
+      { tag: 'CARGO', title: '精密设备', desc: '轻货，装卸 12 / 10 秒，禁止冲击。' },
+      ...stations,
+    ];
+    this.ui.openCodex({ entries });
   }
 
   selectScenario(id) {

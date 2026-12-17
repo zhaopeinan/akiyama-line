@@ -59,16 +59,19 @@
           <button id="startBtn" class="btn primary"><span>开始驾驶</span><i aria-hidden="true">→</i></button>
           <button id="campaignBtn" class="btn ghost campaign-btn" type="button"><span>成长关卡</span><small id="campaignBtnMeta">0 / 10</small></button>
           <button id="continueBtn" class="btn ghost hidden">继续上次运行</button>
-          <button id="helpBtn" class="btn ghost">操作说明</button>
-          <button id="careerBtn" class="btn ghost career-btn" type="button"><span id="careerBtnLabel">职业班次</span><small id="careerBtnMeta">Lv1 · ¥0</small></button>
+        </div>
+        <div class="menu-mode" role="tablist" aria-label="玩法分类">
+          <button type="button" class="menu-mode-btn active" data-menu-mode="line">环线</button>
+          <button type="button" class="menu-mode-btn" data-menu-mode="challenge">挑战</button>
+          <button type="button" class="menu-mode-btn" data-menu-mode="freight">货运 / 支线</button>
         </div>
         <div class="scenario-picker" role="group" aria-label="任务选择">
-          <button type="button" class="scenario-chip active" data-scenario="loop" data-eyebrow="黄昏 16:20 · 晴 · 能见度良好" data-desc="六站标准环线，按图定时刻运行。"><b>黄昏环线</b><small>6 站 · 标准</small></button>
-          <button type="button" class="scenario-chip" data-scenario="express" data-eyebrow="黄昏 16:20 · 晴 · 急行服务" data-desc="青川—松谷—青川，仅停两站，时刻更紧。"><b>急行服务</b><small>2 站 · 紧点</small></button>
-          <button type="button" class="scenario-chip" data-scenario="rain" data-eyebrow="黄昏 16:20 · 雨 · 湿轨制动" data-desc="六站环线，持续降雨，湿轨制动距离更长。"><b>秋雨挑战</b><small>6 站 · 湿轨</small></button>
-          <button type="button" class="scenario-chip" data-scenario="night" data-eyebrow="深夜 21:40 · 晴 · 低能见度" data-desc="六站环线，夜间回送，站灯与列车头灯照亮线路。"><b>深夜回送</b><small>6 站 · 夜行</small></button>
-          <button type="button" class="scenario-chip" data-scenario="shunt" data-eyebrow="黄昏 16:20 · 晴 · 松谷货场" data-desc="挂车、牵出、推送对位、制动试验；按 R 切换换向手柄。"><b>松谷调车</b><small>货运 · 调车</small></button>
-          <button type="button" class="scenario-chip" data-scenario="branch" data-eyebrow="黄昏 16:20 · 晴 · 松谷支线" data-desc="松谷—矿口支线试驾；单线运行，注意前方终点车挡。"><b>松谷支线</b><small>支线 · 试驾</small></button>
+          <button type="button" class="scenario-chip active" data-scenario="loop" data-group="line" data-eyebrow="黄昏 16:20 · 晴 · 能见度良好" data-desc="六站标准环线，按图定时刻运行。"><b>黄昏环线</b><small>6 站 · 标准</small></button>
+          <button type="button" class="scenario-chip" data-scenario="express" data-group="line" data-eyebrow="黄昏 16:20 · 晴 · 急行服务" data-desc="青川—松谷—青川，仅停两站，时刻更紧。"><b>急行服务</b><small>2 站 · 紧点</small></button>
+          <button type="button" class="scenario-chip" data-scenario="rain" data-group="challenge" data-eyebrow="黄昏 16:20 · 雨 · 湿轨制动" data-desc="六站环线，持续降雨，湿轨制动距离更长。"><b>秋雨挑战</b><small>6 站 · 湿轨</small></button>
+          <button type="button" class="scenario-chip" data-scenario="night" data-group="challenge" data-eyebrow="深夜 21:40 · 晴 · 低能见度" data-desc="六站环线，夜间回送，站灯与列车头灯照亮线路。"><b>深夜回送</b><small>6 站 · 夜行</small></button>
+          <button type="button" class="scenario-chip" data-scenario="shunt" data-group="freight" data-eyebrow="黄昏 16:20 · 晴 · 松谷货场" data-desc="挂车、牵出、推送对位、制动试验；按 R 切换换向手柄。"><b>松谷调车</b><small>货运 · 调车</small></button>
+          <button type="button" class="scenario-chip" data-scenario="branch" data-group="freight" data-eyebrow="黄昏 16:20 · 晴 · 松谷支线" data-desc="松谷—矿口支线试驾；单线运行，注意前方终点车挡。"><b>松谷支线</b><small>支线 · 试驾</small></button>
         </div>
         <p id="scenarioDesc" class="scenario-desc">六站标准环线，按图定时刻运行。</p>
         <div class="scenario-actions">
@@ -95,8 +98,12 @@
           <div class="fact"><span>最高限速</span><b>120 <small>km/h</small></b></div>
           <div class="fact"><span>最佳成绩</span><b id="bestScore">—</b></div>
           <button id="achievementsBtn" class="fact fact-btn" type="button" aria-haspopup="dialog" title="查看成就"><span>成就</span><b id="achievementCount">0 / 15</b></button>
+          <button id="codexFactBtn" class="fact fact-btn" type="button" aria-haspopup="dialog" title="查看图鉴"><span>图鉴</span><b id="codexCount">0 / 0</b></button>
         </div>
         <div class="menu-utils">
+          <button id="codexBtn" class="chip-btn" type="button">图鉴</button>
+          <button id="helpBtn" class="chip-btn" type="button">操作说明</button>
+          <button id="careerBtn" class="chip-btn career-btn" type="button"><span id="careerBtnLabel">职业班次</span> <small id="careerBtnMeta">Lv1 · ¥0</small></button>
           <button id="menuWeatherBtn" class="chip-btn" type="button">天气 晴</button>
           <button id="menuSoundBtn" class="chip-btn" type="button">声音 开</button>
           <button id="menuQualityBtn" class="chip-btn" type="button">画质 高</button>
@@ -473,6 +480,20 @@
         <p class="pause-sub">每项服务/专列记录前 5 名，保存在本机浏览器。</p>
         <div id="leaderboardList" class="garage-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="leaderboardModal">返回</button></div>
+      </div>
+    </div>
+
+    <!-- 图鉴 -->
+    <div id="codexModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="codexTitle">
+      <div class="modal-panel achievements-panel codex-panel">
+        <div class="modal-head">
+          <div><span class="modal-eyebrow">CODEX · 图鉴</span><h2 id="codexTitle">秋山线图鉴</h2></div>
+          <button class="modal-close" data-close="codexModal" aria-label="关闭">×</button>
+        </div>
+        <p class="pause-sub">车辆、车站、货物与线路的收集记录。</p>
+        <div class="achievement-progress"><span>已记录</span><b id="codexProgress">0 / 0</b><div class="achievement-bar"><i id="codexBar"></i></div></div>
+        <div id="codexList" class="codex-grid"></div>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="codexModal">返回</button></div>
       </div>
     </div>
 

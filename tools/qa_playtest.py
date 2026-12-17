@@ -102,6 +102,8 @@ def main():
               return { count: chips.length, overflow: p.scrollWidth > p.clientWidth + 1, lastRight: last.right, right: pr.right };
             }""")
             check("menu: all 6 scenario cards available", picker["count"] == 6, str(picker))
+            menu_modes = page.evaluate("""() => ({ modes:document.querySelectorAll('[data-menu-mode]').length, visible:[...document.querySelectorAll('.scenario-chip')].filter((c)=>getComputedStyle(c).display!=='none').length })""")
+            check("menu: mode selector trims the scenario list", menu_modes["modes"] == 3 and menu_modes["visible"] == 2, str(menu_modes))
             special_menu = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const c=g.career; const old=c.bestContractStreak; c.bestContractStreak=3; g.ui.setCareerButton(g.careerUiData()); const shown=!document.getElementById('specialBtn').classList.contains('hidden'); c.bestContractStreak=old; g.ui.setCareerButton(g.careerUiData()); return {shown}; }""")
             check("menu: elite special service unlocks at 3 streak", special_menu["shown"], str(special_menu))
 
@@ -133,6 +135,13 @@ def main():
             page.wait_for_timeout(150)
             ach2 = page.evaluate("() => document.getElementById('achievementsModal').classList.contains('hidden')")
             check("achievements: closes back to menu", ach2)
+            js_click(page, "#codexBtn")
+            page.wait_for_timeout(200)
+            codex = page.evaluate("""() => ({ open:!document.getElementById('codexModal').classList.contains('hidden'), cards:document.querySelectorAll('#codexList .codex-card').length, progress:document.getElementById('codexProgress').textContent })""")
+            check("codex: gallery lists vehicles, lines, cargo and stations", codex["open"] and codex["cards"] >= 13 and "13 / 13" == codex["progress"], str(codex))
+            js_click(page, '[data-close="codexModal"]')
+            page.wait_for_timeout(120)
+            check("codex: closes back to menu", page.evaluate("() => document.getElementById('codexModal').classList.contains('hidden')"))
             page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               localStorage.removeItem('akiyama-leaderboard');
@@ -1159,8 +1168,8 @@ def main():
             page.set_viewport_size({"width": 844, "height": 390})
             page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.ui.hideCampaign(); g.ui.hideCoach(); g.ui.showMenu(); }""")
             page.wait_for_timeout(250)
-            menu_layout = page.evaluate("""() => { const r=s=>document.querySelector(s).getBoundingClientRect(); const a=r('#startBtn'), b=r('#campaignBtn'), c=r('#helpBtn'), d=r('#careerBtn'); return {startBottom:Math.round(a.bottom), campaignTop:Math.round(b.top), campaignRight:Math.round(b.right), helpLeft:Math.round(c.left), careerTop:Math.round(d.top), overlap:a.bottom > b.top + 1 || b.right > c.left + 1 || c.bottom > d.top + 1}; }""")
-            check("mobile: landscape menu actions stack without overlap", not menu_layout["overlap"] and menu_layout["startBottom"] <= menu_layout["campaignTop"] + 1 and menu_layout["campaignRight"] <= menu_layout["helpLeft"] + 1, str(menu_layout))
+            menu_layout = page.evaluate("""() => { const r=s=>document.querySelector(s).getBoundingClientRect(); const a=r('#startBtn'), b=r('#campaignBtn'), m=r('.menu-mode'); return {startBottom:Math.round(a.bottom), campaignTop:Math.round(b.top), campaignRight:Math.round(b.right), modeTop:Math.round(m.top), overlap:a.bottom > b.top + 1 || b.bottom > m.top + 1}; }""")
+            check("mobile: landscape primary actions stack without overlap", not menu_layout["overlap"] and menu_layout["startBottom"] <= menu_layout["campaignTop"] + 1 and menu_layout["campaignRight"] > 0, str(menu_layout))
             mobile_campaign = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.ui.showCampaign(g.campaignUiData()); const p=document.querySelector('.campaign-panel').getBoundingClientRect(), b=document.getElementById('campaignStartBtn').getBoundingClientRect(), l=document.getElementById('campaignList').getBoundingClientRect(); const result={startBottom:Math.round(b.bottom), panelBottom:Math.round(p.bottom), listH:Math.round(l.height)}; g.ui.hideCampaign(); return result; }""")
             check("mobile: campaign start stays visible in short landscape", mobile_campaign["listH"] > 0 and mobile_campaign["startBottom"] <= mobile_campaign["panelBottom"] + 1, str(mobile_campaign))
 
