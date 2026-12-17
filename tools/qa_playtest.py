@@ -774,9 +774,11 @@ def main():
               return {phase1, connected, phase2:s.phase, hoseConnected:s.hoseConnected};
             }""")
             check("P3: brake hose connection step", hose["phase1"] == "hose" and hose["connected"] and hose["phase2"] == "pull" and hose["hoseConnected"], str(hose))
-            freight_load = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.loadFreight(); g.updateShunt(8.2); const s=g.shuntState; return {started, loaded:s.loaded, bonus:s.loadingBonus, contract:s.freightContract?.bonus}; }""")
+            freight_load = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.loadFreight(); g.updateShunt((g.shuntState.loadDuration ?? 8) + 0.2); const s=g.shuntState; return {started, loaded:s.loaded, bonus:s.loadingBonus, contract:s.freightContract?.bonus}; }""")
             check("P3: freight loading adds a contract bonus", freight_load["started"] and freight_load["loaded"] and freight_load["bonus"] >= 80 and freight_load["contract"] >= 180, str(freight_load))
-            freight_unload = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.unloadFreight(); g.updateShunt(6.2); const s=g.shuntState; return {started, unloaded:s.unloaded, bonus:s.unloadingBonus, contract:s.freightContract?.bonus, delivered:s.freightContract?.delivered}; }""")
+            cargo_profile = page.evaluate("""() => { const s=window.__TRAIN_DEV__.game.shuntState; return {name:s.cargo.name, load:s.loadDuration, unload:s.unloadDuration, limit:s.cargo.impactLimit}; }""")
+            check("freight: each cargo defines handling duration and impact limit", cargo_profile["load"] >= 8 and cargo_profile["unload"] >= 6 and cargo_profile["limit"] > 0, str(cargo_profile))
+            freight_unload = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.v=0; const started=g.unloadFreight(); g.updateShunt((g.shuntState.unloadDuration ?? 6) + 0.2); const s=g.shuntState; return {started, unloaded:s.unloaded, bonus:s.unloadingBonus, contract:s.freightContract?.bonus, delivered:s.freightContract?.delivered}; }""")
             check("P3: freight unloading completes the delivery", freight_unload["started"] and freight_unload["unloaded"] and freight_unload["bonus"] >= 120 and freight_unload["contract"] >= 300 and freight_unload["delivered"], str(freight_unload))
             load_hud = page.evaluate("""() => ({ load:document.getElementById('shuntLoaded')?.textContent, deliver:document.getElementById('shuntDelivered')?.textContent })""")
             check("freight: shunt HUD shows loaded and delivered state", load_hud["load"] == '已装' and load_hud["deliver"] == '已交付', str(load_hud))

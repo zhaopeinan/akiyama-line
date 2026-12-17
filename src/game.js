@@ -63,9 +63,9 @@ const CAREER_UPGRADES = {
   suspension: { name: '舒适悬挂', cost: 700, desc: '乘客舒适惩罚 -35%，不良操纵更宽容' },
 };
 const SHUNT_CARGO_TYPES = [
-  { name: '集装箱', massKg: 35000, damageLimit: 10, bonus: 120, penalty: 40 },
-  { name: '钢卷', massKg: 45000, damageLimit: 6, bonus: 160, penalty: 50 },
-  { name: '精密设备', massKg: 20000, damageLimit: 4, bonus: 100, penalty: 35 },
+  { name: '集装箱', massKg: 35000, damageLimit: 10, bonus: 120, penalty: 40, loadSec: 8, unloadSec: 6, impactLimit: 0.7 },
+  { name: '钢卷', massKg: 45000, damageLimit: 6, bonus: 160, penalty: 50, loadSec: 10, unloadSec: 8, impactLimit: 0.45 },
+  { name: '精密设备', massKg: 20000, damageLimit: 4, bonus: 100, penalty: 35, loadSec: 12, unloadSec: 10, impactLimit: 0.3 },
 ];
 
 const INCIDENT_DEFS = {
@@ -1485,6 +1485,8 @@ export class Game {
       freightContract: { label: `${cargo.name} · 完好送达（货损 ≤ ${cargo.damageLimit}% 且用时 ≤ 240 秒）`, bonus: cargo.bonus, penalty: cargo.penalty },
       impactPenalty: 0,
       coupled: false,
+      loadDuration: cargo.loadSec ?? 8,
+      unloadDuration: cargo.unloadSec ?? 6,
       loading: false,
       loadProgress: 0,
       loaded: false,
@@ -1543,10 +1545,12 @@ export class Game {
       cargoDamage: s.cargoDamage ?? 0,
       loading: !!s.loading,
       loadProgress: s.loadProgress ?? 0,
+      loadDuration: s.loadDuration ?? 8,
       loaded: !!s.loaded,
       canLoad: !s.loading && !s.loaded && ['hose', 'pull', 'push'].includes(s.phase) && this.train.state.v < 0.3,
       unloading: !!s.unloading,
       unloadProgress: s.unloadProgress ?? 0,
+      unloadDuration: s.unloadDuration ?? 6,
       unloaded: !!s.unloaded,
       canUnload: !!s.loaded && !s.unloading && !s.unloaded && this.train.state.v < 0.3,
       baseFreight: s.cargo?.bonus ?? 0,
@@ -1563,8 +1567,8 @@ export class Game {
     const tr = this.train.state;
     if (s.loading) {
       s.loadProgress = (s.loadProgress ?? 0) + dt;
-      this.world.animateFreightLoading?.(Math.min(1, s.loadProgress / 8));
-      if (s.loadProgress >= 8) {
+      this.world.animateFreightLoading?.(Math.min(1, s.loadProgress / (s.loadDuration ?? 8)));
+      if (s.loadProgress >= (s.loadDuration ?? 8)) {
         s.loading = false;
         s.loaded = true;
         s.loadingBonus = 80;
@@ -1574,8 +1578,8 @@ export class Game {
     }
     if (s.unloading) {
       s.unloadProgress = (s.unloadProgress ?? 0) + dt;
-      this.world.animateFreightLoading?.(Math.max(0, 1 - s.unloadProgress / 6));
-      if (s.unloadProgress >= 6) {
+      this.world.animateFreightLoading?.(Math.max(0, 1 - s.unloadProgress / (s.unloadDuration ?? 6)));
+      if (s.unloadProgress >= (s.unloadDuration ?? 6)) {
         s.unloading = false;
         s.unloaded = true;
         s.unloadingBonus = 120;
@@ -1590,9 +1594,10 @@ export class Game {
         s.coupled = true;
         s.couplingSpeed = tr.v;
         s.maxImpact = Math.max(s.maxImpact ?? 0, tr.v);
-        s.impactPenalty = tr.v > 0.7 ? 18 : tr.v > 0.45 ? 8 : 0;
-        if (tr.v > 0.9) s.cargoDamage += 15;
-        else if (tr.v > 0.55) s.cargoDamage += 6;
+        const impactLimit = s.cargo?.impactLimit ?? 0.7;
+        s.impactPenalty = tr.v > impactLimit ? 18 : tr.v > impactLimit * 0.7 ? 8 : 0;
+        if (tr.v > impactLimit * 1.3) s.cargoDamage += 15;
+        else if (tr.v > impactLimit) s.cargoDamage += 6;
         this.train.attachedMassKg = s.cargo?.massKg ?? 35000;
         s.phase = 'hose';
         s.phaseStarted = this.clockElapsed;
@@ -1655,7 +1660,7 @@ export class Game {
     }
     s.loading = true;
     s.loadProgress = 0;
-    this.ui.toast(`开始装货 · ${s.cargo?.name ?? '货物'} · 约 8 秒`, 'info', 3200);
+    this.ui.toast(`开始装货 · ${s.cargo?.name ?? '货物'} · 约 ${s.loadDuration ?? 8} 秒`, 'info', 3200);
     this.ui.updateShuntPanel?.(this.shuntPanelData());
     return true;
   }
@@ -1669,7 +1674,7 @@ export class Game {
     }
     s.unloading = true;
     s.unloadProgress = 0;
-    this.ui.toast('开始卸货交付 · 约 6 秒', 'info', 3000);
+    this.ui.toast(`开始卸货交付 · 约 ${s.unloadDuration ?? 6} 秒`, 'info', 3000);
     this.ui.updateShuntPanel?.(this.shuntPanelData());
     return true;
   }
