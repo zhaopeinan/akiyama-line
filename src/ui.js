@@ -1094,6 +1094,8 @@ export class UI {
     if ($('brakeNotch')) $('brakeNotch').textContent = data.emergency ? 'EB' : String(data.brakeNotch);
     this.tractionCells?.forEach((cell, i) => cell.classList.toggle('on', i < data.tractionNotch));
     this.brakeCells?.forEach((cell, i) => cell.classList.toggle('on', i < data.brakeNotch));
+    const direction = Number(data.reverser ?? 1);
+    document.querySelectorAll('#directionOptions i').forEach((option) => option.classList.toggle('active', Number(option.dataset.direction) === direction));
     if ($('doorState')) {
       $('doorState').textContent = data.doorsOpen ? '车门开启' : '车门关闭';
       $('doorState').classList.toggle('open', !!data.doorsOpen);

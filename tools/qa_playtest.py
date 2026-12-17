@@ -1208,6 +1208,8 @@ def main():
 
             brake_start = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); return {brake:g.train.state.brakeNotch, emergency:g.train.state.emergency}; }""")
             check("brake: a new service starts released", brake_start["brake"] == 0 and not brake_start["emergency"], str(brake_start))
+            direction = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const read=()=>document.querySelector('#directionOptions i.active')?.dataset.direction; g.train.state.reverser=1; g.updateHud(g.signalStates()); const forward=read(); g.train.state.reverser=-1; g.updateHud(g.signalStates()); const reverse=read(); g.train.state.reverser=1; g.updateHud(g.signalStates()); return {forward, reverse}; }""")
+            check("HUD: direction handle marks forward and reverse", direction["forward"] == "1" and direction["reverse"] == "-1", str(direction))
             brake_release = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.emergency=true; g.train.state.brakeNotch=7; g.train.state.v=0; g.handleTouchAction('tractionUp'); return {brake:g.train.state.brakeNotch, emergency:g.train.state.emergency, traction:g.train.state.tractionNotch}; }""")
             check("brake: EB release and traction clear the brake", brake_release["brake"] == 0 and not brake_release["emergency"] and brake_release["traction"] > 0, str(brake_release))
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))

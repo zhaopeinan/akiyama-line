@@ -1527,3 +1527,12 @@ button { font-family: inherit; }
 .codex-detail-hint { margin: 8px 0 0; padding: 9px 11px; border-radius: 8px; background: rgba(232,197,122,0.08); color: var(--amber-soft); font-size: 10px; line-height: 1.5; }
 .codex-card { cursor: pointer; }
 .codex-card:focus-visible { outline: 1px solid var(--amber); }
+
+.lever-direction { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.lever-direction > span { color: var(--faint); font-size: 9px; letter-spacing: 0.12em; }
+.lever-direction kbd { margin-left: auto; }
+.direction-options { display: flex; gap: 3px; }
+.direction-options i { padding: 3px 7px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.1); color: var(--faint); font-size: 9px; font-style: normal; }
+.direction-options i.active { color: #172014; background: var(--amber); border-color: var(--amber); font-weight: 700; }
+.direction-options i[data-direction="-1"].active { color: #1b1110; background: #ff9b70; border-color: #ff9b70; }
+.direction-options i[data-direction="0"].active { color: var(--ink); background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.28); }
