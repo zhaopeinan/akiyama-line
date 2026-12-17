@@ -20,6 +20,9 @@ const ACHIEVEMENTS = {
   master_mechanic: { name: '保养大师', desc: '完成一次车辆保养' },
   campaign_first: { name: '第一步', desc: '完成第一个成长关卡' },
   campaign_all: { name: '秋山线毕业', desc: '完成全部 10 个成长关卡' },
+  branch_runner: { name: '支线司机', desc: '完成一次松谷支线任务' },
+  freight_loader: { name: '装卸一体', desc: '完成一次装货与卸货交付' },
+  codex_collector: { name: '秋山图鉴', desc: '翻开完整的秋山线图鉴' },
 };
 
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
@@ -1715,6 +1718,7 @@ export class Game {
         s.unloadingBonus = 120;
         s.freightContract.bonus = (s.freightContract.bonus ?? 0) + s.unloadingBonus;
         s.freightContract.delivered = true;
+        this.unlockAchievement('freight_loader');
         this.ui.toast(`卸货交付完成 · 货运合同 +¥${s.unloadingBonus}`, 'good', 4400);
       }
     }
@@ -2178,6 +2182,7 @@ export class Game {
       ...stations,
     ];
     this.ui.openCodex({ entries });
+    this.unlockAchievement('codex_collector');
   }
 
   selectScenario(id) {
@@ -3268,6 +3273,7 @@ export class Game {
         const score = Math.max(0, Math.round(100 - overshoot * 4 - Math.max(0, elapsed - 120) * 0.3));
         task.result = { score, elapsed, overshoot };
         this.career.credits = (this.career.credits ?? 0) + 150;
+        this.unlockAchievement('branch_runner');
         this.ui.toast(`支线任务完成 · 停车误差 ${overshoot.toFixed(1)} m · ${Math.round(elapsed)} s · +¥150`, 'good', 6500);
         this.ui.setCareerButton?.(this.careerUiData());
         this.updateBranchHud();
