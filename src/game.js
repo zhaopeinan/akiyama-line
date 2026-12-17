@@ -2968,6 +2968,7 @@ export class Game {
 
   claimCodexRewards(silent = false) {
     if (!this.codexRewards) this.codexRewards = new Set();
+    const completed = this.codex.size >= this.codexEntries().length;
     for (const reward of CODEX_REWARDS) {
       if (this.codex.size < reward.count || this.codexRewards.has(reward.count)) continue;
       this.codexRewards.add(reward.count);
@@ -2977,6 +2978,10 @@ export class Game {
       if (!silent) this.ui.toast(`图鉴收集奖励 · ${reward.label} · +¥${reward.credits}`, 'good', 4200);
     }
     try { localStorage.setItem('akiyama-codex-rewards', JSON.stringify([...this.codexRewards])); } catch { /* ignore */ }
+    if (completed && !this.codexComplete) {
+      this.codexComplete = true;
+      this.ui.celebrate?.({ title: '秋山线图鉴完成', eyebrow: 'CODEX COMPLETE', stars: 3 });
+    }
   }
 
   unlockCodex(id, silent = false) {

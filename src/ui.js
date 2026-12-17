@@ -474,6 +474,13 @@ export class UI {
       }
     }
     this.achievementItems = list;
+    const labels = { all: '全部', line: '环线', freight: '货运', career: '成长', codex: '图鉴' };
+    const counts = { all: list.length };
+    for (const item of list) counts[item.category ?? 'career'] = (counts[item.category ?? 'career'] ?? 0) + 1;
+    document.querySelectorAll('[data-achievement-filter]').forEach((button) => {
+      const key = button.dataset.achievementFilter;
+      button.textContent = `${labels[key] ?? key} ${counts[key] ?? 0}`;
+    });
     this.filterAchievements('all');
     this.show($('achievementsModal'));
     this.#guardPanel('.achievements-panel');
@@ -719,6 +726,7 @@ export class UI {
     const root = $('celebration');
     if (!root) return;
     if ($('celebrationTitle')) $('celebrationTitle').textContent = data.title || '关卡完成';
+    if ($('celebrationEyebrow')) $('celebrationEyebrow').textContent = data.eyebrow || 'LEVEL CLEAR';
     if ($('celebrationStars')) $('celebrationStars').textContent = `${'★'.repeat(data.stars ?? 1)}${'☆'.repeat(Math.max(0, 3 - (data.stars ?? 1)))}`;
     root.querySelectorAll('.confetti').forEach((el) => el.remove());
     const colors = ['#f2b64b', '#63d79b', '#6db7e8', '#ff7a59', '#f7df9a'];
