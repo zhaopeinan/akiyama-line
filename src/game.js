@@ -1478,6 +1478,13 @@ export class Game {
     this.doorsMinDwell = 0;
     this.dwellTime = 0;
     this.lastBranchHud = -1;
+    this.branchTask = {
+      startS: this.train.state.s,
+      startedAt: this.clockElapsed,
+      targetS: Math.max(1, this.train.route.length - 35),
+      complete: false,
+      result: null,
+    };
     this.ui.hideDoors();
     this.ui.showHud();
     this.ui.setScenario('branch');
@@ -1498,9 +1505,9 @@ export class Game {
       speedKmh: this.train.speedKmh,
       limit: 40,
       nextLimit: null,
-      nextStation: null,
+      nextStation: this.branchTask ? { name: '矿口', stopS: this.branchTask.targetS } : null,
       platform: null,
-      nextStationDistance: Math.max(0, route.length - st.s),
+      nextStationDistance: this.branchTask ? Math.max(0, this.branchTask.targetS - st.s) : Math.max(0, route.length - st.s),
       signal: { aspect: 'green', distance: 0 },
       grade: route.gradeAt(st.s),
       tractiveForce: st.tractiveForce,
@@ -3186,6 +3193,19 @@ export class Game {
     if (this.branchMode && (this.mode === 'running' || this.mode === 'doors')) {
       this.clockElapsed += dt;
       this.train.update(dt);
+      const st = this.train.state;
+      const task = this.branchTask;
+      if (task && !task.complete && st.s >= task.targetS && st.v < 0.3) {
+        task.complete = true;
+        const overshoot = Math.max(0, st.s - task.targetS);
+        const elapsed = this.clockElapsed - task.startedAt;
+        const score = Math.max(0, Math.round(100 - overshoot * 4 - Math.max(0, elapsed - 120) * 0.3));
+        task.result = { score, elapsed, overshoot };
+        this.career.credits = (this.career.credits ?? 0) + 150;
+        this.ui.toast(`支线任务完成 · 停车误差 ${overshoot.toFixed(1)} m · ${Math.round(elapsed)} s · +¥150`, 'good', 6500);
+        this.ui.setCareerButton?.(this.careerUiData());
+        this.updateBranchHud();
+      }
       if (this.clockElapsed - (this.lastBranchHud ?? -1) > 0.25) {
         this.lastBranchHud = this.clockElapsed;
         this.updateBranchHud();

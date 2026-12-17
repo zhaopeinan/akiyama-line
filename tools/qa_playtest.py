@@ -428,6 +428,8 @@ def main():
             check("branch: signals and branch freight train", branch_life["signals"] >= 3 and branch_life["train"] and branch_life["moved"], str(branch_life))
             branch_drive = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('branch'); g.startGame(); const r=g.train.route; const before=g.train.state.s; g.handleTouchAction('tractionUp'); g.update(2.0); return {mode:g.branchMode, length:r.length, before, after:g.train.state.s, speed:g.train.speedKmh}; }""")
             check("branch: player train enters branch mode", branch_drive["mode"] and branch_drive["length"] > 300 and branch_drive["after"] > branch_drive["before"], str(branch_drive))
+            branch_task = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('branch'); g.startGame(); const t=g.branchTask; g.train.state.s=t.targetS; g.train.state.v=0; g.update(0.1); return {complete:!!t.complete, score:t.result?.score ?? 0, credits:g.career.credits}; }""")
+            check("branch: mine-stop task completes and pays", branch_task["complete"] and branch_task["score"] > 0 and branch_task["credits"] >= 150, str(branch_task))
             page.evaluate("() => { const g=window.__TRAIN_DEV__.game; g.selectScenario('loop'); g.startGame(); }")
             page.wait_for_function("() => window.__TRAIN_DEV__.world.fabDoors !== undefined", timeout=20000)
             fab_door = page.evaluate("""() => ({count:window.__TRAIN_DEV__.world.fabDoors?.length ?? 0, missing:!!window.__TRAIN_DEV__.world.fabDoorAssetMissing})""")
