@@ -1544,3 +1544,13 @@ button { font-family: inherit; }
 .line-station.medal-gold .dot { box-shadow: 0 0 0 3px rgba(242,182,75,0.55), 0 0 12px rgba(242,182,75,0.55); }
 .line-station.medal-silver .dot { box-shadow: 0 0 0 3px rgba(210,220,225,0.5); }
 .line-station.medal-bronze .dot { box-shadow: 0 0 0 3px rgba(190,125,70,0.5); }
+
+.daily-goals-panel { width: min(470px, 90vw); padding: 24px 26px 20px; }
+.daily-goals-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.daily-goal { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.025); }
+.daily-goal b { font-size: 11px; color: var(--ink); }
+.daily-goal small { color: var(--muted); font-size: 9px; }
+.daily-goal .goal-bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.daily-goal .goal-bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; }
+.daily-goal button { align-self: center; min-height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid rgba(232,197,122,0.4); background: rgba(232,197,122,0.08); color: var(--amber-soft); font: inherit; font-size: 9px; }
+.daily-goal button:disabled { opacity: 0.4; border-color: rgba(255,255,255,0.1); color: var(--faint); background: transparent; }

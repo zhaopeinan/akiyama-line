@@ -61,6 +61,12 @@ const BRANCH_CARGO = [
   { name: '矿用设备', bonus: 220, unloadSec: 6, codex: 'cargo-precision' },
 ];
 
+const DAILY_GOALS = [
+  { id: 'services', label: '完成 2 个班次', target: 2, reward: 120 },
+  { id: 'cleanStops', label: '完成 5 次干净停站', target: 5, reward: 150 },
+  { id: 'credits', label: '赚取 ¥600', target: 600, reward: 200 },
+];
+
 const MEDAL_THRESHOLDS = [{ key: 'gold', max: 0.45 }, { key: 'silver', max: 0.9 }, { key: 'bronze', max: 1.5 }];
 
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
@@ -309,6 +315,7 @@ export class Game {
     this.achievements = this.loadAchievements();
     this.career = this.loadCareer();
     this.stationMedals = this.loadStationMedals();
+    this.daily = this.loadDailyGoals();
     this.codex = this.loadCodex();
     this.codexRewards = this.loadCodexRewards();
     this.unlockCodex('vehicle-transperth', true);
@@ -417,6 +424,8 @@ export class Game {
       onJunction: () => this.tryBranchJunction(),
       onTutorialNext: () => this.nextTutorial(),
       onTutorialGuide: () => this.showTutorialGuide(),
+      onDailyGoals: () => this.openDailyGoals(),
+      onDailyClaim: (id) => this.claimDailyGoal(id),
       onTutorialSkip: () => this.finishTutorial(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onCustom: () => this.openCustom(),
@@ -2625,6 +2634,7 @@ export class Game {
     this.bestCombo = Math.max(this.bestCombo ?? 0, this.combo);
     this.comboOverspeed = this.overspeedEvents;
     this.comboEmergency = this.emergencyCount;
+    if (cleanCombo) this.recordDaily('cleanStops', 1);
     const comboBonus = Math.min(15, Math.max(0, this.combo - 1) * 3);
     let stationScore = clamp(
       (Number.isFinite(stopScore) ? stopScore : 0) * 0.35 +
@@ -2819,6 +2829,10 @@ export class Game {
     const comboBonus = Math.min(300, Math.max(0, bestCombo - 1) * 30);
     if (comboBonus > 0) sub += ` 连击 ×${bestCombo} · 奖金 +¥${comboBonus}。`;
     const career = this.awardCareer({ total, scoreMax, grade, passengerAvg, overspeedEvents, emergencies, energy: energyUsed, failed, leftBehindTotal: this.leftBehindTotal, dwellOverruns: this.dwellOverruns ?? 0, contractMet, contractLabel: contract?.label ?? null, contractBonus, specialBonus, specialTier: this.specialTier, comboBonus });
+    if (!failed) {
+      this.recordDaily('services', 1);
+      this.recordDaily('credits', career.payout ?? 0);
+    }
     this.audio.playCue?.(failed || grade === 'D' ? 'akiyama_result_fail.mp3' : 'akiyama_result_success.mp3');
     const best = this.bestScore();
     if (total > best) {
@@ -3027,6 +3041,67 @@ export class Game {
     } catch {
       return {};
     }
+  }
+
+  dailyKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  loadDailyGoals() {
+    const empty = { date: this.dailyKey(), services: 0, cleanStops: 0, credits: 0, claimed: [] };
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-daily-goals') || 'null');
+      if (!raw || raw.date !== this.dailyKey()) return empty;
+      return { ...empty, ...raw, claimed: Array.isArray(raw.claimed) ? raw.claimed : [] };
+    } catch {
+      return empty;
+    }
+  }
+
+  saveDailyGoals() {
+    try { localStorage.setItem('akiyama-daily-goals', JSON.stringify(this.daily)); } catch { /* ignore */ }
+  }
+
+  recordDaily(metric, amount = 1) {
+    this.daily ??= this.loadDailyGoals();
+    if (this.daily.date !== this.dailyKey()) this.daily = this.loadDailyGoals();
+    this.daily[metric] = (this.daily[metric] ?? 0) + amount;
+    this.saveDailyGoals();
+  }
+
+  dailyGoalsData() {
+    const daily = this.daily ?? this.loadDailyGoals();
+    return {
+      goals: DAILY_GOALS.map((goal) => ({
+        ...goal,
+        progress: Math.min(goal.target, daily[goal.id] ?? 0),
+        met: (daily[goal.id] ?? 0) >= goal.target,
+        claimed: daily.claimed?.includes(goal.id) ?? false,
+      })),
+    };
+  }
+
+  openDailyGoals() {
+    this.daily = this.loadDailyGoals();
+    this.ui.showDailyGoals?.(this.dailyGoalsData());
+    return true;
+  }
+
+  claimDailyGoal(id) {
+    const goal = DAILY_GOALS.find((entry) => entry.id === id);
+    if (!goal) return false;
+    this.daily ??= this.loadDailyGoals();
+    const progress = this.daily[id] ?? 0;
+    if (progress < goal.target || this.daily.claimed?.includes(id)) return false;
+    this.daily.claimed = [...(this.daily.claimed ?? []), id];
+    this.career.credits = (this.career.credits ?? 0) + goal.reward;
+    this.saveCareer();
+    this.saveDailyGoals();
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.toast(`每日目标完成 · ${goal.label} · +¥${goal.reward}`, 'good', 3800);
+    this.openDailyGoals();
+    return true;
   }
 
   medalFor(error) {

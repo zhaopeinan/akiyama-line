@@ -172,6 +172,11 @@ def main():
             js_click(page, '[data-close="codexModal"]')
             page.wait_for_timeout(120)
             check("codex: closes back to menu", page.evaluate("() => document.getElementById('codexModal').classList.contains('hidden')"))
+            js_click(page, "#dailyGoalsBtn")
+            page.wait_for_timeout(150)
+            daily_goals = page.evaluate("""() => ({ open:!document.getElementById('dailyGoalsModal').classList.contains('hidden'), rows:document.querySelectorAll('#dailyGoalsList .daily-goal').length })""")
+            check("daily: three goals shown in the menu", daily_goals["open"] and daily_goals["rows"] == 3, str(daily_goals))
+            js_click(page, '[data-close="dailyGoalsModal"]')
             page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               localStorage.removeItem('akiyama-leaderboard');

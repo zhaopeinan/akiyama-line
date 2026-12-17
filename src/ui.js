@@ -125,6 +125,8 @@ export class UI {
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('codexBtn')?.addEventListener('click', () => callbacks.onCodex?.());
     $('tutorialBtn')?.addEventListener('click', () => callbacks.onTutorialGuide?.());
+    $('dailyGoalsBtn')?.addEventListener('click', () => callbacks.onDailyGoals?.());
+    $('dailyGoalsList')?.addEventListener('click', (event) => { const button = event.target.closest('[data-daily-goal]'); if (button) callbacks.onDailyClaim?.(button.dataset.dailyGoal); });
     document.querySelectorAll('[data-achievement-filter]').forEach((button) => button.addEventListener('click', () => this.filterAchievements(button.dataset.achievementFilter)));
     $('morePlayBtn')?.addEventListener('click', () => { const extra=$('scenarioExtra'); const open=extra?.classList.toggle('hidden') === false; const btn=$('morePlayBtn'); if (btn) { btn.textContent = open ? '收起玩法 ▴' : '更多玩法 ▾'; btn.setAttribute('aria-expanded', String(open)); } });
     $('codexFactBtn')?.addEventListener('click', () => callbacks.onCodex?.());
@@ -775,6 +777,23 @@ export class UI {
   }
 
   hideCampaign() { this.hide($('campaignModal')); }
+
+  showDailyGoals(data = {}) {
+    const list = $('dailyGoalsList');
+    if (!list) return;
+    list.innerHTML = '';
+    for (const goal of data.goals ?? []) {
+      const row = document.createElement('div');
+      row.className = 'daily-goal';
+      const pct = Math.min(100, Math.round(((goal.progress ?? 0) / Math.max(1, goal.target)) * 100));
+      row.innerHTML = `<div><b>${goal.label}</b><small>${Math.min(goal.progress ?? 0, goal.target)} / ${goal.target} · 奖励 ¥${goal.reward}</small></div>
+        <button type="button" data-daily-goal="${goal.id}" ${goal.met && !goal.claimed ? '' : 'disabled'}>${goal.claimed ? '已领取' : goal.met ? '领取' : '进行中'}</button>
+        <div class="goal-bar"><i style="width:${pct}%"></i></div>`;
+      list.appendChild(row);
+    }
+    this.show($('dailyGoalsModal'));
+    this.#guardPanel?.('.daily-goals-panel');
+  }
 
   showCoach({ onStart, onSkip } = {}) {
     this.coachStart = onStart;

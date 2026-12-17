@@ -111,6 +111,7 @@
         <div class="menu-utils">
           <button id="codexBtn" class="chip-btn" type="button">图鉴</button>
           <button id="tutorialBtn" class="chip-btn" type="button">新手指南</button>
+          <button id="dailyGoalsBtn" class="chip-btn" type="button">每日目标</button>
           <button id="helpBtn" class="chip-btn" type="button">操作说明</button>
           <button id="careerBtn" class="chip-btn career-btn" type="button"><span id="careerBtnLabel">职业班次</span> <small id="careerBtnMeta">Lv1 · ¥0</small></button>
           <button id="menuWeatherBtn" class="chip-btn" type="button">天气 晴</button>
@@ -504,6 +505,19 @@
         <p class="pause-sub">每项服务/专列记录前 5 名，保存在本机浏览器。</p>
         <div id="leaderboardList" class="garage-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="leaderboardModal">返回</button></div>
+      </div>
+    </div>
+
+    <!-- 每日目标 -->
+    <div id="dailyGoalsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dailyGoalsTitle">
+      <div class="modal-panel daily-goals-panel">
+        <div class="modal-head">
+          <div><span class="modal-eyebrow">DAILY GOALS · 每日目标</span><h2 id="dailyGoalsTitle">今天的小目标</h2></div>
+          <button class="modal-close" data-close="dailyGoalsModal" aria-label="关闭">×</button>
+        </div>
+        <p class="pause-sub">完成服务、干净停站和赚取资金，每天刷新。</p>
+        <div id="dailyGoalsList" class="daily-goals-list"></div>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="dailyGoalsModal">返回</button></div>
       </div>
     </div>
 
