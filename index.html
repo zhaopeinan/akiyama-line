@@ -55,6 +55,7 @@
         <p class="title-en">AKIYAMA LINE</p>
         <p class="menu-sub">铁道驾驶模拟</p>
         <p class="menu-lead">一列通勤电车，一条环湖山线。<br />握住牵引手柄，把每一次停靠都开得像尺子量过一样。</p>
+        <div class="menu-guide"><span class="active">1 选择玩法</span><span>2 开始驾驶</span><span>3 跟随 HUD</span></div>
         <div class="menu-actions">
           <button id="startBtn" class="btn primary"><span>开始驾驶</span><i aria-hidden="true">→</i></button>
           <button id="campaignBtn" class="btn ghost campaign-btn" type="button"><span>成长关卡</span><small id="campaignBtnMeta">0 / 10</small></button>
@@ -75,12 +76,15 @@
         </div>
         <p id="scenarioDesc" class="scenario-desc">六站标准环线，按图定时刻运行。</p>
         <div class="scenario-actions">
-          <button id="customRunBtn" class="btn ghost small" type="button">自定义运行</button>
-          <button id="dailyBtn" class="btn ghost small" type="button">每日挑战</button>
-          <button id="weeklyBtn" class="btn ghost small" type="button">每周挑战</button>
-          <button id="leaderboardBtn" class="btn ghost small" type="button">排行榜</button>
-          <button id="garageBtn" class="btn ghost small" type="button">车库升级</button>
-          <button id="specialBtn" class="btn ghost small hidden" type="button">金牌专列</button>
+          <button id="morePlayBtn" class="btn ghost small" type="button" aria-expanded="false">更多玩法 ▾</button>
+          <div id="scenarioExtra" class="scenario-extra hidden">
+            <button id="customRunBtn" class="btn ghost small" type="button">自定义运行</button>
+            <button id="dailyBtn" class="btn ghost small" type="button">每日挑战</button>
+            <button id="weeklyBtn" class="btn ghost small" type="button">每周挑战</button>
+            <button id="leaderboardBtn" class="btn ghost small" type="button">排行榜</button>
+            <button id="garageBtn" class="btn ghost small" type="button">车库升级</button>
+            <button id="specialBtn" class="btn ghost small hidden" type="button">金牌专列</button>
+          </div>
         </div>
         <div class="menu-hints">
           <span><kbd>W</kbd><kbd>S</kbd> 牵引</span>

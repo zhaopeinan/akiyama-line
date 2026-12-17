@@ -1467,3 +1467,11 @@ button { font-family: inherit; }
 .codex-card b { color: var(--ink); font-size: 12px; }
 .codex-card p { margin: 0; color: var(--muted); font-size: 9.5px; line-height: 1.5; }
 @media (max-width: 720px) { .codex-grid { grid-template-columns: 1fr; } }
+
+.menu-guide { display: flex; gap: 14px; margin-top: 16px; color: rgba(232,238,238,0.48); font-size: 10px; letter-spacing: 0.08em; }
+.menu-guide span { display: flex; align-items: center; gap: 5px; }
+.menu-guide span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.24); }
+.menu-guide span.active { color: var(--amber-soft); }
+.menu-guide span.active::before { background: var(--amber); box-shadow: 0 0 8px rgba(232,197,122,0.6); }
+.scenario-extra { display: flex; flex-wrap: wrap; gap: 8px; }
+.scenario-extra.hidden { display: none; }

@@ -122,6 +122,7 @@ export class UI {
     $('specialBtn')?.addEventListener('click', () => callbacks.onSpecial?.());
     $('achievementsBtn')?.addEventListener('click', () => callbacks.onAchievements?.());
     $('codexBtn')?.addEventListener('click', () => callbacks.onCodex?.());
+    $('morePlayBtn')?.addEventListener('click', () => { const extra=$('scenarioExtra'); const open=extra?.classList.toggle('hidden') === false; const btn=$('morePlayBtn'); if (btn) { btn.textContent = open ? '收起玩法 ▴' : '更多玩法 ▾'; btn.setAttribute('aria-expanded', String(open)); } });
     $('codexFactBtn')?.addEventListener('click', () => callbacks.onCodex?.());
     document.querySelectorAll('[data-menu-mode]').forEach((button) => button.addEventListener('click', () => this.setMenuMode(button.dataset.menuMode, true)));
     $('customStartBtn')?.addEventListener('click', () => {

@@ -104,6 +104,13 @@ def main():
             check("menu: all 6 scenario cards available", picker["count"] == 6, str(picker))
             menu_modes = page.evaluate("""() => ({ modes:document.querySelectorAll('[data-menu-mode]').length, visible:[...document.querySelectorAll('.scenario-chip')].filter((c)=>getComputedStyle(c).display!=='none').length })""")
             check("menu: mode selector trims the scenario list", menu_modes["modes"] == 3 and menu_modes["visible"] == 2, str(menu_modes))
+            guide = page.evaluate("""() => ({ guide:document.querySelectorAll('.menu-guide span').length, extraHidden:document.getElementById('scenarioExtra')?.classList.contains('hidden') })""")
+            check("menu: three-step guide and collapsed advanced actions", guide["guide"] == 3 and guide["extraHidden"], str(guide))
+            js_click(page, "#morePlayBtn")
+            page.wait_for_timeout(80)
+            more_open = page.evaluate("() => !document.getElementById('scenarioExtra').classList.contains('hidden')")
+            check("menu: more-play actions expand on demand", more_open)
+            js_click(page, "#morePlayBtn")
             special_menu = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const c=g.career; const old=c.bestContractStreak; c.bestContractStreak=3; g.ui.setCareerButton(g.careerUiData()); const shown=!document.getElementById('specialBtn').classList.contains('hidden'); c.bestContractStreak=old; g.ui.setCareerButton(g.careerUiData()); return {shown}; }""")
             check("menu: elite special service unlocks at 3 streak", special_menu["shown"], str(special_menu))
 
