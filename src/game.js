@@ -1569,6 +1569,7 @@ export class Game {
     }
     if (s.unloading) {
       s.unloadProgress = (s.unloadProgress ?? 0) + dt;
+      this.world.animateFreightLoading?.(Math.max(0, 1 - s.unloadProgress / 6));
       if (s.unloadProgress >= 6) {
         s.unloading = false;
         s.unloaded = true;

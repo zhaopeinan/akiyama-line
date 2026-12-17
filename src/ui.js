@@ -703,6 +703,8 @@ export class UI {
     if ($('shuntCargoType')) $('shuntCargoType').textContent = data.cargo ? `${data.cargo} · ${Math.round((data.cargoMass ?? 0) / 1000)} t` : '—';
     if ($('shuntCargo')) $('shuntCargo').textContent = `${Math.round(data.cargoDamage ?? 0)}%`;
     if ($('shuntTime')) $('shuntTime').textContent = `${Math.round(data.elapsed ?? 0)} s`;
+    if ($('shuntLoaded')) $('shuntLoaded').textContent = data.loading ? '装货中' : data.loaded ? '已装' : '未装';
+    if ($('shuntDelivered')) $('shuntDelivered').textContent = data.unloading ? '卸货中' : data.unloaded ? '已交付' : '未交付';
     const actionBtn = $('shuntActionBtn');
     if (actionBtn) {
       const active = data.phaseKey === 'hose' || data.phaseKey === 'uncouple';
