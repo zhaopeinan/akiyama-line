@@ -23,10 +23,12 @@ const ACHIEVEMENTS = {
   branch_runner: { name: '支线司机', desc: '完成一次松谷支线任务' },
   freight_loader: { name: '装卸一体', desc: '完成一次装货与卸货交付' },
   codex_collector: { name: '秋山图鉴', desc: '翻开完整的秋山线图鉴' },
+  medal_collector: { name: '奖章收藏家', desc: '在全部六个车站留下至少一枚奖章' },
+  gold_line: { name: '黄金线路', desc: '在全部六个车站拿到金牌' },
 };
 
 const ACHIEVEMENT_CATEGORY = {
-  line: ['first_lap', 's_grade', 'perfect_stop', 'rain_master', 'express', 'no_emergency', 'all_stops', 'night_owl', 'passenger_star'],
+  line: ['first_lap', 's_grade', 'perfect_stop', 'rain_master', 'express', 'no_emergency', 'all_stops', 'night_owl', 'passenger_star', 'medal_collector', 'gold_line'],
   freight: ['shunter', 'freight_delivery', 'freight_loader', 'branch_runner'],
   career: ['weekly_champion', 'master_mechanic', 'campaign_first', 'campaign_all'],
   codex: ['codex_collector'],
@@ -3101,6 +3103,9 @@ export class Game {
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`每日目标完成 · ${goal.label} · +¥${goal.reward}`, 'good', 3800);
     this.openDailyGoals();
+    if (this.daily.claimed.length >= DAILY_GOALS.length) {
+      this.ui.celebrate?.({ title: '今日目标全部完成', eyebrow: 'DAILY GOALS CLEAR', stars: 3 });
+    }
     return true;
   }
 
@@ -3116,6 +3121,11 @@ export class Game {
     this.stationMedals[key] = error;
     try { localStorage.setItem('akiyama-station-medals', JSON.stringify(this.stationMedals)); } catch { /* ignore */ }
     this.ui.setStationMedals?.(this.stationMedals);
+    const stationKeys = this.route.stations.map((station) => station.key);
+    const allMedals = stationKeys.every((stationKey) => this.medalFor(this.stationMedals?.[stationKey] ?? 999));
+    const allGold = stationKeys.every((stationKey) => this.medalFor(this.stationMedals?.[stationKey] ?? 999) === 'gold');
+    if (allMedals) this.unlockAchievement('medal_collector');
+    if (allGold) this.unlockAchievement('gold_line');
   }
 
   loadCodex() {

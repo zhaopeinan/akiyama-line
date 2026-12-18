@@ -133,7 +133,7 @@ def main():
                 text: document.getElementById('achievementsList').textContent,
                 fits: panel.width <= window.innerWidth + 1 && panel.height <= window.innerHeight + 1};
             }""")
-            check("achievements: gallery lists all 18", ach0["open"] and ach0["rows"] == 18 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and "每周之星" in ach0["text"] and "货运达人" in ach0["text"] and "保养大师" in ach0["text"] and ach0["fits"], str(ach0))
+            check("achievements: gallery lists all 20", ach0["open"] and ach0["rows"] == 20 and "初次环线" in ach0["text"] and "调车员" in ach0["text"] and "每周之星" in ach0["text"] and "货运达人" in ach0["text"] and "保养大师" in ach0["text"] and ach0["fits"], str(ach0))
             js_click(page, '[data-achievement-filter="freight"]')
             filter_count = page.evaluate("""() => [...document.querySelectorAll('#achievementsList .achievement-item')].filter((row) => row.style.display !== 'none').length""")
             filter_label = page.evaluate("""() => document.querySelector('[data-achievement-filter="freight"]').textContent""")
@@ -148,7 +148,7 @@ def main():
                 progress: document.getElementById('achievementsProgress').textContent,
                 bar: document.getElementById('achievementsBar').style.width};
             }""")
-            check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 18" and ach1["bar"] == "11%", str(ach1))
+            check("achievements: unlocked state and progress", ach1["unlocked"] == 2 and "初次环线" in ach1["names"] and ach1["progress"] == "2 / 20" and ach1["bar"] == "10%", str(ach1))
             js_click(page, '[data-close="achievementsModal"]')
             page.wait_for_timeout(150)
             ach2 = page.evaluate("() => document.getElementById('achievementsModal').classList.contains('hidden')")
@@ -1225,6 +1225,8 @@ def main():
             check("HUD: combo badge rewards consecutive clean stops", combo["visible"] and "×3" in combo["text"] and combo["hot"], str(combo))
             medal = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.stationMedals={}; g.recordStationMedal('qingchuan', 0.3); const dot=document.querySelector('.line-station[data-station="0"]'); return {saved:g.stationMedals?.qingchuan ?? null, gold:dot?.classList.contains('medal-gold') ?? false}; }""")
             check("station: best stop records a gold medal on the map", medal["saved"] == 0.3 and medal["gold"], str(medal))
+            medal_ach = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.stationMedals={qingchuan:0.2,chaba:0.2,yunling:0.2,hupan:0.2,xiqiao:0.2,songgu:0.3}; g.recordStationMedal('songgu',0.3); return {collector:g.achievements.has('medal_collector'), gold:g.achievements.has('gold_line')}; }""")
+            check("achievements: six station medals unlock the collection", medal_ach["collector"] and medal_ach["gold"], str(medal_ach))
             brake_release = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; g.train.state.emergency=true; g.train.state.brakeNotch=7; g.train.state.v=0; g.handleTouchAction('tractionUp'); return {brake:g.train.state.brakeNotch, emergency:g.train.state.emergency, traction:g.train.state.tractionNotch}; }""")
             check("brake: EB release and traction clear the brake", brake_release["brake"] == 0 and not brake_release["emergency"] and brake_release["traction"] > 0, str(brake_release))
             check("console: no runtime errors", not errors, "; ".join(errors[-3:]))
