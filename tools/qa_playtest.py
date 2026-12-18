@@ -176,11 +176,15 @@ def main():
             page.wait_for_timeout(150)
             daily_goals = page.evaluate("""() => ({ open:!document.getElementById('dailyGoalsModal').classList.contains('hidden'), rows:document.querySelectorAll('#dailyGoalsList .daily-goal').length })""")
             check("daily: three goals shown in the menu", daily_goals["open"] and daily_goals["rows"] == 3, str(daily_goals))
+            daily_reset = page.evaluate("() => document.getElementById('goalsReset').textContent")
+            check("daily: refresh countdown is shown", "刷新" in daily_reset and any(ch.isdigit() for ch in daily_reset), daily_reset)
             js_click(page, '[data-close="dailyGoalsModal"]')
             js_click(page, "#weeklyGoalsBtn")
             page.wait_for_timeout(120)
             weekly_goals = page.evaluate("""() => ({ open:!document.getElementById('dailyGoalsModal').classList.contains('hidden'), title:document.getElementById('dailyGoalsTitle').textContent, rows:document.querySelectorAll('#dailyGoalsList .daily-goal').length })""")
             check("weekly: three weekly goals shown", weekly_goals["open"] and weekly_goals["rows"] == 3 and "本周" in weekly_goals["title"], str(weekly_goals))
+            weekly_reset = page.evaluate("() => document.getElementById('goalsReset').textContent")
+            check("weekly: refresh countdown is shown", "刷新" in weekly_reset and any(ch.isdigit() for ch in weekly_reset), weekly_reset)
             js_click(page, '[data-close="dailyGoalsModal"]')
             js_click(page, "#medalBtn")
             page.wait_for_timeout(120)
@@ -235,9 +239,69 @@ def main():
                 count: document.getElementById('medalCount')?.textContent ?? '',
                 best: document.getElementById('medalBest')?.textContent ?? '',
                 gold: document.querySelector('#medalSummary .medal-stat.gold b')?.textContent ?? '',
+                rewards: document.querySelectorAll('#medalRewards .medal-reward').length,
               };
             }""")
-            check("medals: leaderboard ranks stations by best error", medal_board["rows"] == 6 and medal_board["rank"] == '#1' and "茶畑" in medal_board["first"] and medal_board["gold"] == '1' and medal_board["count"] == '3 / 6' and "茶畑" in medal_board["best"], str(medal_board))
+            check("medals: leaderboard ranks stations by best error", medal_board["rows"] == 6 and medal_board["rank"] == '#1' and "茶畑" in medal_board["first"] and medal_board["gold"] == '1' and medal_board["count"] == '3 / 6' and "茶畑" in medal_board["best"] and medal_board["rewards"] == 3, str(medal_board))
+            medal_claim = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              localStorage.removeItem('akiyama-medal-rewards');
+              g.medalRewards = g.loadMedalRewards();
+              const before = g.career.credits;
+              const ok = g.claimMedalReward('medal-3');
+              const buttons = [...document.querySelectorAll('#medalRewards .medal-reward')];
+              return {
+                ok,
+                delta: g.career.credits - before,
+                stored: JSON.parse(localStorage.getItem('akiyama-medal-rewards') || '[]'),
+                states: buttons.map((b) => b.querySelector('small')?.textContent ?? ''),
+              };
+            }""")
+            check("medals: milestone reward claims credits", medal_claim["ok"] and medal_claim["delta"] == 150 and "medal-3" in medal_claim["stored"] and medal_claim["states"][0] == '已领取' and medal_claim["states"][1] == '3 / 6', str(medal_claim))
+            medal_master = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.stationMedals = { qingchuan: 0.2, chaba: 0.2, yunling: 0.2, hupan: 0.2, xiqiao: 0.2, songgu: 0.2 };
+              g.openMedals();
+              const before = g.career.credits;
+              g.claimMedalReward('medal-6');
+              g.claimMedalReward('gold-6');
+              const root = document.getElementById('celebration');
+              const result = {
+                delta: g.career.credits - before,
+                claimed: [...g.medalRewards],
+                visible: !root.classList.contains('hidden'),
+                eyebrow: document.getElementById('celebrationEyebrow')?.textContent ?? '',
+              };
+              root.classList.add('hidden');
+              document.getElementById('medalPanelModal').classList.add('hidden');
+              return result;
+            }""")
+            check("medals: all milestones show a celebration", medal_master["delta"] == 800 and len(medal_master["claimed"]) == 3 and medal_master["visible"] and medal_master["eyebrow"] == 'MEDAL MASTER', str(medal_master))
+            streak = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              localStorage.removeItem('akiyama-goal-streak-rewards');
+              localStorage.setItem('akiyama-goal-streak', JSON.stringify({ date: g.yesterdayKey(), count: 2 }));
+              g.dailyStreak = g.loadDailyStreak();
+              g.daily = { date: g.dailyKey(), services: 2, cleanStops: 5, credits: 600, claimed: [] };
+              const before = g.career.credits;
+              g.claimDailyGoal('services');
+              g.claimDailyGoal('cleanStops');
+              g.claimDailyGoal('credits');
+              const root = document.getElementById('celebration');
+              const result = {
+                count: g.dailyStreak.count,
+                text: document.getElementById('goalStreak').textContent,
+                delta: g.career.credits - before,
+                rewards: JSON.parse(localStorage.getItem('akiyama-goal-streak-rewards') || '[]'),
+                day: JSON.parse(localStorage.getItem('akiyama-goal-streak') || '{}').date,
+                today: g.dailyKey(),
+                visible: !root.classList.contains('hidden'),
+              };
+              root.classList.add('hidden');
+              document.getElementById('dailyGoalsModal').classList.add('hidden');
+              return result;
+            }""")
+            check("daily: full clear advances the streak and pays a milestone", streak["count"] == 3 and "连续完成 3 天" in streak["text"] and streak["delta"] == 570 and 3 in streak["rewards"] and streak["day"] == streak["today"] and streak["visible"], str(streak))
             js_click(page, '[data-close="medalPanelModal"]')
             page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;

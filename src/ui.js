@@ -129,6 +129,7 @@ export class UI {
     $('weeklyGoalsBtn')?.addEventListener('click', () => callbacks.onWeeklyGoals?.());
     $('medalBtn')?.addEventListener('click', () => callbacks.onMedals?.());
     $('dailyGoalsList')?.addEventListener('click', (event) => { const button = event.target.closest('[data-daily-goal]'); if (button) callbacks.onDailyClaim?.(button.dataset.dailyGoal, button.dataset.goalPeriod ?? 'daily'); });
+    $('medalRewards')?.addEventListener('click', (event) => { const button = event.target.closest('[data-medal-reward]'); if (button) callbacks.onMedalClaim?.(button.dataset.medalReward); });
     document.querySelectorAll('[data-goal-period]').forEach((button) => button.addEventListener('click', () => callbacks.onGoalsPeriod?.(button.dataset.goalPeriod)));
     document.querySelectorAll('[data-achievement-filter]').forEach((button) => button.addEventListener('click', () => this.filterAchievements(button.dataset.achievementFilter)));
     $('morePlayBtn')?.addEventListener('click', () => { const extra=$('scenarioExtra'); const open=extra?.classList.toggle('hidden') === false; const btn=$('morePlayBtn'); if (btn) { btn.textContent = open ? '收起玩法 ▴' : '更多玩法 ▾'; btn.setAttribute('aria-expanded', String(open)); } });
@@ -795,6 +796,21 @@ export class UI {
         ? `最近 ${data.count ?? 0} 条领取记录，累计 ¥${data.total ?? 0}。`
         : isWeekly ? '完成服务、干净停站和赚取资金，每周一刷新。' : '完成服务、干净停站和赚取资金，每天刷新。';
     }
+    if ($('goalsReset')) {
+      $('goalsReset').textContent = data.reset ?? '';
+      $('goalsReset').classList.toggle('hidden', !data.reset);
+    }
+    const streakEl = $('goalStreak');
+    if (streakEl) {
+      const streak = data.streak;
+      streakEl.classList.toggle('hidden', !streak);
+      if (streak) {
+        const nextText = streak.next
+          ? `再连续 ${Math.max(1, streak.next.days - streak.count)} 天可得 ¥${streak.next.credits}`
+          : '已达成全部连续奖励';
+        streakEl.innerHTML = `<b>连续完成 ${streak.count} 天</b><small>${streak.today ? '今天已完成 · ' : ''}${nextText}</small>`;
+      }
+    }
     list.innerHTML = '';
     if (isHistory) {
       for (const entry of data.history ?? []) {
@@ -849,6 +865,13 @@ export class UI {
     }
     if ($('medalCount')) $('medalCount').textContent = `${summary.recorded ?? 0} / ${summary.total ?? 6}`;
     if ($('medalBar')) $('medalBar').style.width = `${Math.round(((summary.recorded ?? 0) / Math.max(1, summary.total ?? 6)) * 100)}%`;
+    if ($('medalRewards')) {
+      const rewards = data.rewards ?? [];
+      $('medalRewards').innerHTML = `<div class="medal-rewards-head"><span>里程碑奖励</span><small>领取后立即到账</small></div>${rewards.map((reward) => {
+        const state = reward.claimed ? '已领取' : reward.met ? '领取' : `${reward.progress} / ${reward.target}`;
+        return `<button type="button" class="medal-reward${reward.met ? ' met' : ''}${reward.claimed ? ' claimed' : ''}" data-medal-reward="${reward.id}" ${reward.met && !reward.claimed ? '' : 'disabled'}><span>${reward.label}</span><b>¥${reward.credits}</b><small>${state}</small></button>`;
+      }).join('')}`;
+    }
     list.innerHTML = '';
     for (const row of data.stations ?? []) {
       const el = document.createElement('div');

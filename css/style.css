@@ -1383,6 +1383,7 @@ button { font-family: inherit; }
 .achievement-item b { font-size: 11px; color: var(--ink); }
 .achievement-item span { font-size: 9.5px; line-height: 1.45; color: var(--muted); }
 @media (max-width: 720px) { .achievement-list { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .medal-summary { grid-template-columns: repeat(2, 1fr); } .medal-rewards { grid-template-columns: 1fr; } }
 
 /* 驾驶中职业班次进度 */
 .career-shift-strip {
@@ -1559,10 +1560,14 @@ button { font-family: inherit; }
 .goal-tabs { display: flex; gap: 5px; margin: 10px 0 2px; }
 .goal-tabs button { min-height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(8,13,16,0.35); color: var(--muted); font: inherit; font-size: 9px; cursor: pointer; }
 .goal-tabs button.active { border-color: rgba(232,197,122,0.5); color: var(--amber-soft); background: rgba(232,197,122,0.1); }
+.goals-reset { margin-left: auto; align-self: center; color: var(--faint); font-size: 8.5px; letter-spacing: 0.04em; }
+.goal-streak { display: flex; align-items: baseline; gap: 8px; margin: 9px 0 0; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(242,182,75,0.25); background: rgba(242,182,75,0.06); }
+.goal-streak b { color: var(--amber-soft); font-size: 10.5px; }
+.goal-streak small { color: var(--muted); font-size: 9px; }
 .goal-history-row { grid-template-columns: 1fr auto; }
 .goal-history-reward { align-self: center; color: var(--amber-soft); font-family: var(--mono); font-size: 11px; }
 .goal-history-empty { margin: 14px 0; padding: 18px 14px; border-radius: 10px; border: 1px dashed rgba(255,255,255,0.12); color: var(--muted); font-size: 10px; text-align: center; }
-.medal-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.medal-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .medal-progress { margin: 10px 0 8px; }
 .medal-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
 .medal-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
@@ -1572,6 +1577,17 @@ button { font-family: inherit; }
 .medal-stat.silver b { color: #d2dce1; }
 .medal-stat.bronze b { color: #be7d46; }
 .medal-best { margin: 0 0 8px; color: var(--amber-soft); font-size: 9.5px; }
+.medal-panel { overflow: hidden; }
+.medal-rewards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; }
+.medal-rewards-head { grid-column: 1 / -1; display: flex; justify-content: space-between; color: var(--muted); font-size: 8.5px; letter-spacing: 0.12em; }
+.medal-reward { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.025); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.medal-reward span { color: var(--muted); font-size: 8.5px; }
+.medal-reward b { color: var(--amber-soft); font-family: var(--mono); font-size: 12px; }
+.medal-reward small { color: var(--faint); font-size: 8.5px; }
+.medal-reward.met { border-color: rgba(232,197,122,0.4); background: rgba(232,197,122,0.08); }
+.medal-reward.met small { color: var(--amber-soft); }
+.medal-reward.claimed { opacity: 0.45; }
+.medal-reward:disabled { cursor: default; }
 .medal-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
 .medal-rank { width: 26px; flex: none; color: var(--faint); font-family: var(--mono); font-size: 9.5px; }
 .medal-row.gold .medal-rank { color: var(--amber); }

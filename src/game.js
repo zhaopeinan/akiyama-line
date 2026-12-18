@@ -79,6 +79,19 @@ const GOAL_HISTORY_LIMIT = 60;
 
 const MEDAL_THRESHOLDS = [{ key: 'gold', max: 0.45 }, { key: 'silver', max: 0.9 }, { key: 'bronze', max: 1.5 }];
 
+const MEDAL_REWARDS = [
+  { id: 'medal-3', label: '集齐 3 枚奖章', credits: 150, metric: 'recorded', target: 3 },
+  { id: 'medal-6', label: '六站均有奖章', credits: 300, metric: 'recorded', target: 6 },
+  { id: 'gold-6', label: '六站全部金牌', credits: 500, metric: 'gold', target: 6 },
+];
+
+const STREAK_REWARDS = [
+  { days: 3, credits: 100 },
+  { days: 7, credits: 250 },
+  { days: 14, credits: 400 },
+  { days: 30, credits: 800 },
+];
+
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
 const TRAIN_CAPACITY = 520;
 const CAREER_RANKS = [
@@ -325,7 +338,9 @@ export class Game {
     this.achievements = this.loadAchievements();
     this.career = this.loadCareer();
     this.stationMedals = this.loadStationMedals();
+    this.medalRewards = this.loadMedalRewards();
     this.daily = this.loadDailyGoals();
+    this.dailyStreak = this.loadDailyStreak();
     this.weekly = this.loadWeeklyGoals();
     this.codex = this.loadCodex();
     this.codexRewards = this.loadCodexRewards();
@@ -443,6 +458,7 @@ export class Game {
         return this.openDailyGoals();
       },
       onMedals: () => this.openMedals(),
+      onMedalClaim: (id) => this.claimMedalReward(id),
       onDailyClaim: (id, period) => period === 'weekly' ? this.claimWeeklyGoal(id) : this.claimDailyGoal(id),
       onTutorialSkip: () => this.finishTutorial(),
       onCustomStart: (settings) => this.selectCustom(settings),
@@ -3066,6 +3082,86 @@ export class Game {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  dailyResetText() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const minutes = Math.max(0, Math.round((next - now) / 60000));
+    const hours = Math.floor(minutes / 60);
+    return hours > 0 ? `${hours} 小时 ${minutes % 60} 分后刷新` : `${minutes} 分后刷新`;
+  }
+
+  weeklyResetText() {
+    const now = new Date();
+    const day = now.getDay() || 7;
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (8 - day));
+    const minutes = Math.max(0, Math.round((next - now) / 60000));
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    return days > 0 ? `${days} 天 ${hours} 小时后刷新` : `${hours} 小时后刷新`;
+  }
+
+  loadDailyStreak() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-goal-streak') || 'null');
+      if (!raw || typeof raw.date !== 'string' || !Number.isFinite(raw.count) || raw.count < 0) return { date: null, count: 0 };
+      return { date: raw.date, count: Math.floor(raw.count) };
+    } catch {
+      return { date: null, count: 0 };
+    }
+  }
+
+  loadStreakRewards() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-goal-streak-rewards') || '[]');
+      return new Set(Array.isArray(raw) ? raw.map(Number).filter(Number.isFinite) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  updateDailyStreak() {
+    const streak = this.dailyStreak ?? this.loadDailyStreak();
+    const today = this.dailyKey();
+    if (streak.date === today) return this.dailyStreakData();
+    const count = streak.date === this.yesterdayKey() ? streak.count + 1 : 1;
+    this.dailyStreak = { date: today, count };
+    try { localStorage.setItem('akiyama-goal-streak', JSON.stringify(this.dailyStreak)); } catch { /* ignore */ }
+    const earned = this.loadStreakRewards();
+    let bonus = 0;
+    for (const milestone of STREAK_REWARDS) {
+      if (count >= milestone.days && !earned.has(milestone.days)) {
+        earned.add(milestone.days);
+        bonus += milestone.credits;
+      }
+    }
+    if (bonus > 0) {
+      try { localStorage.setItem('akiyama-goal-streak-rewards', JSON.stringify([...earned])); } catch { /* ignore */ }
+      this.career.credits = (this.career.credits ?? 0) + bonus;
+      this.saveCareer();
+      this.ui.setCareerButton?.(this.careerUiData());
+      this.ui.toast(`连续完成目标 ${count} 天 · 里程碑奖励 +¥${bonus}`, 'good', 4200);
+    }
+    return this.dailyStreakData();
+  }
+
+  dailyStreakData() {
+    const streak = this.dailyStreak ?? this.loadDailyStreak();
+    const today = this.dailyKey();
+    const active = streak.date === today || streak.date === this.yesterdayKey();
+    const count = active ? streak.count : 0;
+    return {
+      count,
+      today: streak.date === today,
+      next: STREAK_REWARDS.find((milestone) => milestone.days > count) ?? null,
+    };
+  }
+
   loadDailyGoals() {
     const empty = { date: this.dailyKey(), services: 0, cleanStops: 0, credits: 0, claimed: [] };
     try {
@@ -3116,6 +3212,7 @@ export class Game {
   weeklyGoalsData() {
     const weekly = this.weekly ?? this.loadWeeklyGoals();
     return {
+      reset: this.weeklyResetText(),
       goals: WEEKLY_GOALS.map((goal) => ({
         ...goal,
         progress: Math.min(goal.target, weekly[goal.id] ?? 0),
@@ -3186,7 +3283,7 @@ export class Game {
     return true;
   }
 
-  openMedals() {
+  medalSummary() {
     const rows = this.route.stations.map((station) => {
       const error = this.stationMedals?.[station.key] ?? null;
       return {
@@ -3201,16 +3298,70 @@ export class Game {
     const ranked = recorded.map((row, index) => ({ ...row, rank: index + 1 }));
     const unrecorded = rows.filter((row) => row.error == null);
     const best = ranked[0] ?? null;
-    const summary = {
-      gold: recorded.filter((row) => row.medal === 'gold').length,
-      silver: recorded.filter((row) => row.medal === 'silver').length,
-      bronze: recorded.filter((row) => row.medal === 'bronze').length,
-      recorded: recorded.length,
-      total: rows.length,
-      average: recorded.length ? recorded.reduce((sum, row) => sum + row.error, 0) / recorded.length : null,
-      best,
+    return {
+      stations: [...ranked, ...unrecorded],
+      recorded,
+      summary: {
+        gold: recorded.filter((row) => row.medal === 'gold').length,
+        silver: recorded.filter((row) => row.medal === 'silver').length,
+        bronze: recorded.filter((row) => row.medal === 'bronze').length,
+        recorded: recorded.length,
+        total: rows.length,
+        average: recorded.length ? recorded.reduce((sum, row) => sum + row.error, 0) / recorded.length : null,
+        best,
+      },
     };
-    this.ui.showMedals?.({ stations: [...ranked, ...unrecorded], summary });
+  }
+
+  loadMedalRewards() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-medal-rewards') || '[]');
+      return new Set(Array.isArray(raw) ? raw.filter((id) => MEDAL_REWARDS.some((reward) => reward.id === id)) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  saveMedalRewards() {
+    try { localStorage.setItem('akiyama-medal-rewards', JSON.stringify([...this.medalRewards])); } catch { /* ignore */ }
+  }
+
+  medalRewardsData(summary) {
+    this.medalRewards ??= this.loadMedalRewards();
+    return MEDAL_REWARDS.map((reward) => {
+      const have = summary[reward.metric] ?? 0;
+      return {
+        ...reward,
+        progress: Math.min(reward.target, have),
+        met: have >= reward.target,
+        claimed: this.medalRewards.has(reward.id),
+      };
+    });
+  }
+
+  claimMedalReward(id) {
+    const reward = MEDAL_REWARDS.find((entry) => entry.id === id);
+    if (!reward) return false;
+    this.medalRewards ??= this.loadMedalRewards();
+    if (this.medalRewards.has(id)) return false;
+    const { summary } = this.medalSummary();
+    if ((summary[reward.metric] ?? 0) < reward.target) return false;
+    this.medalRewards.add(id);
+    this.career.credits = (this.career.credits ?? 0) + reward.credits;
+    this.saveCareer();
+    this.saveMedalRewards();
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.toast(`奖章里程碑 · ${reward.label} · +¥${reward.credits}`, 'good', 3800);
+    this.openMedals();
+    if (this.medalRewards.size >= MEDAL_REWARDS.length) {
+      this.ui.celebrate?.({ title: '奖章里程碑全部达成', eyebrow: 'MEDAL MASTER', stars: 3 });
+    }
+    return true;
+  }
+
+  openMedals() {
+    const { stations, summary } = this.medalSummary();
+    this.ui.showMedals?.({ stations, summary, rewards: this.medalRewardsData(summary) });
     return true;
   }
 
@@ -3225,6 +3376,8 @@ export class Game {
   dailyGoalsData() {
     const daily = this.daily ?? this.loadDailyGoals();
     return {
+      reset: this.dailyResetText(),
+      streak: this.dailyStreakData(),
       goals: DAILY_GOALS.map((goal) => ({
         ...goal,
         progress: Math.min(goal.target, daily[goal.id] ?? 0),
@@ -3253,6 +3406,9 @@ export class Game {
     this.recordGoalHistory('daily', goal);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`每日目标完成 · ${goal.label} · +¥${goal.reward}`, 'good', 3800);
+    if (this.daily.claimed.length >= DAILY_GOALS.length) {
+      this.updateDailyStreak();
+    }
     this.openDailyGoals();
     if (this.daily.claimed.length >= DAILY_GOALS.length) {
       this.ui.celebrate?.({ title: '今日目标全部完成', eyebrow: 'DAILY GOALS CLEAR', stars: 3 });

@@ -517,10 +517,11 @@
           <div><span class="modal-eyebrow">STATION MEDALS · 车站奖章</span><h2 id="medalPanelTitle">我的最佳停车</h2></div>
           <button class="modal-close" data-close="medalPanelModal" aria-label="关闭">×</button>
         </div>
-        <p class="pause-sub">六个车站的历史最佳停车误差；金牌 ≤0.45 m，银牌 ≤0.9 m，铜牌 ≤1.5 m。</p>
+        <p class="pause-sub">六个车站的历史最佳停车误差；金牌 ≤0.45 m，银牌 ≤0.9 m，铜牌 ≤1.5 m。集齐奖章可领取里程碑奖励。</p>
         <div class="achievement-progress medal-progress"><span>已上榜</span><b id="medalCount">0 / 6</b><div class="achievement-bar"><i id="medalBar"></i></div></div>
         <div id="medalSummary" class="medal-summary"></div>
         <p id="medalBest" class="medal-best"></p>
+        <div id="medalRewards" class="medal-rewards"></div>
         <div id="medalPanelList" class="medal-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="medalPanelModal">返回</button></div>
       </div>
@@ -534,7 +535,8 @@
           <button class="modal-close" data-close="dailyGoalsModal" aria-label="关闭">×</button>
         </div>
         <p class="pause-sub" id="goalsSub">完成服务、干净停站和赚取资金，每天刷新。</p>
-        <div class="goal-tabs" role="tablist"><button type="button" class="active" data-goal-period="daily">每日</button><button type="button" data-goal-period="weekly">每周</button><button type="button" data-goal-period="history">历史</button></div>
+        <div class="goal-tabs" role="tablist"><button type="button" class="active" data-goal-period="daily">每日</button><button type="button" data-goal-period="weekly">每周</button><button type="button" data-goal-period="history">历史</button><span id="goalsReset" class="goals-reset hidden"></span></div>
+        <div id="goalStreak" class="goal-streak hidden"></div>
         <div id="dailyGoalsList" class="daily-goals-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="dailyGoalsModal">返回</button></div>
       </div>
