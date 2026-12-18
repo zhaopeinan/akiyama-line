@@ -114,6 +114,7 @@ let cinematicEnabled = localStorage.getItem('akiyama-cinematic') !== '0';
 let photoPrevMode = null;
 let look = { yaw: 0, pitch: -0.015 };
 let chaseDistance = 132;
+let shuntReverseCamera = false;
 let menuCameraReady = false;
 let lastFrame = performance.now();
 const holdTimers = new Map();
@@ -727,6 +728,26 @@ function updateCamera(dt) {
     return;
   }
   const speedFov = (train.speedKmh / TRAIN.maxSpeedKmh) * 5;
+
+  // 调车牵出/推送时切到车侧高位视角，避免被前方货车挡住视线
+  const shuntSidePhase = game.shuntState && ['pull', 'push'].includes(game.shuntState.phase);
+  if (cameraMode === 'cab' && (shuntSidePhase || (game.shuntState && (train.state.reverser ?? 1) < 0))) {
+    const right = train.right ?? new THREE.Vector3(1, 0, 0);
+    const desired = tp.clone().addScaledVector(f, 8).addScaledVector(right, -30).add(new THREE.Vector3(0, 15, 0));
+    const focus = tp.clone().addScaledVector(f, 5).add(new THREE.Vector3(0, 2, 0));
+    if (!shuntReverseCamera) {
+      camera.position.copy(desired);
+      shuntReverseCamera = true;
+    } else {
+      camera.position.lerp(desired, 1 - Math.exp(-dt * 3.2));
+    }
+    camera.up.copy(UP);
+    camera.lookAt(focus);
+    camera.fov = 50;
+    camera.updateProjectionMatrix();
+    return;
+  }
+  shuntReverseCamera = false;
 
   if (cameraMode === 'cab') {
     const pose = train.getCameraPose(look);

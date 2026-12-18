@@ -1181,6 +1181,14 @@ button { font-family: inherit; }
 .shunt-head span { color: var(--amber); font-size: 8.5px; font-weight: 700; letter-spacing: 0.16em; }
 .shunt-head b { color: var(--ink); font-size: 13px; font-weight: 600; }
 .shunt-panel p { margin: 6px 0 8px; color: var(--ink-soft); font-size: 10.5px; line-height: 1.55; }
+.shunt-guide { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
+.shunt-guide span { display: flex; flex-direction: column; gap: 1px; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); opacity: 0.42; }
+.shunt-guide span b { color: var(--muted); font-size: 8px; font-weight: 600; letter-spacing: 0.04em; }
+.shunt-guide span small { color: var(--faint); font-size: 7.5px; }
+.shunt-guide span.active { opacity: 1; border-color: rgba(232,197,122,0.45); background: rgba(232,197,122,0.08); }
+.shunt-guide span.active b { color: var(--amber-soft); }
+.shunt-guide span.done { opacity: 0.72; }
+.shunt-guide span.done b { color: var(--green); }
 .shunt-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.08); color: var(--faint); font-size: 9px; }
 .shunt-meta b { color: var(--amber-soft); font-family: var(--mono); font-weight: 500; }
 .shunt-contract { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.08); color: var(--faint); font-size: 9px; }

@@ -1743,6 +1743,8 @@ export class Game {
       startS,
       wagonS,
       couplingS,
+      pushTargetS: station.stopS - 6.0,
+      pushError: 0,
       startTime: this.clockElapsed,
       phaseStarted: this.clockElapsed,
       couplingSpeed: 0,
@@ -1795,20 +1797,32 @@ export class Game {
     if (!s) return null;
     const elapsed = this.clockElapsed - s.startTime;
     const instructions = {
-      approach: '前进对位货车，车钩前停车（< 0.5 m/s）',
-      hose: '车钩已连接 · 连接制动软管（U）',
-      pull: '按 R 换向后退，牵出至少 35 m',
-      push: '前进推送货车，对位松谷停车标',
+      approach: 'W 前进对位，车钩前停车（< 0.5 m/s）',
+      hose: '车钩已连接 · 按 U 连接制动软管',
+      pull: '按 R 换向（后退），W 后退牵出至少 35 m',
+      push: '按 R 换向（前进），W 前进推送货车，对位松谷停车标',
       brake: '保持制动 3 档以上，完成制动试验',
       uncouple: '制动试验通过 · 按 U 或点击“摘钩”完成作业',
     };
     const phaseNames = { approach: '01 挂车', hose: '02 软管', pull: '03 牵出', push: '04 推送对位', brake: '05 制动试验', uncouple: '06 摘钩' };
     const gap = s.coupled ? 0 : Math.max(0, s.couplingS - this.train.state.s);
+    const pullDistance = Math.max(0, Math.min(35, s.couplingS - this.train.state.s));
+    const pushGap = Math.max(0, (s.pushTargetS ?? s.couplingS) - this.train.state.s);
+    const liveInstructions = {
+      ...instructions,
+      approach: `W 前进对位，距车钩 ${Math.max(0, Math.round(gap))} m，车钩前停车（< 0.5 m/s）`,
+      pull: `按 R 换向（后退），W 后退牵出 ${Math.round(pullDistance)} / 35 m`,
+      push: `按 R 换向（前进），W 前进推送货车，距停车标 ${Math.round(pushGap)} m`,
+      brake: `保持制动 3 档以上 ${Math.min(3, s.brakeHold ?? 0).toFixed(1)} / 3.0 s`,
+    };
     return {
       phase: phaseNames[s.phase] ?? s.phase,
       phaseKey: s.phase,
-      instruction: instructions[s.phase] ?? '',
+      instruction: liveInstructions[s.phase] ?? '',
       gap,
+      pullDistance,
+      pullTarget: 35,
+      pushGap,
       impact: s.couplingSpeed,
       elapsed,
       overspeed: s.overspeedEvents,
@@ -1892,18 +1906,20 @@ export class Game {
         this.ui.toast('牵出完成 · 换向前进，推送货车对位', 'good', 3800);
       }
     } else if (s.phase === 'push') {
-      if (!s.collisionRecorded && tr.s > s.couplingS + 8 && tr.v > 0.5) {
+      const targetS = s.pushTargetS ?? (s.couplingS + 35);
+      if (!s.collisionRecorded && tr.s > targetS + 2 && tr.v > 0.5) {
         s.collisionRecorded = true;
         s.collisions += 1;
         s.cargoDamage += 20;
-        tr.state.v = Math.min(tr.state.v, 0.2);
+        tr.v = Math.min(tr.v, 0.2);
         this.audio.alertBeep?.();
         this.ui.toast('推送越过停车标 · 货车缓冲器碰撞，货物受损', 'bad', 4200);
       }
-      if (tr.s >= s.couplingS - 2.5 && tr.v < 0.35) {
+      if (tr.s >= targetS - 0.6 && tr.v < 0.35) {
+        s.pushError = Math.max(0, tr.s - targetS);
         s.phase = 'brake';
         s.phaseStarted = this.clockElapsed;
-        this.ui.toast('对位完成 · 保持制动 3 档以上进行制动试验', 'good', 4200);
+        this.ui.toast(`对位完成 · 误差 ${s.pushError.toFixed(1)} m · 保持制动 3 档以上进行制动试验`, 'good', 4200);
       }
     } else if (s.phase === 'brake') {
       if (tr.brakeNotch >= 3 && tr.v < 0.1) {
@@ -1969,7 +1985,7 @@ export class Game {
     s.phase = 'pull';
     s.phaseStarted = this.clockElapsed;
     this.audio.chime();
-    this.ui.toast('制动软管连接 · 换向后退，牵出至少 35 m', 'good', 4000);
+    this.ui.toast('制动软管连接 · 按 R 换向（后退），W 后退牵出 35 m（车侧视角）', 'good', 4400);
     this.ui.updateShuntPanel?.(this.shuntPanelData());
     return true;
   }
@@ -2137,7 +2153,7 @@ export class Game {
     if (!s) return;
     this.train.attachedMassKg = 0;
     const elapsed = this.clockElapsed - s.startTime;
-    const score = clamp(100 - s.impactPenalty - s.overspeedEvents * 14 - s.overspeedTime * 2 - Math.round((s.cargoDamage ?? 0) * 0.35 + (s.collisions ?? 0) * 10) - Math.max(0, elapsed - 240) * 0.18, 0, 100);
+    const score = clamp(100 - s.impactPenalty - s.overspeedEvents * 14 - s.overspeedTime * 2 - Math.round((s.pushError ?? 0) * 2 + (s.cargoDamage ?? 0) * 0.35 + (s.collisions ?? 0) * 10) - Math.max(0, elapsed - 240) * 0.18, 0, 100);
     let grade = 'D';
     let sub = '调车完成，但冲击、超速或用时还有优化空间。';
     if (score >= 92) { grade = 'S'; sub = '干净利落的调车作业：轻挂、稳推、制动试验一次通过。'; }
@@ -2145,6 +2161,7 @@ export class Game {
     else if (score >= 70) { grade = 'B'; sub = '完成任务，挂车和推送还可以更柔和。'; }
     else if (score >= 55) { grade = 'C'; sub = '完成调车，注意限速与车钩冲击。'; }
     if ((s.cargoDamage ?? 0) > 0) sub += ` 货物受损 ${Math.round(s.cargoDamage)}%。`;
+    if ((s.pushError ?? 0) > 1) sub += ` 推送对位误差 ${s.pushError.toFixed(1)} m。`;
     const cargoCondition = Math.max(0, 100 - Math.round((s.cargoDamage ?? 0) + (s.collisions ?? 0) * 15));
     const contract = s.freightContract ?? { label: '完好送达', bonus: 120, penalty: 40 };
     const contractMet = (s.cargoDamage ?? 0) <= (s.cargo?.damageLimit ?? 10) && elapsed <= 240;
@@ -2399,7 +2416,7 @@ export class Game {
       return this.train.state.reverser;
     }
     const reverser = this.train.cycleReverser();
-    this.ui.toast(`换向手柄：${reverser > 0 ? '前进' : reverser < 0 ? '后退' : '中立'}`, 'info', 1600);
+    this.ui.toast(`换向手柄：${reverser > 0 ? '前进' : reverser < 0 ? '后退 · 车侧视角' : '中立'}`, 'info', 1800);
     return reverser;
   }
 

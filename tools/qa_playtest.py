@@ -929,6 +929,8 @@ def main():
               scenario:g.scenarioId, mode:g.mode, phase:g.shuntState?.phase, wagon:!!d.world.shuntWagon?.visible,
               panel:!document.getElementById('shuntPanel').classList.contains('hidden'), limit:document.getElementById('limitSign').textContent }; }""")
             check("P3: shunting task starts", shunt0["scenario"] == "shunt" and shunt0["phase"] == "approach" and shunt0["wagon"] and shunt0["panel"] and shunt0["limit"] == "15", str(shunt0))
+            shunt_guide = page.evaluate("""() => ({ steps:document.querySelectorAll('#shuntGuide span').length, active:document.querySelector('#shuntGuide span.active b')?.textContent ?? '', text:document.getElementById('shuntInstruction').textContent })""")
+            check("P3: shunt panel shows the six-step guide", shunt_guide["steps"] == 6 and shunt_guide["active"] == '01 挂车' and "距车钩" in shunt_guide["text"], str(shunt_guide))
             shunt_rev = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const a=g.cycleReverser(); const b=g.cycleReverser(); const c=g.cycleReverser(); return {a,b,c}; }""")
             check("P3: reverser available in shunting", shunt_rev["a"] == 0 and shunt_rev["b"] == -1 and shunt_rev["c"] == 1, str(shunt_rev))
             reverse = page.evaluate("""() => { const tr=window.__TRAIN_DEV__.train; tr.state.v=0; tr.state.tractionNotch=2; tr.state.brakeNotch=0;
@@ -936,9 +938,27 @@ def main():
               for (let i=0;i<240;i++) tr.physicsStep(1/60);
               return {s0, s1:tr.state.s, v:tr.state.v}; }""")
             check("P3: reverser moves train backward", reverse["s1"] < reverse["s0"] and reverse["v"] > 0, str(reverse))
+            page.evaluate("() => { const T=window.__TRAIN_DEV__; T.setView('cab'); T.game.train.state.reverser=-1; T.game.train.state.direction=-1; T.refreshCamera(); }")
+            rev_cam = page.evaluate("""() => { const T=window.__TRAIN_DEV__; const p=T.train.root.position; const c=T.camera.position; return {dy:+(c.y-p.y).toFixed(1), dist:+Math.hypot(c.x-p.x,c.z-p.z).toFixed(1)}; }""")
+            check("P3: reversing uses a raised side camera", rev_cam["dy"] > 5 and rev_cam["dist"] > 10, str(rev_cam))
+            page.evaluate("() => { const T=window.__TRAIN_DEV__; T.game.train.state.reverser=1; T.game.train.state.direction=1; T.refreshCamera(); }")
+            geometry = page.evaluate("""() => { const g=window.__TRAIN_DEV__.game; const s=g.shuntState; return {wagonS:s.wagonS, couplingS:s.couplingS, pushTargetS:s.pushTargetS, stopS:s.station.stopS, pushSpan:s.pushTargetS-s.couplingS}; }""")
+            check("P3: push target aligns the wagon with the stop mark", abs((geometry["pushTargetS"] + 6) - geometry["stopS"]) < 0.6 and geometry["pushSpan"] > 20, str(geometry))
+            overshoot = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.selectScenario('shunt'); g.startGame();
+              const sh = g.shuntState;
+              sh.phase = 'push'; sh.hoseConnected = true; sh.coupled = true; sh.collisionRecorded = false;
+              const tr = g.train;
+              tr.state.s = sh.pushTargetS + 5; tr.state.v = 1;
+              let error = null;
+              try { g.updateShunt(0.1); } catch (e) { error = String(e); }
+              return { error, collisions: sh.collisions, damage: sh.cargoDamage, v: tr.state.v };
+            }""")
+            check("P3: overshooting the mark records a collision without crashing", not overshoot["error"] and overshoot["collisions"] == 1 and overshoot["damage"] > 0 and overshoot["v"] <= 0.25, str(overshoot))
             page.evaluate("""() => { const g=window.__TRAIN_DEV__.game, tr=g.train; tr.state.s=g.shuntState.couplingS-0.2; tr.state.v=0; g.updateShunt(0.1); g.connectBrakeHose();
               tr.state.reverser=-1; tr.state.direction=-1; tr.state.s=g.shuntState.couplingS-36; g.updateShunt(0.1);
-              tr.state.reverser=1; tr.state.direction=1; tr.state.s=g.shuntState.couplingS-2; g.updateShunt(0.1);
+              tr.state.reverser=1; tr.state.direction=1; tr.state.s=g.shuntState.pushTargetS; tr.state.v=0; g.updateShunt(0.1);
               tr.state.brakeNotch=3; tr.state.v=0; g.updateShunt(3.2); g.uncoupleShunt(); }""")
             page.wait_for_timeout(800)
             shunt1 = page.evaluate("() => ({mode:window.__TRAIN_DEV__.game.mode, grade:document.getElementById('resultGrade').textContent, score:document.getElementById('resultScore').textContent})")

@@ -924,6 +924,18 @@ export class UI {
     if (!data) return;
     if ($('shuntPhase')) $('shuntPhase').textContent = data.phase ?? '调车';
     if ($('shuntInstruction')) $('shuntInstruction').textContent = data.instruction ?? '';
+    if ($('shuntGuide')) {
+      const steps = [
+        ['approach', '01 挂车', 'W 前进'],
+        ['hose', '02 软管', 'U 连接'],
+        ['pull', '03 牵出', 'R + W 后退'],
+        ['push', '04 对位', 'R + W 前进'],
+        ['brake', '05 制动', 'A ≥3 档'],
+        ['uncouple', '06 摘钩', 'U'],
+      ];
+      const current = steps.findIndex(([key]) => key === data.phaseKey);
+      $('shuntGuide').innerHTML = steps.map(([, label, hint], index) => `<span class="${index < current ? 'done' : index === current ? 'active' : ''}"><b>${label}</b><small>${hint}</small></span>`).join('');
+    }
     if ($('shuntGap')) $('shuntGap').textContent = `${Math.max(0, Math.round(data.gap ?? 0))} m`;
     if ($('shuntImpact')) $('shuntImpact').textContent = `${(data.impact ?? 0).toFixed(2)} m/s`;
     if ($('shuntCargoType')) $('shuntCargoType').textContent = data.cargo ? `${data.cargo} · ${Math.round((data.cargoMass ?? 0) / 1000)} t` : '—';
