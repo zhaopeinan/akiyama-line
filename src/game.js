@@ -75,6 +75,8 @@ const DAILY_GOALS = [
   { id: 'credits', label: '赚取 ¥600', target: 600, reward: 200 },
 ];
 
+const GOAL_HISTORY_LIMIT = 60;
+
 const MEDAL_THRESHOLDS = [{ key: 'gold', max: 0.45 }, { key: 'silver', max: 0.9 }, { key: 'bronze', max: 1.5 }];
 
 const STATION_BASE_DEMAND = { qingchuan: 95, chaba: 35, yunling: 80, hupan: 55, xiqiao: 25, songgu: 68 };
@@ -435,7 +437,11 @@ export class Game {
       onTutorialGuide: () => this.showTutorialGuide(),
       onDailyGoals: () => this.openDailyGoals(),
       onWeeklyGoals: () => this.openWeeklyGoals(),
-      onGoalsPeriod: (period) => period === 'weekly' ? this.openWeeklyGoals() : this.openDailyGoals(),
+      onGoalsPeriod: (period) => {
+        if (period === 'weekly') return this.openWeeklyGoals();
+        if (period === 'history') return this.openGoalHistory();
+        return this.openDailyGoals();
+      },
       onMedals: () => this.openMedals(),
       onDailyClaim: (id, period) => period === 'weekly' ? this.claimWeeklyGoal(id) : this.claimDailyGoal(id),
       onTutorialSkip: () => this.finishTutorial(),
@@ -3134,18 +3140,77 @@ export class Game {
     this.career.credits = (this.career.credits ?? 0) + goal.reward;
     this.saveCareer();
     this.saveWeeklyGoals();
+    this.recordGoalHistory('weekly', goal);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`每周目标完成 · ${goal.label} · +¥${goal.reward}`, 'good', 3800);
     this.openWeeklyGoals();
+    if (this.weekly.claimed.length >= WEEKLY_GOALS.length) {
+      this.ui.celebrate?.({ title: '本周目标全部完成', eyebrow: 'WEEKLY GOALS CLEAR', stars: 3 });
+    }
+    return true;
+  }
+
+  loadGoalHistory() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-goal-history') || '[]');
+      return Array.isArray(raw) ? raw.filter((entry) => entry && entry.label && Number.isFinite(entry.at)).slice(0, GOAL_HISTORY_LIMIT) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  recordGoalHistory(period, goal) {
+    const history = this.loadGoalHistory();
+    history.unshift({
+      period,
+      periodKey: period === 'weekly' ? this.weekKey() : this.dailyKey(),
+      id: goal.id,
+      label: goal.label,
+      reward: goal.reward,
+      at: Date.now(),
+    });
+    try { localStorage.setItem('akiyama-goal-history', JSON.stringify(history.slice(0, GOAL_HISTORY_LIMIT))); } catch { /* ignore */ }
+  }
+
+  goalHistoryData() {
+    const history = this.loadGoalHistory();
+    return {
+      history,
+      count: history.length,
+      total: history.reduce((sum, entry) => sum + (entry.reward ?? 0), 0),
+    };
+  }
+
+  openGoalHistory() {
+    this.ui.showGoals?.('history', this.goalHistoryData());
     return true;
   }
 
   openMedals() {
-    const stations = this.route.stations.map((station) => {
-      const error = this.stationMedals?.[station.key];
-      return { name: station.name, en: station.en, error, medal: this.medalFor(error ?? 999) };
+    const rows = this.route.stations.map((station) => {
+      const error = this.stationMedals?.[station.key] ?? null;
+      return {
+        key: station.key,
+        name: station.name,
+        en: station.en,
+        error,
+        medal: error != null ? this.medalFor(error) : null,
+      };
     });
-    this.ui.showMedals?.({ stations });
+    const recorded = rows.filter((row) => row.error != null).sort((a, b) => a.error - b.error);
+    const ranked = recorded.map((row, index) => ({ ...row, rank: index + 1 }));
+    const unrecorded = rows.filter((row) => row.error == null);
+    const best = ranked[0] ?? null;
+    const summary = {
+      gold: recorded.filter((row) => row.medal === 'gold').length,
+      silver: recorded.filter((row) => row.medal === 'silver').length,
+      bronze: recorded.filter((row) => row.medal === 'bronze').length,
+      recorded: recorded.length,
+      total: rows.length,
+      average: recorded.length ? recorded.reduce((sum, row) => sum + row.error, 0) / recorded.length : null,
+      best,
+    };
+    this.ui.showMedals?.({ stations: [...ranked, ...unrecorded], summary });
     return true;
   }
 
@@ -3185,6 +3250,7 @@ export class Game {
     this.career.credits = (this.career.credits ?? 0) + goal.reward;
     this.saveCareer();
     this.saveDailyGoals();
+    this.recordGoalHistory('daily', goal);
     this.ui.setCareerButton?.(this.careerUiData());
     this.ui.toast(`每日目标完成 · ${goal.label} · +¥${goal.reward}`, 'good', 3800);
     this.openDailyGoals();

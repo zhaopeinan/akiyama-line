@@ -187,6 +187,58 @@ def main():
             medals_panel = page.evaluate("""() => ({ open:!document.getElementById('medalPanelModal').classList.contains('hidden'), rows:document.querySelectorAll('#medalPanelList .medal-row').length })""")
             check("medals: progress panel lists all six stations", medals_panel["open"] and medals_panel["rows"] == 6, str(medals_panel))
             js_click(page, '[data-close="medalPanelModal"]')
+            weekly_clear = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              localStorage.removeItem('akiyama-goal-history');
+              g.weekly = { week: g.weekKey(), services: 10, cleanStops: 20, credits: 3000, claimed: [] };
+              g.claimWeeklyGoal('services');
+              g.claimWeeklyGoal('cleanStops');
+              g.claimWeeklyGoal('credits');
+              const root = document.getElementById('celebration');
+              const result = {
+                eyebrow: document.getElementById('celebrationEyebrow')?.textContent ?? '',
+                title: document.getElementById('celebrationTitle')?.textContent ?? '',
+                visible: !root.classList.contains('hidden'),
+                history: JSON.parse(localStorage.getItem('akiyama-goal-history') || '[]').length,
+              };
+              root.classList.add('hidden');
+              document.getElementById('dailyGoalsModal').classList.add('hidden');
+              return result;
+            }""")
+            check("weekly: clearing all goals shows a celebration", weekly_clear["visible"] and weekly_clear["eyebrow"] == 'WEEKLY GOALS CLEAR' and "本周目标" in weekly_clear["title"] and weekly_clear["history"] == 3, str(weekly_clear))
+            history = page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.openGoalHistory();
+              const rows = [...document.querySelectorAll('#dailyGoalsList .goal-history-row')];
+              return {
+                open: !document.getElementById('dailyGoalsModal').classList.contains('hidden'),
+                rows: rows.length,
+                total: document.getElementById('goalsSub')?.textContent ?? '',
+                first: rows[0]?.textContent ?? '',
+                active: document.querySelector('[data-goal-period="history"]')?.classList.contains('active') ?? false,
+              };
+            }""")
+            check("history: claimed goals are listed with their rewards", history["open"] and history["rows"] == 3 and "¥1500" in history["total"] and "+¥600" in history["first"] and history["active"], str(history))
+            js_click(page, '[data-close="dailyGoalsModal"]')
+            page.evaluate("""() => {
+              const g = window.__TRAIN_DEV__.game;
+              g.stationMedals = { qingchuan: 0.8, chaba: 0.3, yunling: 0.5 };
+              g.openMedals();
+            }""")
+            page.wait_for_timeout(120)
+            medal_board = page.evaluate("""() => {
+              const rows = [...document.querySelectorAll('#medalPanelList .medal-row')];
+              return {
+                rows: rows.length,
+                first: rows[0]?.textContent ?? '',
+                rank: rows[0]?.querySelector('.medal-rank')?.textContent ?? '',
+                count: document.getElementById('medalCount')?.textContent ?? '',
+                best: document.getElementById('medalBest')?.textContent ?? '',
+                gold: document.querySelector('#medalSummary .medal-stat.gold b')?.textContent ?? '',
+              };
+            }""")
+            check("medals: leaderboard ranks stations by best error", medal_board["rows"] == 6 and medal_board["rank"] == '#1' and "茶畑" in medal_board["first"] and medal_board["gold"] == '1' and medal_board["count"] == '3 / 6' and "茶畑" in medal_board["best"], str(medal_board))
+            js_click(page, '[data-close="medalPanelModal"]')
             page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               localStorage.removeItem('akiyama-leaderboard');

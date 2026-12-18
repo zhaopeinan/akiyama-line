@@ -1549,6 +1549,7 @@ button { font-family: inherit; }
 .daily-goals-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
 .daily-goal { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.025); }
 .daily-goal b { font-size: 11px; color: var(--ink); }
+.daily-goal > div { display: flex; flex-direction: column; gap: 2px; }
 .daily-goal small { color: var(--muted); font-size: 9px; }
 .daily-goal .goal-bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
 .daily-goal .goal-bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; }
@@ -1558,9 +1559,25 @@ button { font-family: inherit; }
 .goal-tabs { display: flex; gap: 5px; margin: 10px 0 2px; }
 .goal-tabs button { min-height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(8,13,16,0.35); color: var(--muted); font: inherit; font-size: 9px; cursor: pointer; }
 .goal-tabs button.active { border-color: rgba(232,197,122,0.5); color: var(--amber-soft); background: rgba(232,197,122,0.1); }
+.goal-history-row { grid-template-columns: 1fr auto; }
+.goal-history-reward { align-self: center; color: var(--amber-soft); font-family: var(--mono); font-size: 11px; }
+.goal-history-empty { margin: 14px 0; padding: 18px 14px; border-radius: 10px; border: 1px dashed rgba(255,255,255,0.12); color: var(--muted); font-size: 10px; text-align: center; }
 .medal-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.medal-progress { margin: 10px 0 8px; }
+.medal-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.medal-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
+.medal-stat span { color: var(--muted); font-size: 8.5px; letter-spacing: 0.1em; }
+.medal-stat b { color: var(--ink); font-family: var(--mono); font-size: 14px; }
+.medal-stat.gold b { color: var(--amber); }
+.medal-stat.silver b { color: #d2dce1; }
+.medal-stat.bronze b { color: #be7d46; }
+.medal-best { margin: 0 0 8px; color: var(--amber-soft); font-size: 9.5px; }
 .medal-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
-.medal-row i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 10px; color: var(--faint); background: rgba(255,255,255,0.08); }
+.medal-rank { width: 26px; flex: none; color: var(--faint); font-family: var(--mono); font-size: 9.5px; }
+.medal-row.gold .medal-rank { color: var(--amber); }
+.medal-row.silver .medal-rank { color: #d2dce1; }
+.medal-row.bronze .medal-rank { color: #be7d46; }
+.medal-row i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 10px; color: var(--faint); background: rgba(255,255,255,0.08); }
 .medal-row.gold i { color: #172014; background: var(--amber); }
 .medal-row.silver i { color: #172014; background: #d2dce1; }
 .medal-row.bronze i { color: #1b1110; background: #be7d46; }

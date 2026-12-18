@@ -786,10 +786,36 @@ export class UI {
     if (!list) return;
     this.goalsPeriod = period;
     document.querySelectorAll('[data-goal-period]').forEach((button) => button.classList.toggle('active', button.dataset.goalPeriod === period));
-    if ($('goalsEyebrow')) $('goalsEyebrow').textContent = period === 'weekly' ? 'WEEKLY GOALS · 每周目标' : 'DAILY GOALS · 每日目标';
-    if ($('dailyGoalsTitle')) $('dailyGoalsTitle').textContent = period === 'weekly' ? '本周的小目标' : '今天的小目标';
-    if ($('goalsSub')) $('goalsSub').textContent = period === 'weekly' ? '完成服务、干净停站和赚取资金，每周一刷新。' : '完成服务、干净停站和赚取资金，每天刷新。';
+    const isHistory = period === 'history';
+    const isWeekly = period === 'weekly';
+    if ($('goalsEyebrow')) $('goalsEyebrow').textContent = isHistory ? 'GOAL HISTORY · 目标历史' : isWeekly ? 'WEEKLY GOALS · 每周目标' : 'DAILY GOALS · 每日目标';
+    if ($('dailyGoalsTitle')) $('dailyGoalsTitle').textContent = isHistory ? '已领取的目标' : isWeekly ? '本周的小目标' : '今天的小目标';
+    if ($('goalsSub')) {
+      $('goalsSub').textContent = isHistory
+        ? `最近 ${data.count ?? 0} 条领取记录，累计 ¥${data.total ?? 0}。`
+        : isWeekly ? '完成服务、干净停站和赚取资金，每周一刷新。' : '完成服务、干净停站和赚取资金，每天刷新。';
+    }
     list.innerHTML = '';
+    if (isHistory) {
+      for (const entry of data.history ?? []) {
+        const row = document.createElement('div');
+        row.className = 'daily-goal goal-history-row';
+        const when = new Date(entry.at);
+        const dateText = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+        row.innerHTML = `<div><b>${entry.label}</b><small>${entry.period === 'weekly' ? '每周目标' : '每日目标'} · ${dateText}</small></div>
+          <small class="goal-history-reward">+¥${entry.reward ?? 0}</small>`;
+        list.appendChild(row);
+      }
+      if (!(data.history ?? []).length) {
+        const empty = document.createElement('p');
+        empty.className = 'goal-history-empty';
+        empty.textContent = '还没有领取记录。完成每日或每周目标后，会保存在这里。';
+        list.appendChild(empty);
+      }
+      this.show($('dailyGoalsModal'));
+      this.#guardPanel?.('.daily-goals-panel');
+      return;
+    }
     for (const goal of data.goals ?? []) {
       const row = document.createElement('div');
       row.className = 'daily-goal';
@@ -809,11 +835,25 @@ export class UI {
   showMedals(data = {}) {
     const list = $('medalPanelList');
     if (!list) return;
+    const summary = data.summary ?? {};
+    if ($('medalSummary')) {
+      $('medalSummary').innerHTML = `<div class="medal-stat gold"><span>金牌</span><b>${summary.gold ?? 0}</b></div>
+        <div class="medal-stat silver"><span>银牌</span><b>${summary.silver ?? 0}</b></div>
+        <div class="medal-stat bronze"><span>铜牌</span><b>${summary.bronze ?? 0}</b></div>
+        <div class="medal-stat"><span>平均最佳</span><b>${summary.average != null ? `${summary.average.toFixed(2)} m` : '—'}</b></div>`;
+    }
+    if ($('medalBest')) {
+      $('medalBest').textContent = summary.best
+        ? `最佳停车：${summary.best.name} · ${summary.best.error.toFixed(2)} m（第 1 名）`
+        : '还没有停车记录；完成一次停站后就会进入排行榜。';
+    }
+    if ($('medalCount')) $('medalCount').textContent = `${summary.recorded ?? 0} / ${summary.total ?? 6}`;
+    if ($('medalBar')) $('medalBar').style.width = `${Math.round(((summary.recorded ?? 0) / Math.max(1, summary.total ?? 6)) * 100)}%`;
     list.innerHTML = '';
     for (const row of data.stations ?? []) {
       const el = document.createElement('div');
       el.className = `medal-row ${row.medal ?? ''}`;
-      el.innerHTML = `<i>${row.medal === 'gold' ? '金' : row.medal === 'silver' ? '银' : row.medal === 'bronze' ? '铜' : '—'}</i><b>${row.name} · ${row.en}</b><small>${row.error != null ? `${row.error.toFixed(2)} m` : '尚无记录'}</small>`;
+      el.innerHTML = `<span class="medal-rank">${row.rank ? `#${row.rank}` : '—'}</span><i>${row.medal === 'gold' ? '金' : row.medal === 'silver' ? '银' : row.medal === 'bronze' ? '铜' : '—'}</i><b>${row.name} · ${row.en}</b><small>${row.error != null ? `${row.error.toFixed(2)} m` : '尚无记录'}</small>`;
       list.appendChild(el);
     }
     this.show($('medalPanelModal'));
