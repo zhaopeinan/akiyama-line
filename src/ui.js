@@ -126,7 +126,10 @@ export class UI {
     $('codexBtn')?.addEventListener('click', () => callbacks.onCodex?.());
     $('tutorialBtn')?.addEventListener('click', () => callbacks.onTutorialGuide?.());
     $('dailyGoalsBtn')?.addEventListener('click', () => callbacks.onDailyGoals?.());
-    $('dailyGoalsList')?.addEventListener('click', (event) => { const button = event.target.closest('[data-daily-goal]'); if (button) callbacks.onDailyClaim?.(button.dataset.dailyGoal); });
+    $('weeklyGoalsBtn')?.addEventListener('click', () => callbacks.onWeeklyGoals?.());
+    $('medalBtn')?.addEventListener('click', () => callbacks.onMedals?.());
+    $('dailyGoalsList')?.addEventListener('click', (event) => { const button = event.target.closest('[data-daily-goal]'); if (button) callbacks.onDailyClaim?.(button.dataset.dailyGoal, button.dataset.goalPeriod ?? 'daily'); });
+    document.querySelectorAll('[data-goal-period]').forEach((button) => button.addEventListener('click', () => callbacks.onGoalsPeriod?.(button.dataset.goalPeriod)));
     document.querySelectorAll('[data-achievement-filter]').forEach((button) => button.addEventListener('click', () => this.filterAchievements(button.dataset.achievementFilter)));
     $('morePlayBtn')?.addEventListener('click', () => { const extra=$('scenarioExtra'); const open=extra?.classList.toggle('hidden') === false; const btn=$('morePlayBtn'); if (btn) { btn.textContent = open ? '收起玩法 ▴' : '更多玩法 ▾'; btn.setAttribute('aria-expanded', String(open)); } });
     $('codexFactBtn')?.addEventListener('click', () => callbacks.onCodex?.());
@@ -778,21 +781,43 @@ export class UI {
 
   hideCampaign() { this.hide($('campaignModal')); }
 
-  showDailyGoals(data = {}) {
+  showGoals(period = 'daily', data = {}) {
     const list = $('dailyGoalsList');
     if (!list) return;
+    this.goalsPeriod = period;
+    document.querySelectorAll('[data-goal-period]').forEach((button) => button.classList.toggle('active', button.dataset.goalPeriod === period));
+    if ($('goalsEyebrow')) $('goalsEyebrow').textContent = period === 'weekly' ? 'WEEKLY GOALS · 每周目标' : 'DAILY GOALS · 每日目标';
+    if ($('dailyGoalsTitle')) $('dailyGoalsTitle').textContent = period === 'weekly' ? '本周的小目标' : '今天的小目标';
+    if ($('goalsSub')) $('goalsSub').textContent = period === 'weekly' ? '完成服务、干净停站和赚取资金，每周一刷新。' : '完成服务、干净停站和赚取资金，每天刷新。';
     list.innerHTML = '';
     for (const goal of data.goals ?? []) {
       const row = document.createElement('div');
       row.className = 'daily-goal';
       const pct = Math.min(100, Math.round(((goal.progress ?? 0) / Math.max(1, goal.target)) * 100));
       row.innerHTML = `<div><b>${goal.label}</b><small>${Math.min(goal.progress ?? 0, goal.target)} / ${goal.target} · 奖励 ¥${goal.reward}</small></div>
-        <button type="button" data-daily-goal="${goal.id}" ${goal.met && !goal.claimed ? '' : 'disabled'}>${goal.claimed ? '已领取' : goal.met ? '领取' : '进行中'}</button>
+        <button type="button" data-daily-goal="${goal.id}" data-goal-period="${period}" ${goal.met && !goal.claimed ? '' : 'disabled'}>${goal.claimed ? '已领取' : goal.met ? '领取' : '进行中'}</button>
         <div class="goal-bar"><i style="width:${pct}%"></i></div>`;
       list.appendChild(row);
     }
     this.show($('dailyGoalsModal'));
     this.#guardPanel?.('.daily-goals-panel');
+  }
+
+  showDailyGoals(data = {}) { this.showGoals('daily', data); }
+  showWeeklyGoals(data = {}) { this.showGoals('weekly', data); }
+
+  showMedals(data = {}) {
+    const list = $('medalPanelList');
+    if (!list) return;
+    list.innerHTML = '';
+    for (const row of data.stations ?? []) {
+      const el = document.createElement('div');
+      el.className = `medal-row ${row.medal ?? ''}`;
+      el.innerHTML = `<i>${row.medal === 'gold' ? '金' : row.medal === 'silver' ? '银' : row.medal === 'bronze' ? '铜' : '—'}</i><b>${row.name} · ${row.en}</b><small>${row.error != null ? `${row.error.toFixed(2)} m` : '尚无记录'}</small>`;
+      list.appendChild(el);
+    }
+    this.show($('medalPanelModal'));
+    this.#guardPanel?.('.medal-panel');
   }
 
   showCoach({ onStart, onSkip } = {}) {

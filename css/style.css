@@ -1554,3 +1554,15 @@ button { font-family: inherit; }
 .daily-goal .goal-bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; }
 .daily-goal button { align-self: center; min-height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid rgba(232,197,122,0.4); background: rgba(232,197,122,0.08); color: var(--amber-soft); font: inherit; font-size: 9px; }
 .daily-goal button:disabled { opacity: 0.4; border-color: rgba(255,255,255,0.1); color: var(--faint); background: transparent; }
+
+.goal-tabs { display: flex; gap: 5px; margin: 10px 0 2px; }
+.goal-tabs button { min-height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(8,13,16,0.35); color: var(--muted); font: inherit; font-size: 9px; cursor: pointer; }
+.goal-tabs button.active { border-color: rgba(232,197,122,0.5); color: var(--amber-soft); background: rgba(232,197,122,0.1); }
+.medal-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.medal-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
+.medal-row i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 10px; color: var(--faint); background: rgba(255,255,255,0.08); }
+.medal-row.gold i { color: #172014; background: var(--amber); }
+.medal-row.silver i { color: #172014; background: #d2dce1; }
+.medal-row.bronze i { color: #1b1110; background: #be7d46; }
+.medal-row b { flex: 1; color: var(--ink); font-size: 11px; }
+.medal-row small { color: var(--muted); font-size: 9px; }

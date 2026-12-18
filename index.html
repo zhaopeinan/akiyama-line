@@ -112,6 +112,8 @@
           <button id="codexBtn" class="chip-btn" type="button">图鉴</button>
           <button id="tutorialBtn" class="chip-btn" type="button">新手指南</button>
           <button id="dailyGoalsBtn" class="chip-btn" type="button">每日目标</button>
+          <button id="weeklyGoalsBtn" class="chip-btn" type="button">每周目标</button>
+          <button id="medalBtn" class="chip-btn" type="button">奖章</button>
           <button id="helpBtn" class="chip-btn" type="button">操作说明</button>
           <button id="careerBtn" class="chip-btn career-btn" type="button"><span id="careerBtnLabel">职业班次</span> <small id="careerBtnMeta">Lv1 · ¥0</small></button>
           <button id="menuWeatherBtn" class="chip-btn" type="button">天气 晴</button>
@@ -508,14 +510,28 @@
       </div>
     </div>
 
+    <!-- 奖章 -->
+    <div id="medalPanelModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="medalPanelTitle">
+      <div class="modal-panel daily-goals-panel medal-panel">
+        <div class="modal-head">
+          <div><span class="modal-eyebrow">STATION MEDALS · 车站奖章</span><h2 id="medalPanelTitle">我的最佳停车</h2></div>
+          <button class="modal-close" data-close="medalPanelModal" aria-label="关闭">×</button>
+        </div>
+        <p class="pause-sub">六个车站的历史最佳停车误差；金牌 ≤0.45 m，银牌 ≤0.9 m，铜牌 ≤1.5 m。</p>
+        <div id="medalPanelList" class="medal-list"></div>
+        <div class="pause-actions"><button class="btn ghost" type="button" data-close="medalPanelModal">返回</button></div>
+      </div>
+    </div>
+
     <!-- 每日目标 -->
     <div id="dailyGoalsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="dailyGoalsTitle">
       <div class="modal-panel daily-goals-panel">
         <div class="modal-head">
-          <div><span class="modal-eyebrow">DAILY GOALS · 每日目标</span><h2 id="dailyGoalsTitle">今天的小目标</h2></div>
+          <div><span class="modal-eyebrow" id="goalsEyebrow">DAILY GOALS · 每日目标</span><h2 id="dailyGoalsTitle">今天的小目标</h2></div>
           <button class="modal-close" data-close="dailyGoalsModal" aria-label="关闭">×</button>
         </div>
-        <p class="pause-sub">完成服务、干净停站和赚取资金，每天刷新。</p>
+        <p class="pause-sub" id="goalsSub">完成服务、干净停站和赚取资金，每天刷新。</p>
+        <div class="goal-tabs" role="tablist"><button type="button" class="active" data-goal-period="daily">每日</button><button type="button" data-goal-period="weekly">每周</button></div>
         <div id="dailyGoalsList" class="daily-goals-list"></div>
         <div class="pause-actions"><button class="btn ghost" type="button" data-close="dailyGoalsModal">返回</button></div>
       </div>

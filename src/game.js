@@ -63,6 +63,12 @@ const BRANCH_CARGO = [
   { name: '矿用设备', bonus: 220, unloadSec: 6, codex: 'cargo-precision' },
 ];
 
+const WEEKLY_GOALS = [
+  { id: 'services', label: '完成 10 个班次', target: 10, reward: 400 },
+  { id: 'cleanStops', label: '完成 20 次干净停站', target: 20, reward: 500 },
+  { id: 'credits', label: '赚取 ¥3000', target: 3000, reward: 600 },
+];
+
 const DAILY_GOALS = [
   { id: 'services', label: '完成 2 个班次', target: 2, reward: 120 },
   { id: 'cleanStops', label: '完成 5 次干净停站', target: 5, reward: 150 },
@@ -318,6 +324,7 @@ export class Game {
     this.career = this.loadCareer();
     this.stationMedals = this.loadStationMedals();
     this.daily = this.loadDailyGoals();
+    this.weekly = this.loadWeeklyGoals();
     this.codex = this.loadCodex();
     this.codexRewards = this.loadCodexRewards();
     this.unlockCodex('vehicle-transperth', true);
@@ -427,7 +434,10 @@ export class Game {
       onTutorialNext: () => this.nextTutorial(),
       onTutorialGuide: () => this.showTutorialGuide(),
       onDailyGoals: () => this.openDailyGoals(),
-      onDailyClaim: (id) => this.claimDailyGoal(id),
+      onWeeklyGoals: () => this.openWeeklyGoals(),
+      onGoalsPeriod: (period) => period === 'weekly' ? this.openWeeklyGoals() : this.openDailyGoals(),
+      onMedals: () => this.openMedals(),
+      onDailyClaim: (id, period) => period === 'weekly' ? this.claimWeeklyGoal(id) : this.claimDailyGoal(id),
       onTutorialSkip: () => this.finishTutorial(),
       onCustomStart: (settings) => this.selectCustom(settings),
       onCustom: () => this.openCustom(),
@@ -3065,11 +3075,86 @@ export class Game {
     try { localStorage.setItem('akiyama-daily-goals', JSON.stringify(this.daily)); } catch { /* ignore */ }
   }
 
+  weekKey() {
+    const now = new Date();
+    const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const day = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const week = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+  }
+
+  loadWeeklyGoals() {
+    const empty = { week: this.weekKey(), services: 0, cleanStops: 0, credits: 0, claimed: [] };
+    try {
+      const raw = JSON.parse(localStorage.getItem('akiyama-weekly-goals') || 'null');
+      if (!raw || raw.week !== this.weekKey()) return empty;
+      return { ...empty, ...raw, claimed: Array.isArray(raw.claimed) ? raw.claimed : [] };
+    } catch {
+      return empty;
+    }
+  }
+
+  saveWeeklyGoals() {
+    try { localStorage.setItem('akiyama-weekly-goals', JSON.stringify(this.weekly)); } catch { /* ignore */ }
+  }
+
+  recordWeekly(metric, amount = 1) {
+    this.weekly ??= this.loadWeeklyGoals();
+    if (this.weekly.week !== this.weekKey()) this.weekly = this.loadWeeklyGoals();
+    this.weekly[metric] = (this.weekly[metric] ?? 0) + amount;
+    this.saveWeeklyGoals();
+  }
+
+  weeklyGoalsData() {
+    const weekly = this.weekly ?? this.loadWeeklyGoals();
+    return {
+      goals: WEEKLY_GOALS.map((goal) => ({
+        ...goal,
+        progress: Math.min(goal.target, weekly[goal.id] ?? 0),
+        met: (weekly[goal.id] ?? 0) >= goal.target,
+        claimed: weekly.claimed?.includes(goal.id) ?? false,
+      })),
+    };
+  }
+
+  openWeeklyGoals() {
+    this.weekly = this.loadWeeklyGoals();
+    this.ui.showWeeklyGoals?.(this.weeklyGoalsData());
+    return true;
+  }
+
+  claimWeeklyGoal(id) {
+    const goal = WEEKLY_GOALS.find((entry) => entry.id === id);
+    if (!goal) return false;
+    this.weekly ??= this.loadWeeklyGoals();
+    if ((this.weekly[id] ?? 0) < goal.target || this.weekly.claimed?.includes(id)) return false;
+    this.weekly.claimed = [...(this.weekly.claimed ?? []), id];
+    this.career.credits = (this.career.credits ?? 0) + goal.reward;
+    this.saveCareer();
+    this.saveWeeklyGoals();
+    this.ui.setCareerButton?.(this.careerUiData());
+    this.ui.toast(`每周目标完成 · ${goal.label} · +¥${goal.reward}`, 'good', 3800);
+    this.openWeeklyGoals();
+    return true;
+  }
+
+  openMedals() {
+    const stations = this.route.stations.map((station) => {
+      const error = this.stationMedals?.[station.key];
+      return { name: station.name, en: station.en, error, medal: this.medalFor(error ?? 999) };
+    });
+    this.ui.showMedals?.({ stations });
+    return true;
+  }
+
   recordDaily(metric, amount = 1) {
     this.daily ??= this.loadDailyGoals();
     if (this.daily.date !== this.dailyKey()) this.daily = this.loadDailyGoals();
     this.daily[metric] = (this.daily[metric] ?? 0) + amount;
     this.saveDailyGoals();
+    this.recordWeekly(metric, amount);
   }
 
   dailyGoalsData() {

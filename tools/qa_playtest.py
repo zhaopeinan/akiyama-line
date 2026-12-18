@@ -177,6 +177,16 @@ def main():
             daily_goals = page.evaluate("""() => ({ open:!document.getElementById('dailyGoalsModal').classList.contains('hidden'), rows:document.querySelectorAll('#dailyGoalsList .daily-goal').length })""")
             check("daily: three goals shown in the menu", daily_goals["open"] and daily_goals["rows"] == 3, str(daily_goals))
             js_click(page, '[data-close="dailyGoalsModal"]')
+            js_click(page, "#weeklyGoalsBtn")
+            page.wait_for_timeout(120)
+            weekly_goals = page.evaluate("""() => ({ open:!document.getElementById('dailyGoalsModal').classList.contains('hidden'), title:document.getElementById('dailyGoalsTitle').textContent, rows:document.querySelectorAll('#dailyGoalsList .daily-goal').length })""")
+            check("weekly: three weekly goals shown", weekly_goals["open"] and weekly_goals["rows"] == 3 and "本周" in weekly_goals["title"], str(weekly_goals))
+            js_click(page, '[data-close="dailyGoalsModal"]')
+            js_click(page, "#medalBtn")
+            page.wait_for_timeout(120)
+            medals_panel = page.evaluate("""() => ({ open:!document.getElementById('medalPanelModal').classList.contains('hidden'), rows:document.querySelectorAll('#medalPanelList .medal-row').length })""")
+            check("medals: progress panel lists all six stations", medals_panel["open"] and medals_panel["rows"] == 6, str(medals_panel))
+            js_click(page, '[data-close="medalPanelModal"]')
             page.evaluate("""() => {
               const g = window.__TRAIN_DEV__.game;
               localStorage.removeItem('akiyama-leaderboard');
